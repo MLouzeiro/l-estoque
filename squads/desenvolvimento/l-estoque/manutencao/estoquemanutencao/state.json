@@ -1,0 +1,56 @@
+{
+  "squad": "estoquemanutencao",
+  "status": "idle",
+  "step": {
+    "current": 1,
+    "total": 3,
+    "label": "Analisar e reproduzir o incidente"
+  },
+  "agents": [
+    {
+      "id": "analista",
+      "name": "Rafael Oliveira",
+      "icon": "magnifying-glass",
+      "status": "idle",
+      "stepIndex": 1,
+      "stepLabel": "Analisar e reproduzir o incidente",
+      "deliverTo": null,
+      "desk": {
+        "col": 1,
+        "row": 1
+      },
+      "message": null
+    },
+    {
+      "id": "desenvolvedor",
+      "name": "Luciana Santos",
+      "icon": "code",
+      "status": "idle",
+      "stepIndex": 2,
+      "stepLabel": "Implementar correção",
+      "deliverTo": null,
+      "desk": {
+        "col": 2,
+        "row": 1
+      },
+      "message": null
+    },
+    {
+      "id": "revisor",
+      "name": "Marcos Teixeira",
+      "icon": "check-circle",
+      "status": "idle",
+      "stepIndex": 3,
+      "stepLabel": "Revisar código e validar correção",
+      "deliverTo": null,
+      "desk": {
+        "col": 1,
+        "row": 2
+      },
+      "message": null
+    }
+  ],
+  "handoff": null,
+  "startedAt": "2026-05-26T13:10:32.903Z",
+  "updatedAt": "2026-05-26T13:10:32.931Z"
+}

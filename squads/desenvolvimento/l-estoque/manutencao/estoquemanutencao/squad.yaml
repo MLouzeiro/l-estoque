@@ -1,0 +1,63 @@
+squad:
+  code: estoquemanutencao
+  setor: desenvolvimento
+  grupo: l-sistema
+  sessao: manutencao
+  name: Manutenção do L-Estoque
+  description: Squad responsável por correção de bugs, análise de incidents e manutenção evolutiva do sistema de gestão de estoque
+  icon: wrench
+  version: "1.0.0"
+
+  company: "_expxagents/_memory/company.md"
+  preferences: "_expxagents/_memory/preferences.md"
+  memory: "_memory/memories.md"
+
+  schedule:
+    enabled: true
+
+  skills:
+    - web_search
+    - web_fetch
+
+  data: []
+
+  agents:
+    - id: analista
+      name: "Rafael Oliveira"
+      icon: magnifying-glass
+      avatar: "https://api.dicebear.com/9.x/adventurer/svg?seed=Rafael"
+      prompt: agents/analista.md
+      provider: openrouter
+      model: deepseek/deepseek-chat
+    - id: desenvolvedor
+      name: "Luciana Santos"
+      icon: code
+      avatar: "https://api.dicebear.com/9.x/adventurer/svg?seed=Luciana"
+      prompt: agents/desenvolvedor.md
+      provider: openrouter
+      model: deepseek/deepseek-chat
+    - id: revisor
+      name: "Marcos Teixeira"
+      icon: check-circle
+      avatar: "https://api.dicebear.com/9.x/adventurer/svg?seed=Marcos"
+      prompt: agents/revisor.md
+      provider: openrouter
+      model: deepseek/deepseek-chat
+
+  pipeline:
+    steps:
+      - id: step-01
+        agent: analista
+        label: Analisar e reproduzir o incidente
+        execution: inline
+      - id: step-02
+        agent: desenvolvedor
+        label: Implementar correção
+        deliverFrom: analista
+        execution: inline
+      - id: step-03
+        agent: revisor
+        label: Revisar código e validar correção
+        deliverFrom: desenvolvedor
+        execution: inline
+        produces_format: true

@@ -1,0 +1,573 @@
+import React, { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import { supabase } from "../lib/supabaseClient";
+import { ShoppingCart, Package, X, MapPin, Phone, User, MessageSquare, CheckCircle, Loader, ExternalLink } from "lucide-react";
+import QRCode from "react-qr-code";
+
+export default function Catalogo() {
+  const { organizacaoSlug } = useParams(); // URL: /catalogo/:organizacaoSlug
+  
+  const [empresa, setEmpresa] = useState(null);
+  const [produtos, setProdutos] = useState([]);
+  const [carrinho, setCarrinho] = useState([]);
+  const [loading, setLoading] = useState(true);
+  
+  // Dados do cliente
+  const [nome, setNome] = useState("");
+  const [telefone, setTelefone] = useState("");
+  const [endereco, setEndereco] = useState("");
+  const [formaEntrega, setFormaEntrega] = useState("retirada");
+  const [observacoes, setObservacoes] = useState("");
+  
+  // Estados do checkout
+  const [etapa, setEtapa] = useState("catalogo"); // catalogo | checkout | pagamento | sucesso
+  const [pedidoAtual, setPedidoAtual] = useState(null);
+  
+  useEffect(() => {
+    carregarCatalogo();
+  }, [organizacaoSlug]);
+
+  // Verificar pagamento a cada 5 segundos
+  useEffect(() => {
+    if (etapa === "pagamento" && pedidoAtual) {
+      const interval = setInterval(verificarStatusPagamento, 5000);
+      return () => clearInterval(interval);
+    }
+  }, [etapa, pedidoAtual]);
+
+  async function carregarCatalogo() {
+    try {
+      setLoading(true);
+      
+      // Busca empresa pelo slug/id
+      const { data: emp, error: errEmp } = await supabase
+        .from('organizacoes')
+        .select('*')
+        .or(`id.eq.${organizacaoSlug},cnpj.eq.${organizacaoSlug}`)
+        .single();
+      
+      if (errEmp || !emp) throw new Error("Catálogo não encontrado");
+      if (!emp.catalogo_ativo) throw new Error("Catálogo desativado");
+      
+      setEmpresa(emp);
+
+      // Busca produtos disponíveis
+      const { data: prods } = await supabase
+        .from('produtos')
+        .select('*')
+        .eq('organizacao_id', emp.id)
+        .gt('estoque', 0)
+        .order('nome');
+      
+      setProdutos(prods || []);
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function verificarStatusPagamento() {
+    if (!pedidoAtual) return;
+    
+    try {
+      // Busca na tabela VENDAS para ver se o status mudou (ex: lojista aprovou)
+      const { data: pedido } = await supabase
+        .from('vendas')
+        .select('status')
+        .eq('id', pedidoAtual.id)
+        .single();
+      
+      if (pedido?.status === 'concluida' || pedido?.status === 'aprovado') {
+        setEtapa('sucesso');
+      }
+    } catch (error) {
+      console.error("Erro ao verificar pagamento:", error);
+    }
+  }
+
+  async function finalizarPedido() {
+    if (!nome || !telefone) return alert("Preencha seus dados!");
+    if (carrinho.length === 0) return alert("Carrinho vazio!");
+    
+    try {
+      setLoading(true);
+      
+      const total = carrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
+      
+      // 1. Cria a VENDA na tabela 'vendas' (que o PDV escuta)
+      const { data: venda, error: errVenda } = await supabase
+        .from('vendas')
+        .insert({
+          organizacao_id: empresa.id,
+          cliente: nome,               // Nome exato da coluna no seu banco
+          cliente_nome: nome,          // Enviando nos dois campos por garantia
+          telefone_contato: telefone,
+          endereco_entrega: formaEntrega === 'entrega' ? endereco : null,
+          forma_entrega: formaEntrega,
+          observacoes: observacoes,
+          total: total,
+          status: 'pendente_aprovacao', // STATUS CHAVE para aparecer no painel
+          origem: 'online',             // ORIGEM CHAVE para o filtro funcionar
+          tipo_pagamento: 'pix',        
+          forma_pagamento: 'pix',       
+          data_venda: new Date(),
+          parcelas: 1
+        })
+        .select()
+        .single();
+      
+      if (errVenda) throw errVenda;
+
+      // 2. Insere itens na tabela 'venda_itens'
+      const itens = carrinho.map(item => ({
+        venda_id: venda.id,
+        produto_id: item.id,
+        nome_produto: item.nome,      // Coluna exata do seu banco
+        qtd: item.qtd,
+        preco_unitario: item.preco,
+        subtotal: item.preco * item.qtd,
+        organizacao_id: empresa.id
+      }));
+      
+      const { error: errItens } = await supabase.from('venda_itens').insert(itens);
+      if (errItens) throw errItens;
+
+      // 3. Gera PIX (Apenas visual para o cliente)
+      const pixData = await gerarPix(venda, total);
+      
+      // 4. Prepara Link do WhatsApp para notificação
+      const resumoItens = carrinho.map(i => `${i.qtd}x ${i.nome}`).join('\n');
+      const msgZap = `*NOVO PEDIDO ONLINE!* 🛍️\nPedido: #${venda.id.slice(0, 6)}\n\n*Cliente:* ${nome}\n*Telefone:* ${telefone}\n*Endereço:* ${formaEntrega === 'entrega' ? endereco : 'Retirada no balcão'}\n\n*Itens:*\n${resumoItens}\n\n*Total:* R$ ${total.toFixed(2)}\n*Pagamento:* PIX (Aguardando)\n\n_Enviado pelo Catálogo Online_`;
+      
+      const numeroLoja = empresa.whatsapp || empresa.telefone; // Pega o número da loja
+      let linkZap = null;
+      if (numeroLoja) {
+        linkZap = `https://wa.me/55${numeroLoja.replace(/\D/g, '')}?text=${encodeURIComponent(msgZap)}`;
+      }
+
+      setPedidoAtual({ 
+        ...venda, 
+        pix_qrcode: pixData.qrcode, 
+        pix_codigo: pixData.codigo,
+        linkZap: linkZap 
+      });
+      
+      setEtapa('pagamento');
+      
+    } catch (error) {
+      console.error(error);
+      alert("Erro ao criar pedido: " + error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function gerarPix(pedido, valor) {
+    // OPÇÃO 1: Usar Mercado Pago (se configurado)
+    if (empresa.mercadopago_access_token) {
+      try {
+        const response = await fetch('https://api.mercadopago.com/v1/payments', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${empresa.mercadopago_access_token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            transaction_amount: valor,
+            description: `Pedido #${pedido.id.slice(0, 8)} - ${empresa.nome}`,
+            payment_method_id: 'pix',
+            payer: {
+              email: 'cliente@email.com',
+              first_name: pedido.cliente || pedido.cliente_nome
+            },
+            notification_url: `https://seu-dominio.com/webhook/mercadopago`
+          })
+        });
+        
+        const data = await response.json();
+        if (data.id) {
+            return {
+                id: data.id,
+                qrcode: data.point_of_interaction.transaction_data.qr_code,
+                codigo: data.point_of_interaction.transaction_data.qr_code_base64
+            };
+        }
+      } catch (e) {
+          console.error("Erro MP", e);
+      }
+    }
+    
+    // OPÇÃO 2: Gerador manual (Fallback)
+    const pix = new PixPayload(
+      empresa.chave_pix,
+      empresa.nome,
+      empresa.cidade || 'Cidade',
+      `PED${pedido.id.slice(0, 6)}`,
+      valor.toFixed(2)
+    );
+    
+    const pixCode = pix.generate();
+    
+    return {
+      id: null,
+      qrcode: pixCode,
+      codigo: pixCode
+    };
+  }
+
+  const totalCarrinho = carrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+        <Loader className="animate-spin text-emerald-600" size={48} />
+      </div>
+    );
+  }
+
+  if (!empresa) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-slate-800 mb-2">Catálogo não encontrado</h1>
+          <p className="text-slate-500">Verifique o link e tente novamente</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      {/* HEADER */}
+      <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 text-white p-6 shadow-lg">
+        <div className="max-w-4xl mx-auto">
+          <div className="flex items-center gap-4">
+            {empresa.logo_url && (
+              <img src={empresa.logo_url} alt={empresa.nome} className="w-16 h-16 rounded-full bg-white p-2 object-contain" />
+            )}
+            <div>
+              <h1 className="text-2xl font-bold">{empresa.nome}</h1>
+              <p className="text-emerald-100 text-sm">Catálogo Online</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-4xl mx-auto p-4">
+        {/* ETAPA: CATÁLOGO */}
+        {etapa === 'catalogo' && (
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-20">
+              {produtos.map(prod => (
+                <div key={prod.id} className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden">
+                  <div className="aspect-square bg-slate-100 flex items-center justify-center">
+                    {prod.img_url ? (
+                      <img src={prod.img_url} alt={prod.nome} className="w-full h-full object-cover" />
+                    ) : (
+                      <Package className="text-slate-300" size={48} />
+                    )}
+                  </div>
+                  <div className="p-3">
+                    <h3 className="font-bold text-sm text-slate-800 mb-1 line-clamp-2">{prod.nome}</h3>
+                    <div className="flex justify-between items-center">
+                      <span className="text-emerald-600 font-black text-lg">R$ {Number(prod.preco).toFixed(2)}</span>
+                      <button
+                        onClick={() => {
+                          const item = carrinho.find(i => i.id === prod.id);
+                          if (item) {
+                            setCarrinho(carrinho.map(i => i.id === prod.id ? {...i, qtd: i.qtd + 1} : i));
+                          } else {
+                            setCarrinho([...carrinho, {...prod, qtd: 1}]);
+                          }
+                        }}
+                        className="bg-emerald-600 text-white px-3 py-1 rounded-full text-xs font-bold hover:bg-emerald-700"
+                      >
+                        Adicionar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* CARRINHO FIXO */}
+            {carrinho.length > 0 && (
+              <div className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-2xl p-4">
+                <div className="max-w-4xl mx-auto flex justify-between items-center gap-4">
+                  <div className="flex-1">
+                    <p className="text-xs text-slate-500">{carrinho.length} item(s)</p>
+                    <p className="text-2xl font-black text-slate-800">R$ {totalCarrinho.toFixed(2)}</p>
+                  </div>
+                  <button
+                    onClick={() => setEtapa('checkout')}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-lg font-bold flex items-center gap-2"
+                  >
+                    <ShoppingCart size={20} /> Finalizar Pedido
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* ETAPA: CHECKOUT */}
+        {etapa === 'checkout' && (
+          <div className="bg-white rounded-xl shadow-lg p-6 max-w-lg mx-auto">
+            <div className="flex justify-between items-center mb-6">
+              <h2 className="text-xl font-bold text-slate-800">Finalizar Pedido</h2>
+              <button onClick={() => setEtapa('catalogo')} className="text-slate-400 hover:text-slate-600">
+                <X size={24} />
+              </button>
+            </div>
+
+            <div className="space-y-4 mb-6">
+              {carrinho.map(item => (
+                <div key={item.id} className="flex justify-between items-center pb-3 border-b">
+                  <div className="flex-1">
+                    <p className="font-bold text-sm">{item.nome}</p>
+                    <p className="text-xs text-slate-500">{item.qtd}x R$ {item.preco.toFixed(2)}</p>
+                  </div>
+                  <span className="font-bold">R$ {(item.qtd * item.preco).toFixed(2)}</span>
+                </div>
+              ))}
+              <div className="flex justify-between items-center text-lg font-black pt-2">
+                <span>Total</span>
+                <span className="text-emerald-600">R$ {totalCarrinho.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1 flex items-center gap-2">
+                  <User size={16} /> Seu Nome *
+                </label>
+                <input
+                  type="text"
+                  value={nome}
+                  onChange={e => setNome(e.target.value)}
+                  className="w-full border border-slate-300 rounded-lg p-3"
+                  placeholder="Nome completo"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1 flex items-center gap-2">
+                  <Phone size={16} /> WhatsApp *
+                </label>
+                <input
+                  type="tel"
+                  value={telefone}
+                  onChange={e => setTelefone(e.target.value)}
+                  className="w-full border border-slate-300 rounded-lg p-3"
+                  placeholder="(00) 00000-0000"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-2">Forma de Entrega</label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => setFormaEntrega('retirada')}
+                    className={`p-3 border-2 rounded-lg font-bold text-sm ${formaEntrega === 'retirada' ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200'}`}
+                  >
+                    Retirar no Local
+                  </button>
+                  <button
+                    onClick={() => setFormaEntrega('entrega')}
+                    className={`p-3 border-2 rounded-lg font-bold text-sm ${formaEntrega === 'entrega' ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200'}`}
+                  >
+                    Entrega
+                  </button>
+                </div>
+              </div>
+
+              {formaEntrega === 'entrega' && (
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-1 flex items-center gap-2">
+                    <MapPin size={16} /> Endereço de Entrega
+                  </label>
+                  <textarea
+                    value={endereco}
+                    onChange={e => setEndereco(e.target.value)}
+                    className="w-full border border-slate-300 rounded-lg p-3"
+                    rows={2}
+                    placeholder="Rua, número, bairro"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-1 flex items-center gap-2">
+                  <MessageSquare size={16} /> Observações (opcional)
+                </label>
+                <textarea
+                  value={observacoes}
+                  onChange={e => setObservacoes(e.target.value)}
+                  className="w-full border border-slate-300 rounded-lg p-3"
+                  rows={2}
+                  placeholder="Alguma observação sobre o pedido?"
+                />
+              </div>
+
+              <button
+                onClick={finalizarPedido}
+                disabled={loading}
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-lg font-bold text-lg disabled:opacity-50"
+              >
+                {loading ? "Processando..." : "Gerar PIX para Pagamento"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ETAPA: PAGAMENTO */}
+        {etapa === 'pagamento' && pedidoAtual && (
+          <div className="bg-white rounded-xl shadow-lg p-6 max-w-lg mx-auto text-center">
+            <h2 className="text-2xl font-bold text-slate-800 mb-2">Pague com PIX</h2>
+            <p className="text-4xl font-black text-emerald-600 mb-6">R$ {totalCarrinho.toFixed(2)}</p>
+            
+            {/* BOTÃO WHATSAPP - NOVO */}
+            {pedidoAtual.linkZap && (
+              <a 
+                href={pedidoAtual.linkZap} 
+                target="_blank" 
+                rel="noreferrer"
+                className="block w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-lg mb-6 flex items-center justify-center gap-2 shadow-md transition-colors"
+              >
+                <MessageSquare size={20} />
+                Enviar Comprovante no WhatsApp
+              </a>
+            )}
+
+            {pedidoAtual.pix_qrcode && (
+              <div className="bg-white p-6 rounded-lg mb-4 inline-block border border-slate-100 shadow-sm">
+                <QRCode value={pedidoAtual.pix_qrcode} size={250} />
+              </div>
+            )}
+            
+            <p className="text-sm text-slate-600 mb-4">Escaneie o QR Code com o app do seu banco</p>
+            
+            {pedidoAtual.pix_codigo && (
+              <div className="bg-slate-50 p-3 rounded-lg mb-4">
+                <p className="text-xs text-slate-500 mb-1">Ou copie o código PIX:</p>
+                <p className="text-xs font-mono break-all text-slate-700 mb-2 p-2 bg-white rounded border border-slate-200">{pedidoAtual.pix_codigo}</p>
+                <button
+                  onClick={() => {
+                    navigator.clipboard.writeText(pedidoAtual.pix_codigo);
+                    alert("Código copiado!");
+                  }}
+                  className="text-emerald-600 font-bold text-sm"
+                >
+                  Copiar Código
+                </button>
+              </div>
+            )}
+            
+            <div className="flex items-center justify-center gap-2 text-slate-500 mt-6 bg-yellow-50 p-3 rounded-lg text-yellow-700 text-xs">
+              <Loader className="animate-spin" size={16} />
+              <span>Aguardando confirmação da loja...</span>
+            </div>
+          </div>
+        )}
+
+        {/* ETAPA: SUCESSO */}
+        {etapa === 'sucesso' && (
+          <div className="bg-white rounded-xl shadow-lg p-8 max-w-lg mx-auto text-center">
+            <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle className="text-emerald-600" size={48} />
+            </div>
+            <h2 className="text-2xl font-bold text-slate-800 mb-2">Pedido Recebido!</h2>
+            <p className="text-slate-600 mb-6">A loja confirmou o recebimento do seu pedido.</p>
+            
+            {pedidoAtual?.linkZap && (
+               <a 
+               href={pedidoAtual.linkZap} 
+               target="_blank" 
+               rel="noreferrer"
+               className="block w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-lg mb-4 flex items-center justify-center gap-2"
+             >
+               <MessageSquare size={20} />
+               Falar com a Loja
+             </a>
+            )}
+            
+            <button
+              onClick={() => window.location.reload()}
+              className="mt-2 text-emerald-600 font-bold text-sm hover:underline"
+            >
+              Fazer Novo Pedido
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Classe PixPayload
+class PixPayload {
+  constructor(chave, nome, cidade, txid, valor) {
+    this.chave = this.formatarChave(chave);
+    this.nome = nome ? nome.substring(0, 25).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "Recebedor";
+    this.cidade = cidade ? cidade.substring(0, 15).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "Cidade";
+    this.txid = txid || "***";
+    this.valor = valor ? parseFloat(valor).toFixed(2) : null;
+  }
+
+  formatarChave(chave) {
+    if (!chave) return "";
+    const chaveLimpa = chave.trim();
+    if (chaveLimpa.includes("@")) return chaveLimpa; // Email
+    
+    // CPF/CNPJ/Telefone (tenta limpar formatação)
+    const numeros = chaveLimpa.replace(/\D/g, "");
+    
+    // CNPJ (14), CPF (11) ou Telefone (+55...)
+    if (numeros.length === 11) {
+        // Se tiver @ ou . pode ser email, mas aqui assumimos que se limpou e deu 11, é CPF ou celular
+        // Dilema: CPF (11) vs Celular com DDD (11). 
+        // Normalmente chave celular precisa do +55 antes. CPF não.
+        // Se o usuário digitou (11)99999-9999 -> vira 11999999999.
+        // O ideal é o usuário digitar com +55 se for telefone.
+        // Vou assumir CPF se não tiver +55 explícito, ou tentar identificar.
+        return numeros; 
+    }
+    
+    // Celular formatado corretamente (+55...)
+    if (chaveLimpa.startsWith("+")) return chaveLimpa;
+    
+    return chaveLimpa;
+  }
+
+  generate() {
+    if(!this.chave || !this.valor) return "";
+    const payload = [
+      this.formatField("00", "01"),
+      this.formatField("26", [this.formatField("00", "BR.GOV.BCB.PIX"), this.formatField("01", this.chave)].join("")),
+      this.formatField("52", "0000"),
+      this.formatField("53", "986"),
+    ];
+    if (this.valor) payload.push(this.formatField("54", this.valor));
+    payload.push(this.formatField("58", "BR"));
+    payload.push(this.formatField("59", this.nome));
+    payload.push(this.formatField("60", this.cidade));
+    payload.push(this.formatField("62", this.formatField("05", this.txid)));
+    payload.push("6304"); 
+    const payloadString = payload.join("");
+    return payloadString + this.crc16(payloadString);
+  }
+
+  formatField(id, value) { return `${id}${value.length.toString().padStart(2, "0")}${value}`; }
+  
+  crc16(buffer) {
+    let crc = 0xFFFF, polynomial = 0x1021;
+    for (let i = 0; i < buffer.length; i++) {
+        crc ^= (buffer.charCodeAt(i) << 8);
+        for (let j = 0; j < 8; j++) crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ polynomial) & 0xFFFF : (crc << 1) & 0xFFFF;
+    }
+    return crc.toString(16).toUpperCase().padStart(4, "0");
+  }
+}

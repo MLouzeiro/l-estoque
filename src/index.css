@@ -1,0 +1,17 @@
+@import "tailwindcss";
+@config "../tailwind.config.js"; /* <--- ADICIONE ISSO */
+
+@layer base {
+  body {
+    margin: 0;
+    padding: 0;
+    @apply bg-slate-50 text-slate-900 transition-colors duration-300;
+  }
+
+  /* Garante que o fundo mude quando a classe .dark estiver no HTML */
+  :root.dark body {
+    @apply bg-slate-950 text-slate-100;
+  }
+}
+
+main { padding-top: 0 !important; }
