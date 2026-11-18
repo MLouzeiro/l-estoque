@@ -17,11 +17,21 @@ import './modules/contratos';
 import './modules/relatorios';
 
 // --- PÁGINAS CORE (sempre disponíveis) ---
+import LoginV2 from "./pages/v2/LoginV2";
 import Header from "./components/Header";
-import Login from "./pages/Login";
 import ResetSenha from "./pages/ResetSenha";
-import Dashboard from "./pages/Dashboard";
-import Admin from './pages/Admin';
+import DashboardV2 from "./pages/v2/DashboardV2";
+import ProdutosV2 from './pages/v2/ProdutosV2';
+import FinanceiroV2 from './pages/v2/FinanceiroV2';
+import ContratosV2 from './pages/v2/ContratosV2';
+import OrdensServicoV2 from './pages/v2/OrdensServicoV2';
+import CrmClientesV2 from './pages/v2/CrmClientesV2';
+import CrmOportunidadesV2 from './pages/v2/CrmOportunidadesV2';
+import NotasV2 from './pages/v2/NotasV2';
+import EquipeV2 from './pages/v2/EquipeV2';
+import AdminV2 from './pages/v2/AdminV2';
+import SaudePage from './pages/v2/saude/SaudePage';
+
 import DetalhesEmpresa from './pages/DetalhesEmpresa';
 import Perfil from "./pages/Perfil";
 import Bloqueio from './pages/Bloqueio';
@@ -159,18 +169,20 @@ const AdminRoute = () => {
   return cargo === 'super_admin' ? <Outlet /> : <Navigate to="/" replace />;
 };
 
-const LayoutComHeader = () => {
-  return (
-    <>
-      <Header />
-      <div className="pt-16 px-4 pb-6">
-        <Outlet />
-      </div>
-    </>
-  );
-};
-
 // --- APP PRINCIPAL ---
+
+// Layout v2: shell dark (sidebar + topbar) do mockup
+const LayoutV2 = () => <AppShell />;
+
+// Layout clássico (Header antigo) para páginas ainda não refeitas
+const LayoutComHeader = () => (
+  <>
+    <Header />
+    <div className="pt-16 px-4 pb-6">
+      <Outlet />
+    </div>
+  </>
+);
 
 export default function App() {
   const { user, bloqueado, empresa } = useAuth();
@@ -186,7 +198,7 @@ export default function App() {
         <Routes>
           
           {/* --- ROTAS PÚBLICAS (Acessíveis sem login) --- */}
-          <Route path="/login" element={<Login />} />
+          <Route path="/login" element={<LoginV2 />} />
           <Route path="/reset-senha" element={<ResetSenha />} />
           
           {/* Rota do Catálogo para o Cliente Final (PÚBLICA) */}
@@ -201,48 +213,64 @@ export default function App() {
             {/* Rota Sem Empresa (Sem Header) */}
             <Route path="/sem-empresa" element={<SemEmpresa />} />
 
-            {/* Rotas Com Header (Sistema Principal) */}
-            <Route element={<LayoutComHeader />}>
-              
-              {/* Dashboard - Sempre disponível */}
-              <Route path="/" element={<Dashboard />} />
-              
-              {/* Perfil, Equipe e Assinatura - Sempre disponíveis */}
-              <Route path="/perfil" element={<Perfil />} />
-              <Route path="/equipe" element={<GerenciarEquipe />} />
-              <Route path="/assinatura" element={<Assinatura />} />
-
-              {/* Notas Fiscais - Sempre disponível (usada por Financeiro, Contratos e PDV) */}
-              <Route path="/notas-fiscais" element={<NotasFiscais />} />
+            {/* Rotas Com Shell v2 (telas refeitas do mockup) */}
+            <Route element={<LayoutV2 />}>
+              <Route path="/" element={<DashboardV2 />} />
+              <Route path="/equipe" element={<EquipeV2 />} />
+              <Route path="/notas-fiscais" element={<NotasV2 />} />
+              <Route path="/saude" element={<SaudePage />} />
 
               {/* === MÓDULO: ESTOQUE === */}
               <Route element={<ModuloRoute modulo="estoque" />}>
-                <Route path="/produtos" element={<Produtos />} />
+                <Route path="/produtos" element={<ProdutosV2 />} />
               </Route>
 
               {/* === MÓDULO: FINANCEIRO === */}
               <Route element={<ModuloRoute modulo="financeiro" />}>
-                <Route path="/financeiro" element={<Financeiro />} />
+                <Route path="/financeiro" element={<FinanceiroV2 />} />
               </Route>
 
               {/* === MÓDULO: CONTRATOS === */}
               <Route element={<ModuloRoute modulo="contratos" />}>
-                <Route path="/contratos" element={<Contratos />} />
-                <Route path="/contratos/:id" element={<ContratoDetalhesV2 />} />
+                <Route path="/contratos" element={<ContratosV2 />} />
               </Route>
-              
+
               {/* === MÓDULO: ORDENS DE SERVIÇO === */}
               <Route element={<ModuloRoute modulo="ordens_servico" />}>
-                <Route path="/ordens-servico" element={<OrdensServico />} />
+                <Route path="/ordens-servico" element={<OrdensServicoV2 />} />
+              </Route>
+
+              {/* === MÓDULO: CRM === */}
+              <Route element={<ModuloRoute modulo="crm" />}>
+                <Route path="/crm/clientes" element={<CrmClientesV2 />} />
+                <Route path="/crm/oportunidades" element={<CrmOportunidadesV2 />} />
+              </Route>
+
+              {/* Rotas de Admin (Master) */}
+              <Route element={<AdminRoute />}>
+                <Route path="/admin" element={<AdminV2 />} />
+              </Route>
+            </Route>
+
+            {/* Rotas Com Header antigo (páginas ainda não refeitas) */}
+            <Route element={<LayoutComHeader />}>
+              <Route path="/perfil" element={<Perfil />} />
+              <Route path="/assinatura" element={<Assinatura />} />
+
+              {/* === MÓDULO: CONTRATOS === */}
+              <Route element={<ModuloRoute modulo="contratos" />}>
+                <Route path="/contratos/:id" element={<ContratoDetalhesV2 />} />
+              </Route>
+
+              {/* === MÓDULO: ORDENS DE SERVIÇO === */}
+              <Route element={<ModuloRoute modulo="ordens_servico" />}>
                 <Route path="/ordens-servico/nova" element={<NovaOrdemServico />} />
                 <Route path="/ordens-servico/:id" element={<DetalhesOrdemServico />} />
               </Route>
-              
+
               {/* === MÓDULO: CRM === */}
               <Route element={<ModuloRoute modulo="crm" />}>
-                <Route path="/crm/clientes" element={<CrmClientes />} />
                 <Route path="/crm/clientes/:id" element={<CrmClienteDetalhes />} />
-                <Route path="/crm/oportunidades" element={<CrmOportunidades />} />
                 <Route path="/crm/tarefas" element={<CrmTarefas />} />
               </Route>
 
@@ -250,7 +278,7 @@ export default function App() {
               <Route element={<ModuloRoute modulo="catalogo" />}>
                 <Route path="/pedidos" element={<GerenciarPedidos />} />
               </Route>
-              
+
               {/* === MÓDULO: RELATÓRIOS === */}
               <Route element={<ModuloRoute modulo="relatorios" />}>
                 <Route path="/relatorios" element={<Relatorios />} />
@@ -259,7 +287,6 @@ export default function App() {
 
               {/* Rotas de Admin (Master) */}
               <Route element={<AdminRoute />}>
-                <Route path="/admin" element={<Admin />} />
                 <Route path="/admin/empresa/:id" element={<DetalhesEmpresa />} />
                 <Route path="/admin/planos" element={<AdminPlanos />} />
                 <Route path="/admin/empresas" element={<AdminEmpresas />} />
@@ -284,22 +311,17 @@ export default function App() {
 
 // --- IMPORTações das páginas dos módulos ---
 // Estas importações são necessárias para o funcionamento das rotas
-import Financeiro from "./pages/Financeiro";
-import Produtos from "./pages/Produtos";
-import Contratos from "./pages/Contratos";
 import ContratoDetalhesV2 from "./pages/ContratoDetalhesV2";
 import Relatorios from "./pages/Relatorios";
 import RelatorioContratos from './pages/RelatorioContratos';
 import Pdv from "./pages/Pdv";
 import GerenciarPedidos from './pages/GerenciarPedidos';
-import OrdensServico from './pages/OrdensServico';
 import NovaOrdemServico from './pages/NovaOrdemServico';
 import DetalhesOrdemServico from './pages/DetalhesOrdemServico';
-import CrmClientes from './pages/CrmClientes';
 import CrmClienteDetalhes from './pages/CrmClienteDetalhes';
-import CrmOportunidades from './pages/CrmOportunidades';
 import CrmTarefas from './pages/CrmTarefas';
 import Catalogo from './pages/Catalogo';
 import AdminPlanos from './pages/AdminPlanos';
 import AdminEmpresas from './pages/AdminEmpresas';
-import NotasFiscais from './pages/NotasFiscais';
+import AppShell from './components/v2/AppShell';
+import './styles/mockup-v2.css';

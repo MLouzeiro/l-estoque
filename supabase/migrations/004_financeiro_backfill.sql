@@ -19,6 +19,61 @@ BEGIN;
 SELECT set_config('app.skip_fechamento', 'on', false);
 
 -- ----------------------------------------------------------------------------
+-- 0. achar_categoria v2 — a tabela financeiro_categorias pré-existia no banco
+--    de produção (com slug NOT NULL e índice UNIQUE (organizacao_id, slug)),
+--    diferente do schema da 003. A versão da 003 (STABLE + INSERT sem slug)
+--    quebraria em runtime. Resolve por slug primeiro (reaproveita categorias
+--    criadas pelo app), depois por nome, e só então insere (com fallback em
+--    unique_violation). Volátil: faz INSERT.
+-- ----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION financeiro_achar_categoria(p_organizacao_id UUID, p_nome TEXT)
+RETURNS UUID
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  v_norm TEXT := financeiro_norm_texto(p_nome);
+  v_grupo TEXT;
+  v_nome_cat TEXT;
+  v_slug TEXT;
+  v_id UUID;
+BEGIN
+  IF v_norm IS NULL OR v_norm = '' THEN v_norm := 'geral'; END IF;
+  v_grupo := CASE
+    WHEN v_norm IN ('aluguel','salarios','salário','salários','agua','água','luz','internet','telefonia') THEN 'despesa_fixa'
+    WHEN v_norm IN ('fornecedores','comissoes','comissão','comissões','manutencao','manutenção','material') THEN 'despesa_variavel'
+    WHEN v_norm IN ('impostos','imposto','taxas') THEN 'imposto'
+    WHEN v_norm IN ('taxas de cartao','taxas de cartão','taxa cartão','taxa cartao','taxas de cartao de credito') THEN 'despesa_financeira'
+    WHEN v_norm IN ('receita','vendas','venda','laboratorio','laboratório','entradas') THEN 'receita_bruta'
+    ELSE NULL END;
+  IF v_grupo IS NULL THEN
+    v_nome_cat := 'Não classificado';
+  ELSE
+    v_nome_cat := initcap(v_norm);
+  END IF;
+  v_slug := btrim(lower(regexp_replace(unaccent(trim(v_nome_cat)), '[^a-zA-Z0-9]+', '_', 'g')), '_');
+  IF coalesce(v_slug, '') = '' THEN v_slug := 'categoria'; END IF;
+
+  SELECT id INTO v_id FROM financeiro_categorias
+   WHERE organizacao_id = p_organizacao_id AND slug = v_slug LIMIT 1;
+  IF v_id IS NOT NULL THEN RETURN v_id; END IF;
+
+  SELECT id INTO v_id FROM financeiro_categorias
+   WHERE organizacao_id = p_organizacao_id AND nome = v_nome_cat LIMIT 1;
+  IF v_id IS NOT NULL THEN RETURN v_id; END IF;
+
+  BEGIN
+    INSERT INTO financeiro_categorias (organizacao_id, nome, slug, grupo_dre)
+    VALUES (p_organizacao_id, v_nome_cat, v_slug, v_grupo)
+    RETURNING id INTO v_id;
+  EXCEPTION WHEN unique_violation THEN
+    SELECT id INTO v_id FROM financeiro_categorias
+     WHERE organizacao_id = p_organizacao_id
+       AND (slug = v_slug OR nome = v_nome_cat)
+     ORDER BY (slug = v_slug) DESC LIMIT 1;
+  END;
+  RETURN v_id;
+END $$;
+
+-- ----------------------------------------------------------------------------
 -- 1. CONTAS (Caixa / Banco/Pix), saldo_inicial = 0
 -- ----------------------------------------------------------------------------
 INSERT INTO contas_financeiras (organizacao_id, nome, tipo)
@@ -31,9 +86,12 @@ ON CONFLICT (organizacao_id, nome) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
 -- 2. CATEGORIAS (mapa texto → grupo_dre é aplicado em financeiro_achar_categoria)
+--    slug no formato do app (lower, sem acento, não-alfanumérico → '_')
 -- ----------------------------------------------------------------------------
-INSERT INTO financeiro_categorias (organizacao_id, nome, grupo_dre)
-SELECT o.id, c.nome, c.grupo FROM organizacoes o
+INSERT INTO financeiro_categorias (organizacao_id, nome, slug, grupo_dre)
+SELECT o.id, c.nome,
+       btrim(lower(regexp_replace(unaccent(trim(c.nome)), '[^a-zA-Z0-9]+', '_', 'g')), '_'),
+       c.grupo FROM organizacoes o
 CROSS JOIN (VALUES
   ('Aluguel','despesa_fixa'),
   ('Salários','despesa_fixa'),
@@ -49,7 +107,7 @@ CROSS JOIN (VALUES
   ('Laboratório','receita_bruta'),
   ('Não classificado', NULL)
 ) AS c(nome, grupo)
-ON CONFLICT (organizacao_id, nome) DO NOTHING;
+ON CONFLICT (organizacao_id, slug) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
 -- 3. REGISTROS IGNORADOS (auditoria) — antes dos inserts válidos
@@ -57,7 +115,8 @@ ON CONFLICT (organizacao_id, nome) DO NOTHING;
 INSERT INTO _backfill_ignorados (organizacao_id, tabela, registro_id, motivo)
 SELECT d.organizacao_id, 'despesas', d.id::text, 'recebimento_contrato_absorvido'
 FROM despesas d
-WHERE d.tipo = 'entrada' AND d.descricao LIKE 'Recebimento contrato%'
+WHERE d.organizacao_id IS NOT NULL
+  AND d.tipo = 'entrada' AND d.descricao LIKE 'Recebimento contrato%'
   AND NOT EXISTS (SELECT 1 FROM _backfill_ignorados b
                   WHERE b.tabela='despesas' AND b.registro_id = d.id::text
                     AND b.motivo='recebimento_contrato_absorvido');
@@ -65,7 +124,8 @@ WHERE d.tipo = 'entrada' AND d.descricao LIKE 'Recebimento contrato%'
 INSERT INTO _backfill_ignorados (organizacao_id, tabela, registro_id, motivo)
 SELECT d.organizacao_id, 'despesas', d.id::text, 'valor_nao_positivo'
 FROM despesas d
-WHERE coalesce(d.valor,0) <= 0
+WHERE d.organizacao_id IS NOT NULL
+  AND coalesce(d.valor,0) <= 0
   AND NOT EXISTS (SELECT 1 FROM _backfill_ignorados b
                   WHERE b.tabela='despesas' AND b.registro_id = d.id::text
                     AND b.motivo='valor_nao_positivo');
@@ -73,7 +133,8 @@ WHERE coalesce(d.valor,0) <= 0
 INSERT INTO _backfill_ignorados (organizacao_id, tabela, registro_id, motivo)
 SELECT d.organizacao_id, 'despesas', d.id::text, 'sem_data'
 FROM despesas d
-WHERE coalesce(d.data_vencimento, d.data_pagamento,
+WHERE d.organizacao_id IS NOT NULL
+  AND coalesce(d.data_vencimento, d.data_pagamento,
       (d.created_at AT TIME ZONE 'America/Fortaleza')::date) IS NULL
   AND coalesce(d.valor,0) > 0
   AND NOT (d.tipo = 'entrada' AND d.descricao LIKE 'Recebimento contrato%')
@@ -84,7 +145,8 @@ WHERE coalesce(d.data_vencimento, d.data_pagamento,
 INSERT INTO _backfill_ignorados (organizacao_id, tabela, registro_id, motivo)
 SELECT i.organizacao_id, 'contrato_itens', i.id::text, 'valor_nao_positivo'
 FROM contrato_itens i
-WHERE coalesce(i.valor,0) <= 0
+WHERE i.organizacao_id IS NOT NULL
+  AND coalesce(i.valor,0) <= 0
   AND NOT EXISTS (SELECT 1 FROM _backfill_ignorados b
                   WHERE b.tabela='contrato_itens' AND b.registro_id = i.id::text
                     AND b.motivo='valor_nao_positivo');
@@ -110,7 +172,8 @@ CROSS JOIN LATERAL (
   SELECT coalesce(d.data_vencimento, d.data_pagamento,
                   (d.created_at AT TIME ZONE 'America/Fortaleza')::date) AS venc
 ) v
-WHERE d.valor > 0
+WHERE d.organizacao_id IS NOT NULL
+  AND d.valor > 0
   AND v.venc IS NOT NULL
   AND NOT (d.tipo = 'entrada' AND d.descricao LIKE 'Recebimento contrato%')
 ON CONFLICT (organizacao_id, origem, origem_id) DO NOTHING;
@@ -158,8 +221,8 @@ INSERT INTO titulos
    status, origem, origem_id, contraparte, contrato_id, parcela_numero, parcela_total)
 SELECT
   i.organizacao_id, 'receita', i.valor, 0, i.descricao,
-  coalesce(i.data_vencimento, i.data_execucao),
-  (date_trunc('month', coalesce(i.data_execucao, i.data_vencimento)))::date,
+  i.data_execucao,
+  (date_trunc('month', i.data_execucao))::date,
   CASE WHEN c.status IN ('cancelado','concluido') AND coalesce(i.valor_pago,0) = 0
        THEN 'cancelado' ELSE 'aberto' END,
   'contrato', i.id::text,
@@ -169,13 +232,14 @@ FROM (
   SELECT i.*,
          row_number() OVER (
            PARTITION BY i.contrato_id
-           ORDER BY coalesce(i.data_execucao, i.data_vencimento), i.id) AS pn,
-         count(*) OVER (PARTITION BY i.contrato_id) AS pt
+           ORDER BY i.data_execucao, i.id) AS pn,
+          count(*) OVER (PARTITION BY i.contrato_id) AS pt
   FROM contrato_itens i
 ) i
 JOIN contratos c ON c.id = i.contrato_id
-WHERE i.valor > 0
-  AND coalesce(i.data_vencimento, i.data_execucao) IS NOT NULL
+WHERE i.organizacao_id IS NOT NULL
+  AND i.valor > 0
+  AND i.data_execucao IS NOT NULL
 ON CONFLICT (organizacao_id, origem, origem_id) DO NOTHING;
 
 -- Baixas de contrato_itens: sempre que valor_pago > 0 (inclusive DEVEDOR)
@@ -185,7 +249,7 @@ INSERT INTO titulo_baixas
 SELECT
   t.organizacao_id, t.id,
   least(coalesce(i.valor_pago,0), t.valor),
-  coalesce(i.data_pagamento, t.vencimento, financeiro_hoje_fortaleza()),
+  coalesce(i.data_recebimento, t.vencimento, financeiro_hoje_fortaleza()),
   NULL,
   financeiro_conta_por_forma(t.organizacao_id, NULL),
   'backfill:contrato_item:' || i.id::text
@@ -216,11 +280,13 @@ SELECT
   v.cliente_nome, v.id
 FROM vendas v
 CROSS JOIN LATERAL (
-  SELECT coalesce(v.data_venda,
+  SELECT coalesce(
+         (v.data_venda AT TIME ZONE 'America/Fortaleza')::date,
          (v.created_at AT TIME ZONE 'America/Fortaleza')::date,
          financeiro_hoje_fortaleza()) AS v_data
 ) x
-WHERE v.status = 'concluida' AND coalesce(v.total,0) > 0
+WHERE v.organizacao_id IS NOT NULL
+  AND v.status = 'concluida' AND coalesce(v.total,0) > 0
   AND NOT (financeiro_norm_texto(v.tipo_pagamento) LIKE '%cart%'
            AND coalesce(v.parcelas,1) > 1)
 ON CONFLICT (organizacao_id, origem, origem_id) DO NOTHING;
@@ -230,8 +296,10 @@ INSERT INTO titulo_baixas
   (organizacao_id, titulo_id, valor, data, forma_pagamento, conta_id, origem_baixa_id)
 SELECT
   t.organizacao_id, t.id, t.valor,
-  coalesce(v.data_venda, (v.created_at AT TIME ZONE 'America/Fortaleza')::date,
-           financeiro_hoje_fortaleza()),
+  coalesce(
+    (v.data_venda AT TIME ZONE 'America/Fortaleza')::date,
+    (v.created_at AT TIME ZONE 'America/Fortaleza')::date,
+    financeiro_hoje_fortaleza()),
   v.forma_pagamento,
   financeiro_conta_por_forma(v.organizacao_id, v.forma_pagamento),
   'backfill:venda:' || v.id::text
@@ -263,7 +331,8 @@ SELECT
   n, v.parcelas, v.id
 FROM vendas v
 CROSS JOIN LATERAL (
-  SELECT coalesce(v.data_venda,
+  SELECT coalesce(
+         (v.data_venda AT TIME ZONE 'America/Fortaleza')::date,
          (v.created_at AT TIME ZONE 'America/Fortaleza')::date,
          financeiro_hoje_fortaleza()) AS v_data
 ) x
@@ -275,7 +344,8 @@ LEFT JOIN LATERAL (
     AND coalesce(v.parcelas,1) BETWEEN parcelas_de AND parcelas_ate
   ORDER BY parcelas_de DESC LIMIT 1
 ) tx ON true
-WHERE v.status = 'concluida' AND coalesce(v.total,0) > 0
+WHERE v.organizacao_id IS NOT NULL
+  AND v.status = 'concluida' AND coalesce(v.total,0) > 0
   AND financeiro_norm_texto(v.tipo_pagamento) LIKE '%cart%'
   AND coalesce(v.parcelas,1) > 1
   AND CASE WHEN n = v.parcelas
@@ -295,11 +365,13 @@ SELECT
   v.cliente_nome, v.id, now()
 FROM vendas v
 CROSS JOIN LATERAL (
-  SELECT coalesce(v.data_venda,
+  SELECT coalesce(
+         (v.data_venda AT TIME ZONE 'America/Fortaleza')::date,
          (v.created_at AT TIME ZONE 'America/Fortaleza')::date,
          financeiro_hoje_fortaleza()) AS v_data
 ) x
-WHERE v.status = 'cancelada' AND coalesce(v.total,0) > 0
+WHERE v.organizacao_id IS NOT NULL
+  AND v.status = 'cancelada' AND coalesce(v.total,0) > 0
 ON CONFLICT (organizacao_id, origem, origem_id) DO NOTHING;
 
 -- ----------------------------------------------------------------------------

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
 import { getOrganizacaoID } from '../utils/authHelper';
+import { diaFortaleza, mesFortaleza } from '../utils/data';
 import Header from "../components/Header";
 import { 
     Calendar, Printer, TrendingUp, TrendingDown, DollarSign, Filter, Loader2 
@@ -12,9 +13,9 @@ export default function Relatorios() {
   const [loading, setLoading] = useState(false);
   const [empresa, setEmpresa] = useState(null);
 
-  // Estados de Filtro
-  const hoje = new Date().toISOString().split('T')[0];
-  const primeiroDia = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+  // Estados de Filtro (fuso America/Fortaleza)
+  const hoje = diaFortaleza();
+  const primeiroDia = `${mesFortaleza()}-01`;
   
   const [dataInicio, setDataInicio] = useState(primeiroDia);
   const [dataFim, setDataFim] = useState(hoje);
@@ -23,10 +24,13 @@ export default function Relatorios() {
   const [vendas, setVendas] = useState([]);
   const [despesas, setDespesas] = useState([]);
 
-  // Cálculos
+  // Cálculos (vendas já filtradas: status='concluida' e dia de Fortaleza)
   const totalVendas = vendas.reduce((acc, v) => acc + (Number(v.total) || 0), 0);
   const totalDespesas = despesas.reduce((acc, d) => acc + (Number(d.valor) || 0), 0);
   const lucroLiquido = totalVendas - totalDespesas;
+
+  // 'YYYY-MM-DD' → 'DD/MM/YYYY' (colunas DATE: sem conversão de fuso)
+  const dataBR = (s) => (s ? `${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}` : '');
 
   useEffect(() => {
     async function fetchEmpresa() {
@@ -50,16 +54,26 @@ export default function Relatorios() {
 
       if (!oid) return;
 
+      // Vendas: apenas concluídas. data_venda é timestamptz (UTC) — busca
+      // janela frouxa (±1 dia) e filtra pelo DIA local de America/Fortaleza
+      const inicioFrouxo = new Date(`${dataInicio}T00:00:00Z`);
+      inicioFrouxo.setUTCDate(inicioFrouxo.getUTCDate() - 1);
+      const fimFrouxo = new Date(`${dataFim}T00:00:00Z`);
+      fimFrouxo.setUTCDate(fimFrouxo.getUTCDate() + 2);
       const { data: dadosVendas, error: errV } = await supabase
         .from('vendas')
         .select('*')
         .eq('organizacao_id', oid)
-        .gte('created_at', `${dataInicio}T00:00:00`)
-        .lte('created_at', `${dataFim}T23:59:59`)
-        .order('created_at', { ascending: false });
+        .eq('status', 'concluida')
+        .gte('data_venda', inicioFrouxo.toISOString())
+        .lte('data_venda', fimFrouxo.toISOString())
+        .order('data_venda', { ascending: false });
 
       if (errV) throw errV;
-      setVendas(dadosVendas || []);
+      setVendas((dadosVendas || []).filter(v => {
+        const dia = diaFortaleza(new Date(v.data_venda || v.created_at));
+        return dia >= dataInicio && dia <= dataFim;
+      }));
 
       const { data: dadosDespesas, error: errD } = await supabase
         .from('despesas')
@@ -216,8 +230,7 @@ export default function Relatorios() {
                                     vendas.map(v => (
                                         <tr key={v.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                             <td className="p-2 pl-4 md:pl-2 text-slate-600 dark:text-slate-300">
-                                                {new Date(v.created_at).toLocaleDateString()} 
-                                                <div className="text-[9px] text-slate-400 dark:text-slate-500 md:hidden">{new Date(v.created_at).toLocaleTimeString().slice(0,5)}</div>
+                                                {dataBR(diaFortaleza(new Date(v.data_venda || v.created_at)))} 
                                             </td>
                                             <td className="p-2 uppercase text-[10px] font-bold text-slate-500 dark:text-slate-400">
                                                 {v.forma_pagamento} 
@@ -255,7 +268,7 @@ export default function Relatorios() {
                                     despesas.map(d => (
                                         <tr key={d.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                             <td className="p-2 pl-4 md:pl-2 text-slate-600 dark:text-slate-300 text-xs">
-                                                {new Date(d.data_vencimento).toLocaleDateString().slice(0,5)}
+                                                {dataBR(d.data_vencimento)}
                                             </td>
                                             <td className="p-2 text-slate-600 dark:text-slate-300 font-medium truncate max-w-[120px] text-xs">
                                                 {d.descricao}

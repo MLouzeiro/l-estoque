@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import { getOrganizacaoID } from "../utils/authHelper";
+import { diaFortaleza } from "../utils/data";
 import Header from "../components/Header";
 import QRCode from "react-qr-code";
 import {
@@ -190,7 +191,7 @@ export default function Sistema() {
       setUltimasVendas(ultimas || []);
 
       // KPIs
-      const hoje = new Date().toISOString().split('T')[0];
+      const hoje = diaFortaleza();
       const { data: vendasHoje } = await supabase.from('vendas').select('total').eq('organizacao_id', oid).gte('created_at', hoje);
       const totalHoje = vendasHoje?.reduce((acc, v) => acc + Number(v.total), 0) || 0;
       
@@ -198,7 +199,7 @@ export default function Sistema() {
           hoje: totalHoje,
           mes: 0, 
           pedidosPendentes: pOnline?.length || 0,
-          estoqueBaixo: prods?.filter(p => p.estoque < 5).length || 0
+          estoqueBaixo: prods?.filter(p => Number(p.estoque) > 0 && Number(p.estoque) <= Number(p.estoque_minimo || 5)).length || 0
       });
 
     } catch (e) { console.error("Erro ao carregar:", e); } finally { setLoading(false); }
@@ -230,31 +231,25 @@ export default function Sistema() {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'F2') { e.preventDefault(); searchInputRef.current?.focus(); }
-      if (e.key === 'F5') { e.preventDefault(); finalizarVenda('concluida'); }
+      if (e.key === 'F5') { e.preventDefault(); finalizarVenda(); }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [carrinho]);
 
-  async function finalizarVenda(statusVenda = 'concluida') {
+  async function finalizarVenda() {
     if (carrinho.length === 0) return alert("Carrinho vazio!");
     if (!confirm("Finalizar VENDA?")) return;
     try {
       setLoading(true);
-      const { data: venda, error } = await supabase.from('vendas').insert({
-          organizacao_id: empresa.id, cliente: "Consumidor Final", total: totalCarrinho, 
-          forma_pagamento: metodoPagamento, parcelas: metodoPagamento === 'credito' ? parcelas : 1, 
-          data_venda: new Date(), status: statusVenda, origem: 'pdv'
-        }).select().single();
+      const itens = carrinho.map(i => ({ produto_id: i.id, qtd: i.qtd, preco_unitario: i.preco }));
+      const { error } = await supabase.rpc('finalizar_venda_pdv', {
+          p_itens: itens,
+          p_forma: metodoPagamento,
+          p_parcelas: metodoPagamento === 'credito' ? parcelas : 1,
+          p_cliente: "Consumidor Final"
+        });
       if (error) throw error;
-
-      const itens = carrinho.map(i => ({ venda_id: venda.id, produto_id: i.id, qtd: i.qtd, preco_unitario: i.preco, organizacao_id: empresa.id }));
-      await supabase.from('venda_itens').insert(itens);
-
-      for (const item of carrinho) {
-        const prod = produtos.find(p => p.id === item.id);
-        if (prod) await supabase.from('produtos').update({ estoque: prod.estoque - item.qtd }).eq('id', item.id);
-      }
 
       setCarrinho([]); setPixCode(""); carregarDados(); alert("Venda Realizada!");
     } catch (e) { alert("Erro: " + e.message); } finally { setLoading(false); }
@@ -400,7 +395,7 @@ export default function Sistema() {
                              <button key={m} onClick={()=>setMetodoPagamento(m)} className={`py-2 rounded border text-xs font-bold uppercase ${metodoPagamento===m ? 'bg-emerald-600 border-emerald-500' : 'bg-slate-800 border-slate-700 text-slate-400 dark:text-slate-500'}`}>{m}</button>
                          ))}
                      </div>
-                     <button onClick={()=>finalizarVenda('concluida')} disabled={loading||carrinho.length===0} className="w-full bg-emerald-600 hover:bg-emerald-500 py-3 rounded-lg font-black uppercase shadow-lg text-lg disabled:opacity-50">Finalizar (F5)</button>
+                     <button onClick={()=>finalizarVenda()} disabled={loading||carrinho.length===0} className="w-full bg-emerald-600 hover:bg-emerald-500 py-3 rounded-lg font-black uppercase shadow-lg text-lg disabled:opacity-50">Finalizar (F5)</button>
                  </div>
              </div>
          </div>

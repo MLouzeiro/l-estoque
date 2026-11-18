@@ -16,12 +16,18 @@ export default function RelatorioContratos() {
   // Estados de Filtro
   const [statusFiltro, setStatusFiltro] = useState('todos'); // todos, ativo, pendente, cancelado
 
+  // status é gravado em UPPERCASE no banco ('ATIVO'/'CANCELADO') → normaliza
+  const st = (c) => (c?.status || '').toLowerCase();
+
   // Estatísticas
-  const totalAtivos = contratos.filter(c => c.status === 'ativo').length;
+  const totalAtivos = contratos.filter(c => st(c) === 'ativo').length;
   const valorMensal = contratos
-    .filter(c => c.status === 'ativo')
-    .reduce((acc, c) => acc + (Number(c.valor_mensal) || 0), 0);
-  const totalInadimplentes = contratos.filter(c => c.status_financeiro === 'inadimplente').length;
+    .filter(c => st(c) === 'ativo')
+    .reduce((acc, c) => acc + (Number(c.valor) || 0), 0);
+  const totalCancelados = contratos.filter(c => st(c) === 'cancelado').length;
+
+  // 'YYYY-MM-DD' → 'DD/MM/YYYY' (colunas DATE: sem conversão de fuso)
+  const dataBR = (s) => (s ? `${s.slice(8,10)}/${s.slice(5,7)}/${s.slice(0,4)}` : '');
 
   useEffect(() => {
     async function fetchDados() {
@@ -36,12 +42,10 @@ export default function RelatorioContratos() {
                 const { data: emp } = await supabase.from('organizacoes').select('*').eq('id', oid).single();
                 setEmpresa(emp);
 
-                // Carrega Contratos com dados do Cliente
-                // Assumindo que você tem uma tabela 'contratos' vinculada a 'clientes'
-                // Se não tiver join, carregue simples
+                // Carrega Contratos (contratos.cliente é TEXT — sem FK p/ join)
                 const { data: cont, error } = await supabase
                     .from('contratos')
-                    .select('*, clientes(nome, documento)') // Join com tabela clientes se existir
+                    .select('*')
                     .eq('organizacao_id', oid)
                     .order('created_at', { ascending: false });
 
@@ -59,7 +63,7 @@ export default function RelatorioContratos() {
 
   // Filtragem local
   const contratosFiltrados = contratos.filter(c => 
-    statusFiltro === 'todos' ? true : c.status === statusFiltro
+    statusFiltro === 'todos' ? true : st(c) === statusFiltro
   );
 
   const handleImprimir = () => window.print();
@@ -126,12 +130,12 @@ export default function RelatorioContratos() {
                     <p className="text-xs text-emerald-600 mt-2 font-bold">De {contratos.length} totais</p>
                 </div>
 
-                <div className={`p-5 rounded-xl border ${totalInadimplentes > 0 ? 'bg-red-50 border-red-100' : 'bg-slate-50 border-slate-100'} print:border-slate-800`}>
-                    <p className="text-slate-500 text-xs font-black uppercase mb-1">Inadimplência</p>
-                    <p className={`text-3xl font-black flex items-center gap-2 ${totalInadimplentes > 0 ? 'text-red-600' : 'text-slate-600'}`}>
-                        {totalInadimplentes} <span className="text-sm text-slate-400 font-normal">contratos</span>
+                <div className={`p-5 rounded-xl border ${totalCancelados > 0 ? 'bg-red-50 border-red-100' : 'bg-slate-50 border-slate-100'} print:border-slate-800`}>
+                    <p className="text-slate-500 text-xs font-black uppercase mb-1">Contratos Cancelados</p>
+                    <p className={`text-3xl font-black flex items-center gap-2 ${totalCancelados > 0 ? 'text-red-600' : 'text-slate-600'}`}>
+                        {totalCancelados} <span className="text-sm text-slate-400 font-normal">contratos</span>
                     </p>
-                    <p className="text-xs text-slate-500 mt-2 font-bold">Clientes com pendência</p>
+                    <p className="text-xs text-slate-500 mt-2 font-bold">De {contratos.length} totais</p>
                 </div>
             </div>
 
@@ -162,24 +166,24 @@ export default function RelatorioContratos() {
                                     contratosFiltrados.map(c => (
                                         <tr key={c.id} className="hover:bg-slate-50">
                                             <td className="p-3 text-slate-700 font-bold">
-                                                {c.clientes?.nome || c.nome_cliente || 'Cliente não idenficado'}
-                                                <div className="text-[10px] text-slate-400 font-normal">{c.clientes?.documento || c.documento}</div>
+                                                {c.razao_social || c.cliente || 'Cliente não identificado'}
+                                                <div className="text-[10px] text-slate-400 font-normal">{c.cnpj || ''}</div>
                                             </td>
-                                            <td className="p-3 text-slate-600">{c.descricao || c.plano}</td>
+                                            <td className="p-3 text-slate-600">{c.titulo || ''}</td>
                                             <td className="p-3 text-center text-slate-500 text-xs">
-                                                {new Date(c.data_inicio).toLocaleDateString()}
+                                                {dataBR(c.data_inicio)}
                                             </td>
                                             <td className="p-3 text-center">
                                                 <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase border ${
-                                                    c.status === 'ativo' ? 'bg-emerald-100 text-emerald-600 border-emerald-200' :
-                                                    c.status === 'cancelado' ? 'bg-red-100 text-red-600 border-red-200' :
+                                                    st(c) === 'ativo' ? 'bg-emerald-100 text-emerald-600 border-emerald-200' :
+                                                    st(c) === 'cancelado' ? 'bg-red-100 text-red-600 border-red-200' :
                                                     'bg-orange-100 text-orange-600 border-orange-200'
                                                 }`}>
                                                     {c.status}
                                                 </span>
                                             </td>
                                             <td className="p-3 text-right font-bold text-slate-700">
-                                                R$ {Number(c.valor_mensal).toFixed(2)}
+                                                R$ {Number(c.valor).toFixed(2)}
                                             </td>
                                         </tr>
                                     ))

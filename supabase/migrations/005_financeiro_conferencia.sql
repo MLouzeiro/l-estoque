@@ -97,12 +97,12 @@ LEFT JOIN financeiro_categorias c ON c.id = t.categoria_id
 WHERE c.id IS NULL OR c.nome = 'Não classificado';
 
 -- 2.9 Divergência valor_total do contrato × Σ itens
-SELECT c.id, c.valor_total, coalesce(sum(i.valor),0) AS soma_itens,
-       round(c.valor_total - coalesce(sum(i.valor),0), 2) AS diferenca
+SELECT c.id, c.valor, coalesce(sum(i.valor),0) AS soma_itens,
+       round(c.valor - coalesce(sum(i.valor),0), 2) AS diferenca
 FROM contratos c
 LEFT JOIN contrato_itens i ON i.contrato_id = c.id
-GROUP BY c.id, c.valor_total
-HAVING round(c.valor_total - coalesce(sum(i.valor),0), 2) <> 0;
+GROUP BY c.id, c.valor
+HAVING round(c.valor - coalesce(sum(i.valor),0), 2) <> 0;
 
 -- 2.10 Título quitado sem baixa (esperado 0)
 SELECT count(*) FROM titulos t
@@ -147,17 +147,17 @@ componentes AS (
     -- vendas pendentes que o antigo somava no caixa (agora KPI separado)
     (SELECT coalesce(sum(total),0) FROM vendas
       WHERE status IN ('pendente','pendente_aprovacao')) AS vendas_pendentes_excluidas,
+    -- vendas com status desconhecido do antigo (ex.: pre_venda): antigo somava
+    (SELECT coalesce(sum(total),0) FROM vendas
+      WHERE status NOT IN ('concluida','cancelada','pendente','pendente_aprovacao'))
+     AS vendas_outras_excluidas,
     -- vendas parceladas: antigo somava total; agora sem baixa (parcelas em aberto)
     (SELECT coalesce(sum(total),0) FROM vendas
       WHERE status = 'concluida' AND coalesce(parcelas,1) > 1
         AND financeiro_norm_texto(tipo_pagamento) LIKE '%cart%') AS vendas_parcelado_sem_baixa,
-    -- despesas ignoradas pelo backfill que o antigo somava (absorvidas)
-    (SELECT coalesce(sum(pe),0) FROM pago_efetivo p
-      WHERE pe > 0 AND p.d IS NOT NULL
-        AND EXISTS (SELECT 1 FROM _backfill_ignorados b
-                    WHERE b.tabela='despesas' AND b.registro_id = p.id::text))
-     AS despesas_absorvidas,
     -- recebimentos de contrato: baixas novas − despesas 'Recebimento contrato%' antigas
+    -- (os recebimentos antigos são exatamente os registros absorvidos, então o d4
+    --  separado seria dupla contagem — já está líquido aqui)
     (SELECT coalesce(sum(b.valor),0) FROM titulo_baixas b JOIN titulos t
       ON t.id = b.titulo_id AND t.organizacao_id = b.organizacao_id
      WHERE b.estornada_em IS NULL AND t.origem = 'contrato')
@@ -173,14 +173,14 @@ SELECT
   round(saldo_novo.valor - saldo_antigo.valor, 2) AS diferenca_total,
   -- decomposição (sinal = quanto cada componente alterou o saldo novo vs antigo)
   -round(componentes.vendas_pendentes_excluidas, 2) AS d1_pendentes_excluidas,
-  -round(componentes.vendas_parcelado_sem_baixa, 2) AS d2_parcelado_sem_baixa,
-  round(componentes.recebimentos_contrato, 2) AS d3_recebimentos_contrato,
-  -round(componentes.despesas_absorvidas, 2) AS d4_despesas_absorvidas,
+  -round(componentes.vendas_outras_excluidas, 2) AS d2_outras_excluidas,
+  -round(componentes.vendas_parcelado_sem_baixa, 2) AS d3_parcelado_sem_baixa,
+  round(componentes.recebimentos_contrato, 2) AS d4_recebimentos_contrato,
   round(
     saldo_novo.valor - saldo_antigo.valor
     + componentes.vendas_pendentes_excluidas
+    + componentes.vendas_outras_excluidas
     + componentes.vendas_parcelado_sem_baixa
     - componentes.recebimentos_contrato
-    + componentes.despesas_absorvidas
   , 2) AS d5_residual
 FROM saldo_antigo, saldo_novo, componentes;

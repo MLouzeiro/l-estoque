@@ -1,0 +1,30 @@
+{
+  "findings": [
+    {
+      "bug": "A-criar-lancamento",
+      "status": 400,
+      "corpo": "{\"code\":\"22P02\",\"details\":null,\"hint\":null,\"message\":\"invalid input syntax for type integer: \\\"f18a838f-91f4-4f00-9d3e-303cab0e65c4\\\"\"}",
+      "toast": "Erro: invalid input syntax for type integer: \"f18a838f-91f4-4f00-9d3e-303cab0e65c4\"",
+      "modalAindaAberto": true
+    },
+    {
+      "bug": "B/C",
+      "bloqueado": "lançamento não foi criado — Bug A impede o resto"
+    },
+    {
+      "bug": "D-kpi-atrasadas",
+      "existe": true,
+      "clicavel": false,
+      "valor": "Contas atrasadas (meses passados)R$ 0,00"
+    }
+  ],
+  "consoleErros": [
+    "Failed to load resource: the server responded with a status of 406 ()",
+    "Failed to load resource: the server responded with a status of 406 ()",
+    "Failed to load resource: the server responded with a status of 406 ()",
+    "Failed to load resource: the server responded with a status of 406 ()",
+    "Failed to load resource: the server responded with a status of 406 ()",
+    "Failed to load resource: the server responded with a status of 400 ()"
+  ],
+  "rede": []
+}

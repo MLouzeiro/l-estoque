@@ -1,0 +1,467 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../../contexts/AuthContext'
+import { supabase } from '../../lib/supabaseClient'
+import { criarDespesa, atualizarDespesa, deletarDespesa, listarDespesas } from '../../services/financeiroService'
+import { resumoCompleto, hojeStr, centsToBRL } from '../../services/financeiroResumo'
+import { Modal, PageHead, Badge, Field, KV, toast } from '../../components/v2/ui'
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+
+const fmtFull = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const fmtFullC = (centavos) => centsToBRL(Number(centavos) || 0)
+
+const CATEGORIAS = ['geral', 'aluguel', 'energia', 'agua', 'internet', 'telefone', 'marketing', 'salarios', 'insumos', 'impostos', 'transporte', 'ferramentas', 'outros']
+const FORMAS = ['pix', 'dinheiro', 'debito', 'credito', 'boleto', 'transferencia']
+
+const emptyForm = { descricao: '', valor: '', tipo: 'saida', categoria: 'geral', data_vencimento: hojeStr(), forma_pagamento: 'pix', pago: false }
+
+export default function FinanceiroV2() {
+  const { empresa } = useAuth()
+  const oid = empresa?.id
+  const [movs, setMovs] = useState([])
+  const [fin, setFin] = useState(null)
+  const [erros, setErros] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [fTipo, setFTipo] = useState('')
+  const [fPago, setFPago] = useState('')
+  const [fMes, setFMes] = useState(hojeStr().substring(0, 7))
+  const [modalOpen, setModalOpen] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [form, setForm] = useState(emptyForm)
+  const [saving, setSaving] = useState(false)
+  const [pagModal, setPagModal] = useState(null)
+  const [valorPagamento, setValorPagamento] = useState('')
+
+  async function carregar() {
+    if (!oid) return
+    setLoading(true)
+    try {
+      const [finData, despesas] = await Promise.all([
+        resumoCompleto(oid),
+        listarDespesas(oid),
+      ])
+      setFin(finData)
+      setMovs(despesas)
+      setErros(null)
+    } catch (e) {
+      setErros({ geral: e.message })
+      console.error('Erro financeiro:', e)
+    } finally {
+      setLoading(false)
+    }
+  }
+  useEffect(() => { carregar() }, [oid])
+
+  const resumo = fin?.resumo || null
+  const recebiveis = useMemo(() => {
+    if (!fin) return { total: 0, recebido: 0, pendentes: 0, atrasado: 0 }
+    const pagoPorTitulo = new Map()
+    for (const b of fin.baixas) {
+      if (b.estornada) continue
+      pagoPorTitulo.set(b.tituloId, (pagoPorTitulo.get(b.tituloId) || 0) + b.valor)
+    }
+    let total = 0, recebido = 0, pendentes = 0, atrasado = 0
+    for (const t of fin.titulos) {
+      if (t.tipo !== 'receita' || t.origem !== 'contrato' || t.status === 'cancelado') continue
+      const pago = pagoPorTitulo.get(t.id) || 0
+      total += t.valor
+      recebido += pago
+      if (t.valor - pago > 0) {
+        pendentes++
+        if (t.vencimento && t.vencimento < hojeStr()) atrasado += t.valor - pago
+      }
+    }
+    return { total, recebido, pendentes, atrasado }
+  }, [fin])
+
+  const dadosGrafico = useMemo(() => {
+    if (!fin) return []
+    return (fin.fluxo || []).map((d) => {
+      const [ano, mes] = d.mes.split('-')
+      return { name: `${new Date(Number(ano), Number(mes) - 1, 2).toLocaleString('pt-BR', { month: 'short' })}/${ano.substring(2)}`, Entradas: d.entradas, Saídas: d.saidas }
+    })
+  }, [fin])
+
+  const mesAtual = hojeStr().substring(0, 7)
+  const categoriasMes = useMemo(() => {
+    if (!fin) return { totalGeral: 0, itens: [] }
+    const pagoPorTitulo = new Map()
+    for (const b of fin.baixas) {
+      if (b.estornada) continue
+      pagoPorTitulo.set(b.tituloId, (pagoPorTitulo.get(b.tituloId) || 0) + b.valor)
+    }
+    let totalGeral = 0
+    const tot = {}
+    fin.titulos.forEach((t) => {
+      if (t.tipo !== 'despesa' || t.status === 'cancelado') return
+      if (!(t.vencimento || '').startsWith(mesAtual)) return
+      const v = Math.min(pagoPorTitulo.get(t.id) || 0, t.valor)
+      if (v <= 0) return
+      const cat = t.categoriaNome || t.centroCusto || 'Não classificado'
+      tot[cat] = (tot[cat] || 0) + v
+      totalGeral += v
+    })
+    const itens = Object.entries(tot)
+      .map(([slug, valor]) => ({ slug, valor, pct: totalGeral > 0 ? (valor / totalGeral) * 100 : 0 }))
+      .sort((a, b) => b.valor - a.valor)
+    return { totalGeral, itens }
+  }, [fin, mesAtual])
+
+  const filtradas = useMemo(() => movs.filter((l) => {
+    if (fTipo && l.tipo !== fTipo) return false
+    if (fPago === 'pago' && !(l.pago || l.valor_pago >= l.valor)) return false
+    if (fPago === 'pendente' && (l.pago || l.valor_pago >= l.valor)) return false
+    if (fMes && !(l.data_vencimento || '').startsWith(fMes)) return false
+    return true
+  }), [movs, fTipo, fPago, fMes])
+
+  function abrirNovo() { setEditing(null); setForm(emptyForm); setModalOpen(true) }
+  function abrirEditar(d) {
+    setEditing(d)
+    setForm({
+      descricao: d.descricao || '', valor: d.valor ?? '', tipo: d.tipo || 'saida',
+      categoria: d.categoria || 'geral', data_vencimento: d.data_vencimento || hojeStr(),
+      forma_pagamento: d.forma_pagamento || 'pix', pago: !!d.pago,
+    })
+    setModalOpen(true)
+  }
+
+  async function salvar() {
+    if (!form.descricao?.trim() || !form.valor) { toast('Preencha descrição e valor.'); return }
+    setSaving(true)
+    try {
+      const dados = {
+        descricao: form.descricao.trim(),
+        valor: Number(form.valor) || 0,
+        tipo: form.tipo,
+        categoria: form.categoria,
+        data_vencimento: form.data_vencimento,
+        forma_pagamento: form.forma_pagamento,
+        pago: form.pago,
+        valor_pago: form.pago
+          ? Number(form.valor) || 0
+          : editing
+            ? (editing.pago ? 0 : (editing.valor_pago || 0))
+            : 0,
+        data_pagamento: form.pago ? hojeStr() : (editing?.pago ? null : editing?.data_pagamento || null),
+      }
+      if (editing) { await atualizarDespesa(editing.id, dados); toast('Lançamento atualizado ✓') }
+      else { await criarDespesa(oid, dados); toast('Lançamento criado ✓') }
+      setModalOpen(false)
+      carregar()
+    } catch (e) { toast('Erro: ' + e.message) } finally { setSaving(false) }
+  }
+
+  async function togglePago(l) {
+    try {
+      const ficouPago = !l.pago
+      await atualizarDespesa(l.id, {
+        pago: ficouPago,
+        valor_pago: ficouPago ? l.valor : 0,
+        data_pagamento: ficouPago ? hojeStr() : null,
+      })
+      toast(ficouPago ? 'Marcado como pago ✓' : 'Desmarcado ✓')
+      carregar()
+    } catch (e) { toast('Erro: ' + e.message) }
+  }
+
+  function abrirPagamento(l) {
+    setPagModal(l)
+    setValorPagamento(String(Math.max(0, l.valor - l.valor_pago).toFixed(2)))
+  }
+
+  async function registrarPagamento() {
+    const adicional = Number(valorPagamento)
+    if (!adicional || adicional <= 0) { toast('Informe um valor maior que zero.'); return }
+    try {
+      const novoValorPago = (pagModal.valor_pago || 0) + adicional
+      const estaPago = novoValorPago >= pagModal.valor
+      await atualizarDespesa(pagModal.id, {
+        valor_pago: novoValorPago,
+        pago: estaPago,
+        data_pagamento: estaPago ? hojeStr() : (pagModal.data_pagamento || null),
+      })
+      toast('Pagamento registrado ✓')
+      setPagModal(null)
+      carregar()
+    } catch (e) { toast('Erro: ' + e.message) }
+  }
+
+  async function excluir(l) {
+    if (!window.confirm(`Excluir lançamento "${l.descricao}"?`)) return
+    try { await deletarDespesa(l.id); toast('Excluído ✓'); carregar() } catch (e) { toast('Erro: ' + e.message) }
+  }
+
+  return (
+    <>
+      <PageHead
+        title="Financeiro"
+        sub={resumo ? `Realizado no mês ${fmtFullC(resumo.realizadoMes.receita - resumo.realizadoMes.despesa)} · ${movs.length} lançamentos no caixa` : 'Carregando…'}
+        actions={<button className="btn btn-primary" onClick={abrirNovo}>+ Novo Lançamento</button>}
+      />
+
+      {erros && (
+        <div className="card" style={{ borderColor: 'var(--red)', padding: '12px 16px', marginBottom: 16, fontSize: '.78rem', color: 'var(--red)' }}>
+          ⚠ Erro ao carregar financeiro: {erros.geral}
+        </div>
+      )}
+
+      <div className="kpi-grid">
+        <div className="card kpi">
+          <div className="k-top"><span className="k-label">Dinheiro em caixa (hoje)</span></div>
+          <div className="k-value" style={{ color: !resumo || resumo.saldoTotal >= 0 ? 'var(--green)' : 'var(--red)' }}>{resumo ? fmtFullC(resumo.saldoTotal) : '…'}</div>
+          <div className="k-delta up">▲ {resumo ? fmtFullC(resumo.realizadoMes.receita) : '…'} entradas pagas (todas as origens)</div>
+          <div className="k-delta down">▼ {resumo ? fmtFullC(resumo.realizadoMes.despesa) : '…'} saídas pagas</div>
+        </div>
+        <div className="card kpi">
+          <div className="k-top"><span className="k-label">Vou receber (contratos)</span></div>
+          <div className="k-value">{resumo ? fmtFullC(resumo.aReceberTotal) : '…'}</div>
+          <div className="k-delta up">▲ {resumo ? fmtFullC(resumo.aReceberMes) : '…'} previsto no mês</div>
+        </div>
+        <div className="card kpi">
+          <div className="k-top"><span className="k-label">Contas a pagar do mês</span></div>
+          <div className="k-value">{resumo ? fmtFullC(resumo.aPagarMes) : '…'}</div>
+        </div>
+        <div className="card kpi">
+          <div className="k-top"><span className="k-label">Contas atrasadas (meses passados)</span></div>
+          <div className="k-value" style={{ color: resumo?.aPagarAtrasado > 0 ? 'var(--red)' : undefined }}>{resumo ? fmtFullC(resumo.aPagarAtrasado) : '…'}</div>
+          {resumo?.aPagarAtrasado > 0 && <div className="k-delta down">▼ pagar o quanto antes</div>}
+        </div>
+      </div>
+
+      <div className="card panel" style={{ marginBottom: 20 }}>
+        <div className="panel-head">
+          <h3>Contratos · recebíveis</h3>
+          <span className="tag">{recebiveis.pendentes} parcelas pendentes · detalhes em Contratos</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+          <div className="field" style={{ background: 'var(--surface-2)', border: '1px solid var(--border-soft)', borderRadius: 12, padding: 14 }}>
+            <label>Total dos contratos</label>
+            <b style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem' }}>{fmtFullC(recebiveis.total)}</b>
+          </div>
+          <div className="field" style={{ background: 'var(--surface-2)', border: '1px solid var(--border-soft)', borderRadius: 12, padding: 14 }}>
+            <label>Já recebido</label>
+            <b style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: 'var(--green)' }}>{fmtFullC(recebiveis.recebido)}</b>
+          </div>
+          <div className="field" style={{ background: 'var(--accent-soft)', border: '1px solid rgba(139,92,246,.4)', borderRadius: 12, padding: 14 }}>
+            <label>A receber (total)</label>
+            <b style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem' }}>{fmtFullC(recebiveis.total - recebiveis.recebido)}</b>
+          </div>
+          <div className="field" style={{ background: 'var(--surface-2)', border: '1px solid var(--border-soft)', borderRadius: 12, padding: 14 }}>
+            <label>Previsto no mês atual</label>
+            <b style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: 'var(--accent-2)' }}>{fmtFullC(resumo?.aReceberMes || 0)}</b>
+          </div>
+          <div className="field" style={{ background: 'var(--red-soft)', border: '1px solid rgba(248,113,113,.35)', borderRadius: 12, padding: 14 }}>
+            <label>Em atraso</label>
+            <b style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: 'var(--red)' }}>{fmtFullC(recebiveis.atrasado)}</b>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, marginBottom: 20 }}>
+        <div className="card panel">
+          <div className="panel-head"><h3>Entradas × Saídas (últimos 6 meses)</h3></div>
+          {dadosGrafico.length === 0 ? (
+            <p style={{ fontSize: '.8rem', color: 'var(--muted)', padding: '12px 0' }}>Sem movimentação de caixa registrada.</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={dadosGrafico} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-soft)" vertical={false} />
+                <XAxis dataKey="name" tick={{ fill: 'var(--muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: 'var(--muted)', fontSize: 10 }} axisLine={false} tickLine={false} width={60} tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)} />
+                <Tooltip
+                  contentStyle={{ background: 'var(--surface-2)', border: '1px solid var(--border-soft)', borderRadius: 10, fontSize: '.72rem', color: 'var(--text)' }}
+                  formatter={(v) => fmtFullC(v)}
+                />
+                <Legend wrapperStyle={{ fontSize: '.68rem' }} />
+                <Bar dataKey="Entradas" fill="var(--green)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Saídas" fill="var(--red)" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        <div className="card panel">
+          <div className="panel-head">
+            <h3>Despesas por categoria · mês atual</h3>
+            <span className="tag">{fmtFullC(categoriasMes.totalGeral)}</span>
+          </div>
+          {categoriasMes.itens.length === 0 ? (
+            <p style={{ fontSize: '.8rem', color: 'var(--muted)', padding: '12px 0' }}>Nenhuma despesa paga neste mês.</p>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '4px 0' }}>
+              {categoriasMes.itens.map((c) => (
+                <div key={c.slug}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.7rem', color: 'var(--text-dim)', marginBottom: 4 }}>
+                    <span>{c.slug}</span>
+                    <span>{fmtFullC(c.valor)} · {c.pct.toFixed(0)}%</span>
+                  </div>
+                  <div style={{ height: 7, background: 'var(--surface-2)', borderRadius: 99, overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${c.pct}%`, background: 'linear-gradient(90deg, var(--accent), var(--accent-2))', borderRadius: 99 }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="filter-bar">
+        <select className="select-mini" value={fTipo} onChange={(e) => setFTipo(e.target.value)}>
+          <option value="">Entradas e saídas</option>
+          <option value="entrada">Só entradas</option>
+          <option value="saida">Só saídas</option>
+        </select>
+        <select className="select-mini" value={fPago} onChange={(e) => setFPago(e.target.value)}>
+          <option value="">Pagos e pendentes</option>
+          <option value="pago">Só pagos</option>
+          <option value="pendente">Só pendentes</option>
+        </select>
+        <input type="month" className="select-mini" value={fMes} onChange={(e) => setFMes(e.target.value)} style={{ width: 170 }} />
+        {fMes && <button className="btn btn-ghost btn-sm" onClick={() => setFMes('')}>✕ ver todos os meses</button>}
+        <div className="spacer" />
+      </div>
+
+      <div className="card" style={{ overflow: 'hidden' }}>
+        <table className="tbl">
+          <thead>
+            <tr>
+              <th>Descrição</th>
+              <th>Tipo</th>
+              <th>Categoria</th>
+              <th style={{ textAlign: 'right' }}>Valor</th>
+              <th>Vencimento</th>
+              <th>Status</th>
+              <th style={{ textAlign: 'right' }}>Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading && <tr><td colSpan={7} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Carregando lançamentos…</td></tr>}
+            {!loading && filtradas.length === 0 && (
+              <tr>
+                <td colSpan={7} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>
+                  {erros?.despesas
+                    ? 'Não foi possível carregar os lançamentos — veja o aviso de erro acima.'
+                    : movs.length === 0
+                      ? 'Nenhum lançamento de caixa encontrado para esta organização.'
+                      : 'Nenhum lançamento neste filtro.'}
+                </td>
+              </tr>
+            )}
+            {filtradas.map((l) => {
+              const quitado = l.pago || l.valor_pago >= l.valor
+              const parcial = !quitado && l.valor_pago > 0
+              const vencida = !quitado && (l.data_vencimento || '') < hojeStr()
+              return (
+                <tr key={l.id}>
+                  <td>
+                    <b style={{ fontSize: '.78rem' }}>{l.descricao}</b>
+                    <div style={{ fontSize: '.66rem', color: 'var(--muted)' }}>
+                      {l.forma_pagamento || '—'}
+                      {parcial && <span> · pago {fmtFull(l.valor_pago)}</span>}
+                    </div>
+                  </td>
+                  <td><Badge color={l.tipo === 'entrada' ? 'green' : 'red'}>{l.tipo === 'entrada' ? 'Entrada' : 'Saída'}</Badge></td>
+                  <td style={{ fontSize: '.74rem', color: 'var(--text-dim)' }}>{l.categoria || 'geral'}</td>
+                  <td className="num big" style={{ textAlign: 'right', color: l.tipo === 'entrada' ? 'var(--green)' : 'var(--red)', fontWeight: 600, fontSize: '.8rem' }}>{fmtFull(l.valor)}</td>
+                  <td className="num">{l.data_vencimento}{l.data_pagamento && <div style={{ fontSize: '.62rem', color: 'var(--green)' }}>pg: {l.data_pagamento}</div>}</td>
+                  <td>
+                    {quitado ? <Badge color="green">PAGO</Badge> : vencida ? <Badge color="red">VENCIDA</Badge> : parcial ? <Badge color="amber">PARCIAL</Badge> : <Badge color="amber">PENDENTE</Badge>}
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
+                      {!quitado && (
+                        <button title="Registrar pagamento" onClick={() => abrirPagamento(l)}>
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" /></svg>
+                        </button>
+                      )}
+                      <button title={l.pago ? 'Marcar como não pago' : 'Marcar como pago'} onClick={() => togglePago(l)}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 6L9 17l-5-5" /></svg>
+                      </button>
+                      <button title="Editar" onClick={() => abrirEditar(l)}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                      </button>
+                      <button title="Excluir" className="danger" onClick={() => excluir(l)}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6" /></svg>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {modalOpen && (
+        <Modal
+          title={editing ? 'Editar Lançamento' : 'Novo Lançamento'}
+          subtitle="Entradas e saídas do caixa"
+          onClose={() => setModalOpen(false)}
+          footer={
+            <>
+              <button className="btn btn-ghost" onClick={() => setModalOpen(false)}>Cancelar</button>
+              <button className="btn btn-primary" onClick={salvar} disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</button>
+            </>
+          }
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <Field label="Descrição">
+                <input value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} placeholder="Ex.: Salário equipe / Aluguel do depósito" />
+              </Field>
+            </div>
+            <Field label="Tipo">
+              <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
+                <option value="saida">Saída (despesa)</option>
+                <option value="entrada">Entrada (receita)</option>
+              </select>
+            </Field>
+            <Field label="Valor (R$)">
+              <input type="number" step="0.01" min="0" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} />
+            </Field>
+            <Field label="Categoria">
+              <select value={form.categoria} onChange={(e) => setForm({ ...form, categoria: e.target.value })}>
+                {CATEGORIAS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
+            <Field label="Data de vencimento">
+              <input type="date" value={form.data_vencimento} onChange={(e) => setForm({ ...form, data_vencimento: e.target.value })} />
+            </Field>
+            <Field label="Forma de pagamento">
+              <select value={form.forma_pagamento} onChange={(e) => setForm({ ...form, forma_pagamento: e.target.value })}>
+                {FORMAS.map((f) => <option key={f} value={f}>{f}</option>)}
+              </select>
+            </Field>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: '.78rem', color: 'var(--text-dim)', cursor: 'pointer', paddingBottom: 8 }}>
+              <input type="checkbox" checked={form.pago} onChange={(e) => setForm({ ...form, pago: e.target.checked })} style={{ accentColor: 'var(--accent)' }} />
+              Já está pago
+            </label>
+          </div>
+        </Modal>
+      )}
+
+      {pagModal && (
+        <Modal
+          title="Registrar Pagamento"
+          subtitle={pagModal.descricao}
+          onClose={() => { setPagModal(null); setValorPagamento('') }}
+          footer={
+            <>
+              <button className="btn btn-ghost" onClick={() => { setPagModal(null); setValorPagamento('') }}>Cancelar</button>
+              <button className="btn btn-primary" onClick={registrarPagamento}>Confirmar Pagamento</button>
+            </>
+          }
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 16 }}>
+            <KV k="Valor total" v={fmtFull(pagModal.valor)} />
+            <KV k="Já pago" v={fmtFull(pagModal.valor_pago)} />
+            <KV k="Restante" v={fmtFull(pagModal.valor - pagModal.valor_pago)} />
+          </div>
+          <Field label="Valor a pagar agora (R$)">
+            <input type="number" step="0.01" min="0" value={valorPagamento} onChange={(e) => setValorPagamento(e.target.value)} />
+          </Field>
+        </Modal>
+      )}
+    </>
+  )
+}

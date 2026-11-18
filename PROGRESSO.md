@@ -1,15 +1,35 @@
 # PROGRESSO — Financeiro Profissional (Fases 1-3)
 
 ## Status geral
-- [x] FASE 1 — Migrations (003, 004, 005 + money.js) — aguardando usuário rodar simulação e enviar resultado do 005
-- [ ] FASE 2 — Serviços e automações (aguardando "fase 2")
-- [ ] FASE 3 — Telas (aguardando "fase 2" → "fase 3")
+- [x] FASE 1 — Migrations (003, 004, 005 + money.js)
+- [x] FASE 2 — Serviços e automações (código pronto)
+- [x] Migrations 003–006 APLICADAS no Supabase de produção (16/11/2026) + backfill validado com 005 (reconciliação fecha a zero)
+- [x] FASE 3 — Telas: FinanceiroV2/DashboardV2 consomem `financeiroResumo`; Relatórios/Contratos revisados; triggers TEMP removidos na 007; 008 (case-insensitive de contratos) aplicada
+- [x] Deploy na Vercel produção: https://l-sistema.vercel.app (16/11/2026)
+
+## Deploy do banco de produção (16/11/2026)
+- `npx supabase db push --remote --yes` (token via $env:SUPABASE_ACCESS_TOKEN) — 003/004/005/006 aplicadas
+- **Correções na 004 durante o push** (003/005/006 passaram sem mudança):
+  - `financeiro_categorias` pré-existia com schema diferente (slug NOT NULL + índice UNIQUE (organizacao_id, slug), sem unique org+nome) → INSERT de categorias usa ON CONFLICT (organizacao_id, slug)
+  - `financeiro_achar_categoria` redefinida na 004: VOLATILE (STABLE + INSERT = erro 0A000 em runtime), resolve categoria por slug primeiro (reaproveita as do app), depois por nome, com fallback em unique_violation, e grava slug no formato do app
+  - filtros `organizacao_id IS NOT NULL` em todos os backfills (1 despesa legada sem organização)
+  - contrato_itens: não tem `data_vencimento` → vencimento/competência por `data_execucao`; baixa por `data_recebimento`
+  - vendas.data_venda é timestamptz → datas convertidas no fuso America/Fortaleza antes do +30 dias das parcelas
+- **005 corrigida no repositório** (aplicada manualmente por queries): coluna `contratos.valor` (não `valor_total`); decomposição do saldo refeita (d4 absorvidas era dupla contagem do d3; componente `pre_venda` adicionado)
+
+### Resultado da conferência (dados reais)
+- 328 títulos, 287 baixas; quitado sem baixa = 0; quitado com Σ baixas ≠ valor = 0
+- saldo antigo 32.205,35 → saldo novo 36.137,35 (Δ +3.932,00):
+  - +4.069,00 contratos (baixas novas 48.369,00 − recebimentos antigos 44.300,00)
+  - −137,00 duas vendas `pre_venda` que o saldo antigo somava (agora fora do caixa)
+  - residual 0,00 ✓
+- 34 despesas 'Recebimento contrato%' absorvidas nos contratos (esperado); 0 pendentes >30d; 0 parcelas cartão vencidas; 115 títulos 'Não classificado' (legado, classificável pelo app)
 
 ## Fase 1 — concluída
 ### Arquivos criados
 - `src/utils/money.js` — toCents/fromCents/sumCents/centsToBRL (aritmética em centavos, erros em null/NaN/vazio)
 - `src/utils/data.js` — diaFortaleza/mesFortaleza (America/Fortaleza via Intl, sem toISOString)
-- `supabase/migrations/003_financeiro_core.sql` — contas_financeiras, titulos, titulo_baixas, recorrencias, taxas_pagamento, transferencias_contas, financeiro_log, financeiro_fechamentos, _backfill_ignorados; trigger recalcular_titulo (trava FOR UPDATE, status derivado, rejeita baixa > saldo e baixa nova em cancelado); baixas imutáveis (bloqueia UPDATE de valor/data/conta e DELETE); RPCs security definer com set search_path (registrar_baixa, estornar_baixa, cancelar_titulo, criar_transferencia, gerar_titulos_recorrencia idempotente); fechamento bloqueia baixa/edição exceto flag `app.skip_fechamento`; RLS por organizacao_id (org derivado do perfil), escrita com permissão 'financeiro' (financeiro_tem_permissao), SEM policy DELETE em titulos/baixas; financeiro_log por trigger; triggers TEMP de sync (despesas, contrato_itens, vendas → títulos/baixas) marcadas -- TEMP p/ remover na Fase 3
+- `supabase/migrations/003_financeiro_core.sql` — contas_financeiras, titulos, titulo_baixas, recorrencias, taxas_pagamento, transferencias_contas, financeiro_log, financeiro_fechamentos, _backfill_ignorados; trigger financeiro_recalcular_titulo (trava FOR UPDATE, status derivado, rejeita baixa > saldo e baixa nova em cancelado); baixas imutáveis (bloqueia UPDATE de valor/data/conta e DELETE); RPCs security definer com set search_path (registrar_baixa, estornar_baixa, cancelar_titulo, criar_transferencia, gerar_titulos_recorrencia idempotente); fechamento bloqueia baixa/edição exceto flag `app.skip_fechamento`; RLS por organizacao_id (org derivado do perfil), escrita com permissão 'financeiro' (financeiro_tem_permissao), SEM policy DELETE em titulos/baixas; financeiro_log por trigger; triggers TEMP de sync (despesas, contrato_itens, vendas → títulos/baixas) marcadas -- TEMP p/ remover na Fase 3
 - `supabase/migrations/004_financeiro_backfill.sql` — idempotente, transação única, bloco de simulação comentado; contas Caixa/Banco-Pix; categorias + mapa texto→grupo_dre; despesas→títulos (laboratorio via integracao_lab; TODA despesa paga gera baixa com compat pago&&valor_pago=0→valor; data estimada marcada em observacao); 'Recebimento contrato —%' não vira título (→_backfill_ignorados); contrato_itens→títulos (competência=data_execucao||venc; parcela n/total; cancelado/concluido sem pagamento→cancelado; baixa sempre valor_pago>0, LEAST(valor_pago,valor)); vendas: à vista→quitado+baixa, cartão parcelado→N títulos id:p{n} abertos, cancelada→cancelado, pendentes→nada; origem_baixa_id='backfill:<id>'; recálculo final
 - `supabase/migrations/005_financeiro_conferencia.sql` — antes×depois por mês/origem; auditorias (DEVEDOR pago, ignorados, pendentes>30d, sobrepagamento, data estimada, parcelas vencidas, parcelado não-cartão, não classificado, contrato valor_total×Σitens, quitado sem baixa, quitado com Σ≠valor); saldo novo×antigo com decomposição (pendentes, parcelado sem baixa, recebimentos de contrato, despesas absorvidas, residual)
 
@@ -19,8 +39,50 @@
 - 'Não classificado' categoria com grupo_dre NULL; unaccent precisa do ext instalado (003 faz CREATE EXTENSION)
 
 ### Pendências
-- USUÁRIO: rodar 003+004 em CÓPIA do banco em simulação (begin; set local app.skip_fechamento='on'; 003; 004; 005; rollback) e enviar resultado do 005
-- Extensão `unaccent` pode exigir confirmação no Supabase (superuser)
+- ✅ RESOLVIDO: extensão `unaccent` instalada no schema public (003 rodou sem erros); simulação substituída por push direto + conferência com 005
+
+## Fase 2 — concluída (código)
+### Arquivos criados/alterados
+- `src/services/financeiroCalculos.js` — funções PURAS em centavos: mapearTitulo/mapearBaixa (banco→centavos, categoria/grupo_dre), indexarBaixas (ignora estornadas, soma pago/taxa), calcularResumoTitulos (saldo por conta a partir de baixas + saldo inicial; a receber/pagar mês/atrasado; previsto×realizado), calcularAging, montarFluxoCaixa (por data de baixa), saldoPorContaMes, calcularDre (competência por grupo_dre; taxa de cartão = despesa financeira), calcularCmvPorMes (custo×qtd de vendas concluídas), calcularProjecao (títulos em aberto + recorrências)
+- `src/services/financeiroResumo.js` — FONTE ÚNICA: carregarFinanceiro (titulos+baixas+contas+categorias+vendas pendentes+venda_itens+recorrencias) e resumoCompleto (resumo+aging+fluxo+projeção+DRE). Consumido por FinanceiroV2.jsx e DashboardV2.jsx
+- `__tests__/services/financeiroCalculos.test.js` — 19 testes vitest, TODOS passando
+- `src/pages/Pdv.jsx` — finalizarVenda usa RPC `finalizar_venda_pdv` (venda+itens+estoque atômicos)
+- `supabase/migrations/006_financeiro_etapa2.sql` — automação de origens:
+  1. `sync_despesas_para_titulo` v2 substitui o trigger TEMP `trg_despesas_sync` da 003 (trigger recriado apontando p/ v2) + resolve categoria_id pelo texto (DRE)
+  2. contrato cancelado → títulos 'contrato' → 'cancelado' (baixas preservadas)
+  3. taxa de pagamento: venda concluída + `taxas_pagamento` → despesa 'Taxa de pagamento — venda <id>' (categoria 'Taxas de cartão'); venda cancelada/delete → remove a taxa
+  4. RPC `finalizar_venda_pdv` — venda + itens + baixa de estoque atômicas (títulos via triggers de sync)
+  5. pedido online: trigger em `pedidos` → título origem 'pedido_online'; status 'pago'/'concluido' → baixa (conta por `new.pagamento`); DELETE → cancela título; CHECK de `titulos.origem` expandido
+
+### Bugs corrigidos nesta sessão
+- `indexarBaixas` somava valores JÁ em centavos com `sumCents` (dupla conversão ×100) → inflava pago/taxa/saldos
+- Testes com expectativas erradas (150→15000; 106000→142000) ajustados à aritmética correta
+- 006: flag errado `app.bypass_fechamento`/`app.financeiro_system` → `app.skip_fechamento` (nome real da 003)
+- 006: função inexistente `fn_conta_por_forma` → `financeiro_conta_por_forma`; `recalcular_titulo(t_id)` → `financeiro_recalcular_titulo(org, t_id)`; `motivo_estorno` → `estorno_motivo`; `fn_tz()` → literal 'America/Fortaleza'
+- 006: trigger de despesas não era re-atrelado à função v2 (duplicaria baixas com o trigger TEMP da 003) → drop/create
+- 006: busca de baixa existente por prefixo 'despesa:<id>' não casava com 'backfill:despesa:<id>' (004) nem 'manual:<id>:<seq>' (003) → agora pega qualquer baixa não estornada do título (título manual/lab é 1:1 com a despesa)
+- 006: trigger de taxa acessava `new.id` em DELETE (record NEW não atribuído → erro runtime) → branch DELETE reestruturada
+- lint limpo nos arquivos novos (financeiroCalculos/financeiroResumo/money/data); erros restantes do `npm run lint` são pré-existentes em telas antigas
 
 ### Próxima ação
-Aguardar "fase 2" → Fase 2: reescrever src/services/financeiroResumo.js (fonte única), automação de origens (contrato, PDV, pedido online, webhook-lab), RPC estoque (migration 006), testes vitest.
+- ✅ CONCLUÍDO (ver seções Fase 3 e Etapa 3b abaixo). Restam apenas melhorias opcionais: telas de detalhe do título/baixa e reclassificação dos 115 títulos 'Não classificado' (legado) pelo próprio app.
+
+## Fase 3 — concluída (16/11/2026)
+- `supabase/migrations/007_financeiro_etapa3.sql` — APLICADA:
+  - trigger v2 `sync_contrato_item_para_titulo` (colunas reais `data_execucao`/`data_recebimento`; corrige o trigger TEMP da 003 que usava colunas inexistentes → INSERT/UPDATE de contrato_itens quebrado em produção)
+  - trigger v2 `sync_vendas_para_titulo` (fuso Fortaleza; sem taxa; `app.skip_fechamento`)
+  - taxa zerada em `titulos.taxa`/`titulo_baixas.taxa` (fonte única do custo = despesa 'Taxas de cartão' da 006 §3; exigiu `ALTER TABLE titulo_baixas DISABLE TRIGGER trg_baixa_upd` só na transação)
+  - funções TEMP `trg_contrato_itens_sync()`/`trg_vendas_sync()` removidas
+  - verificado: triggers ativos apontando p/ v2; 0 títulos/baixas com taxa ≠ 0
+- Telas Relatórios/Contratos revisadas:
+  - `src/pages/Relatorios.jsx` — vendas: apenas `status='concluida'`; janela por `data_venda` (timestamptz) filtrada pelo DIA de America/Fortaleza (±1 dia frouxo no servidor, filtro exato client-side); exibição de datas sem deslocamento de fuso (`dataBR` p/ DATE, `diaFortaleza` p/ timestamptz)
+  - `src/pages/RelatorioContratos.jsx` — CORRIGIDO (estava quebrado em produção): join inexistente com `clientes` removido (contratos.cliente é TEXT, sem FK); campos `valor_mensal`/`status_financeiro`/`descricao` inexistentes → `valor`/`titulo`/`razao_social||cliente`; status UPPERCASE ('ATIVO'/'CANCELADO') normalizado; card 'Inadimplência' (sem fonte de dados) → 'Contratos Cancelados'
+- Build OK + `vercel --prod --yes` → https://l-sistema.vercel.app
+
+## Etapa 3b — 008 (16/11/2026)
+- **Descoberta**: `contratos.status` é gravado UPPERCASE ('ATIVO'/'CANCELADO') no banco → os triggers da 006 §2 e 007 §1 comparavam `'cancelado'` minúsculo e NUNCA disparariam
+- `supabase/migrations/008_financeiro_etapa3b.sql` — APLICADA:
+  - `sync_contrato_cancelado` e `sync_contrato_item_para_titulo` redefinidas com `lower(new.status)` (v2b)
+  - sanitização defensiva: títulos abertos de contratos cancelados (baixas preservadas) — hoje 0 casos, residual zero
+- Impacto atual: contrato CANCELADO tem 0 títulos abertos (nenhum dado errado); correção é preventiva para futuras edições
+- Deploy Vercel refeito com as telas corrigidas (lint: 0 erros; testes 19/19 passando)

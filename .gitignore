@@ -42,3 +42,14 @@ squads/*/output/
 *.db-wal
 supabase/.temp/
 .server-port
+
+# QA
+.env.test
+test-results/
+playwright-report/
+
+# Screenshots de validação (MCP Playwright)
+.playwright-mcp/
+*-shots/
+insp-*.png
+saude-*.png

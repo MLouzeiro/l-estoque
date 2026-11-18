@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useEmpresa } from "../contexts/EmpresaContext";
 import { listarTarefas, criarTarefa, atualizarTarefa, deletarTarefa } from "../services/crmTarefaService";
 import { listarClientes } from "../services/crmClienteService";
+import { diaFortaleza } from "../utils/data";
 import { Plus, CheckCircle2, Clock, AlertTriangle, X, Filter, Calendar } from "lucide-react";
 
 export default function CrmTarefas() {
@@ -58,7 +59,7 @@ export default function CrmTarefas() {
   }
 
   const inputClass = "w-full p-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:border-blue-500 outline-none transition-colors dark:text-white";
-  const hoje = new Date().toISOString().split("T")[0];
+  const hoje = diaFortaleza();
 
   if (loading && tarefas.length === 0) return <div className="text-center py-20 text-slate-400 font-bold">Carregando...</div>;
 
