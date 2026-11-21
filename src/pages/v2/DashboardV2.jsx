@@ -4,18 +4,17 @@ import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabaseClient'
 import { Card, KpiCard, PageHead, toast } from '../../components/v2/ui'
 import { resumoCompleto, centsToBRL } from '../../services/financeiroResumo'
+import { indicadoresEmpresa } from '../../services/financeiroIndicadores'
 import { toCents } from '../../utils/money'
 import { diaFortaleza } from '../../utils/data'
 
 // valores financeiros vêm em CENTAVOS; estoque em reais
 const fmt = (centavos) =>
   (Math.round((Number(centavos) || 0) / 100)).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
-const fmtFull = (v) =>
-  (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const fmtFullC = (centavos) => centsToBRL(Number(centavos) || 0)
 
 export default function DashboardV2() {
-  const { user, empresa, permissoes } = useAuth()
+  const { user, empresa } = useAuth()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [mGeral, setMGeral] = useState({ saldo: 0, aReceber: 0, aPagar: 0, previsaoTotal: 0, aPagarAtrasado: 0, entradasPagas: 0, saidasPagas: 0 })
@@ -25,7 +24,7 @@ export default function DashboardV2() {
   const [fluxo, setFluxo] = useState([])
   const [vencidos, setVencidos] = useState([])
   const [proximos, setProximos] = useState([])
-  const [cprodutos, setCProdutos] = useState([])
+  const [, setCProdutos] = useState([])
 
   useEffect(() => {
     let oid = empresa?.id
@@ -43,6 +42,7 @@ export default function DashboardV2() {
             .eq('organizacao_id', oid).gte('created_at', hoje),
         ])
         const { resumo, fluxo } = fin
+        const indicadores = indicadoresEmpresa(fin, { de: `${hoje.slice(0, 7)}-01`, ate: hoje })
         const produtos = resProdutos.data || []
         const contratos = resContratos.data || []
 
@@ -81,18 +81,18 @@ export default function DashboardV2() {
         })
 
         setMGeral({
-          saldo: resumo.saldoTotal,
-          entradasPagas: resumo.realizadoMes.receita,
+          saldo: indicadores.saldoContas,
+          entradasPagas: indicadores.recebido,
           vendasTotal: totalHojeC,
-          saidasPagas: resumo.realizadoMes.despesa,
-          aReceber: resumo.aReceberTotal,
-          previsaoTotal: resumo.aReceberMes,
-          aPagar: resumo.aPagarMes,
-          aPagarAtrasado: resumo.aPagarAtrasado,
+          saidasPagas: indicadores.pago,
+          aReceber: indicadores.aReceberTotal,
+          previsaoTotal: indicadores.aReceberMes,
+          aPagar: indicadores.aPagarMes,
+          aPagarAtrasado: indicadores.aPagarAtrasado,
         })
         setMVendas({ totalHoje: totalHojeC, transacoesHoje: vendasHoje.length })
         setMEstoque({ valorTotal: estoqueValorC, criticos, zerados, totalItens: produtos.length })
-        setMContratos({ ativos: contratosAtivos, atrasado: resumo.aReceberAtrasado, atrasadosCount: resumo.atrasadosReceber.length, previsao: resumo.aReceberMes })
+        setMContratos({ ativos: contratosAtivos, atrasado: indicadores.aReceberAtrasado, atrasadosCount: resumo.atrasadosReceber.length, previsao: indicadores.aReceberMes })
         setFluxo(fluxo)
         setVencidos(listaVencidos.sort((a, b) => (a.vencimento || '').localeCompare(b.vencimento || '')).slice(0, 6).map((t) => ({
           id: t.id, descricao: t.descricao, sub: t.contraparte || '', valor: t.restante, valorPago: 0, data_vencimento: t.vencimento,
@@ -120,7 +120,7 @@ export default function DashboardV2() {
     { label: 'Cadastrar produto', sub: 'Produtos & Estoque', to: '/produtos', color: 'var(--accent-2)' },
     { label: 'Nova despesa', sub: 'Financeiro', to: '/financeiro', color: 'var(--amber)' },
     { label: 'Nova ordem de serviço', sub: 'Ordens de Serviço', to: '/ordens-servico', color: 'var(--blue)' },
-  ].filter((a) => permissoes.length === 0 || true)
+  ]
 
   return (
     <>
@@ -137,7 +137,7 @@ export default function DashboardV2() {
 
       <div className="kpi-grid">
         <KpiCard label="Faturamento hoje" value={loading ? '…' : fmt(mVendas.totalHoje)} delta={`${mVendas.transacoesHoje} transações`} deltaUp icon={null} />
-        <KpiCard label="Dinheiro em caixa" value={loading ? '…' : fmt(mGeral.saldo)} footer={<span style={{ fontSize: '.64rem', color: 'var(--muted)' }}>▲ {fmt(mGeral.entradasPagas)} entradas (vendas incluídas) · ▼ {fmt(mGeral.saidasPagas)} saídas</span>} />
+        <KpiCard label="Saldo em contas" value={loading ? '…' : fmt(mGeral.saldo)} footer={<span style={{ fontSize: '.64rem', color: 'var(--muted)' }}>▲ {fmt(mGeral.entradasPagas)} entradas (vendas incluídas) · ▼ {fmt(mGeral.saidasPagas)} saídas</span>} />
         <KpiCard label="Vou receber (contratos)" value={loading ? '…' : fmt(mGeral.aReceber)} delta={`Previsto no mês: ${fmt(mGeral.previsaoTotal)}`} deltaUp footer={<span style={{ fontSize: '.64rem', color: 'var(--muted)' }}>Contratos + entradas pendentes — não está no caixa ainda</span>} />
         <KpiCard label="Contas a pagar do mês" value={loading ? '…' : fmt(mGeral.aPagar)} delta={mGeral.aPagarAtrasado > 0 ? `Atrasado de meses passados: ${fmt(mGeral.aPagarAtrasado)}` : 'Nada atrasado'} deltaUp={!mGeral.aPagarAtrasado} />
       </div>

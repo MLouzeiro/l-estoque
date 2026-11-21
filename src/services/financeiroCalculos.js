@@ -91,7 +91,7 @@ export function indexarBaixas(baixas) {
 // RESUMO GERAL (saldo por conta, a pagar/receber, atrasados, aging, mês)
 // ---------------------------------------------------------------------------
 
-export function calcularResumoTitulos({ titulos, baixas, contas = [], hoje, mesAtual }) {
+export function calcularResumoTitulos({ titulos, baixas, contas = [], hoje, mesAtual, de, ate }) {
   if (!(hoje instanceof Date) || !(mesAtual instanceof Date)) {
     throw new Error('financeiro: calcularResumoTitulos exige hoje e mesAtual como Date')
   }
@@ -99,6 +99,8 @@ export function calcularResumoTitulos({ titulos, baixas, contas = [], hoje, mesA
   const hojeStr = diaDe(hoje)
   const mesStr = mesDe(mesAtual)
 
+  // saldoTotal = efeito líquido das baixas (sem saldos iniciais): caixa realizado.
+  // saldoContasTotal = posição consolidada (saldo inicial + baixas): saldo em contas.
   let saldoTotal = 0
   const saldoPorConta = new Map()
   for (const c of contas) {
@@ -121,7 +123,6 @@ export function calcularResumoTitulos({ titulos, baixas, contas = [], hoje, mesA
   let aReceberTotal = 0, aReceberMes = 0, aReceberAtrasado = 0
   let aPagarTotal = 0, aPagarMes = 0, aPagarAtrasado = 0
   let previstoReceitaMes = 0, previstoDespesaMes = 0
-  let realizadoReceitaMes = 0, realizadoDespesaMes = 0
   const atrasadosReceber = [], atrasadosPagar = []
 
   for (const t of titulos) {
@@ -136,11 +137,6 @@ export function calcularResumoTitulos({ titulos, baixas, contas = [], hoje, mesA
       } else {
         conta.saidas += b.valor
         saldoTotal -= b.valor
-      }
-      const mesBaixa = mesDeStr(b.data)
-      if (mesBaixa === mesStr) {
-        if (t.tipo === 'receita') realizadoReceitaMes += b.valor
-        else realizadoDespesaMes += b.valor
       }
     }
 
@@ -173,17 +169,27 @@ export function calcularResumoTitulos({ titulos, baixas, contas = [], hoje, mesA
     }
   }
 
+  const realizado = calcularCaixaPeriodo({
+    titulos,
+    baixas,
+    de: de || `${mesStr}-01`,
+    ate: ate || hojeStr,
+  })
+
+  let saldoContasTotal = 0
   for (const c of saldoPorConta.values()) {
     c.saldo = c.saldoInicial + c.entradas - c.saidas
+    saldoContasTotal += c.saldo
   }
 
   return {
     saldoTotal,
+    saldoContasTotal,
     saldoPorConta: [...saldoPorConta.values()],
     aReceberTotal, aReceberMes, aReceberAtrasado,
     aPagarTotal, aPagarMes, aPagarAtrasado,
     previstoMes: { receita: previstoReceitaMes, despesa: previstoDespesaMes },
-    realizadoMes: { receita: realizadoReceitaMes, despesa: realizadoDespesaMes },
+    realizadoMes: { receita: realizado.receita, despesa: realizado.despesa, count: realizado.count },
     atrasadosReceber: atrasadosReceber.sort((a, b) => b.diasAtraso - a.diasAtraso),
     atrasadosPagar: atrasadosPagar.sort((a, b) => b.diasAtraso - a.diasAtraso),
   }
@@ -200,6 +206,25 @@ export function calcularAging(atrasados) {
     else buckets['90+'] += a.restante
   }
   return buckets
+}
+
+// Realizado por intervalo de datas (inclusive), com base na data da baixa.
+export function calcularCaixaPeriodo({ titulos = [], baixas = [], de, ate }) {
+  const tituloPorId = new Map(titulos.map((t) => [t.id, t]))
+  let receita = 0
+  let despesa = 0
+  let count = 0
+  for (const b of baixas) {
+    if (b.estornada || !b.data) continue
+    if (de && b.data < de) continue
+    if (ate && b.data > ate) continue
+    const t = tituloPorId.get(b.tituloId)
+    if (!t) throw new Error(`financeiro: baixa ${b.id} sem título correspondente`)
+    if (t.tipo === 'receita') receita += b.valor
+    else despesa += b.valor
+    count += 1
+  }
+  return { de: de || null, ate: ate || null, receita, despesa, resultado: receita - despesa, count }
 }
 
 // ---------------------------------------------------------------------------

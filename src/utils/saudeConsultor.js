@@ -3,9 +3,12 @@
 
 import { toCents, centsToBRL } from './money'
 import {
-  S, resumoPeriodo, resumoDividas, comprometimentoRenda,
+  resumoPeriodo, resumoDividas, comprometimentoRenda, saldoContas,
   simularQuitacao, parcelaPrice,
 } from './saudeCalculos'
+import {
+  rotuloMes, simularObjetivo, distribuirRendaExtra, orcamentoVsRealizado,
+} from './saudeInteligencia'
 
 // Score 0–100 a partir do contexto do espaço
 export function calcularScore(ctx) {
@@ -102,24 +105,26 @@ export function planoDeAcao(ctx) {
 }
 
 // Constrói contexto a partir dos dados do espaço
-export function construirContexto({ espaco, transacoes, dividas, contas, metas, mesStr }) {
+export function construirContexto({ espaco, transacoes, dividas, contas, metas, orcamentos, mesStr }) {
   const renda = toCents(espaco?.renda_referencia || 0)
   const resumo = resumoPeriodo(transacoes, mesStr + '-01', mesStr + '-31')
   const dv = resumoDividas(dividas)
-  const saldos = S(contas.map((c) => c.saldo_inicial))
-  const mov = S(transacoes.filter((t) => t.efetivada !== false).map((t) => t.tipo === 'receita' ? t.valor : -t.valor))
-  const saldoTotal = saldos + mov
+  const saldoTotal = (saldoContas(contas, transacoes) || []).reduce((acc, c) => acc + c.saldo, 0)
+  const livreMensal = renda > 0 ? renda - resumo.fixas - dv.parcelaMensal : resumo.resultado
   return {
     espaco, renda, resumo, dividas: dv, saldoTotal,
     metas: metas || [],
+    orcamentos: orcamentos || [],
+    livreMensal,
     reservaNecessaria: resumo.fixas * 6,
   }
 }
 
 // Consultor: resposta a uma pergunta do usuário, por regras
-export function gerarResposta(pergunta, ctx) {
+export function gerarResposta(pergunta, ctx, analise = null) {
   const q = (pergunta || '').toLowerCase()
-  const { renda, resumo, dividas, saldoTotal, comprometimento } = ctx
+  const { renda, resumo, dividas, saldoTotal, metas } = ctx
+  const comprometimento = comprometimentoRenda(renda, dividas.parcelaMensal, resumo.fixas)
   const blocos = []
 
   const sim = (regx) => regx.test(q)
@@ -164,8 +169,69 @@ export function gerarResposta(pergunta, ctx) {
     blocos.push(`Seu score é ${score}/100 — situação ${rotulo}. ${comprometimento != null ? `Comprometimento: ${comprometimento}%.` : ''} Veja o detalhe na aba Diagnóstico.`)
   }
 
+  if (analise && sim(/fluxo|caixa|proje(ç|c)(ã|a)o|pr(ó|o)ximos? meses|saldo futuro|vou ter/)) {
+    const f = analise.fluxo
+    blocos.push(`Saldo projetado em 6 meses: ${centsToBRL(f.rows[f.rows.length - 1]?.saldoProjetado || 0)}. Base: média de ${f.baseMeses} mês(es) — receitas ${centsToBRL(f.mediaReceitas)} e despesas ${centsToBRL(f.mediaDespesas)} por mês, além de ${centsToBRL(f.parcelasDividas)} de parcelas.`)
+    if (f.primeiroSaldoNegativo) blocos.push(`Atenção: a projeção fica negativa em ${rotuloMes(f.primeiroSaldoNegativo.mes)} (${centsToBRL(f.primeiroSaldoNegativo.saldo)}).`)
+    else blocos.push('Na janela projetada não há saldo negativo, considerando as médias e parcelas atuais.')
+    blocos.push('Estimativa determinística, não garantia. Veja detalhes na aba Fluxo Financeiro.')
+  }
+
+  if (analise && sim(/alerta|recomenda|prioridade|o que fazer|urgente|risco/)) {
+    const recs = analise.recomendacoes || []
+    if (!recs.length) blocos.push('Nenhuma recomendação prioritária com os dados atuais.')
+    else {
+      const top = recs.slice(0, 3)
+      blocos.push('Recomendações prioritárias:\n' + top.map((r, i) => `${i + 1}. ${r.titulo} — ${r.motivo} Ação: ${r.acao}`).join('\n'))
+      blocos.push('Cada recomendação traz impacto estimado, prazo e confiança na aba Alertas. Nada é alterado automaticamente.')
+    }
+  }
+
+  if (sim(/or(ç|c)amento|teto|limite de gasto|planejad/)) {
+    const o = analise?.orcamento || orcamentoVsRealizado([], ctx.orcamentos, analise?.mes || new Date().toISOString().slice(0, 7))
+    if (!o.rows.some((r) => r.planejado > 0)) {
+      blocos.push('Nenhum orçamento mensal definido ainda. Na aba Fluxo Financeiro você compara o realizado por categoria e pode gravar tetos (após a migration 012).')
+    } else {
+      const estouro = o.rows.filter((r) => r.status === 'estouro' || r.status === 'atencao')
+      blocos.push(`Orçamento do mês: planejado ${centsToBRL(o.totalPlanejado)}, realizado ${centsToBRL(o.totalRealizado)}.`)
+      blocos.push(estouro.length
+        ? `Categorias em atenção/estouro: ${estouro.map((r) => `${r.categoria} (${r.uso}% do teto)`).join(', ')}.`
+        : 'Nenhuma categoria estourou o teto até agora.')
+    }
+  }
+
+  if (sim(/meta|objetivo|sonho|juntar|comprar|viagem|casa|carro/)) {
+    const ativas = (metas || ctx.metas || []).filter((m) => m.status === 'ativa')
+    if (!ativas.length) blocos.push('Você ainda não tem objetivos ativos. Cadastre um objetivo com prazo e aporte para eu simular cenários.')
+    else {
+      for (const m of ativas.slice(0, 3)) {
+        const s = simularObjetivo(m, ctx)
+        blocos.push(`${m.nome}: ${centsToBRL(s.atual)} de ${centsToBRL(s.alvo)} (${s.progresso}%). ${s.falta === 0 ? 'Concluído.' : `Faltam ${centsToBRL(s.falta)}; no aporte planejado de ${centsToBRL(s.aportePlanejado)}/mês, conclusão em ${s.mesesNoPlano ?? '—'} mês(es).`}`)
+      }
+    }
+  }
+
+  if (analise && sim(/renda extra|extra|freela|bico|bonus|b(ô|o)nus/)) {
+    const extra = analise.mesExtra || 0
+    if (extra <= 0) blocos.push('Não identifiquei receita marcada como fonte "extra" neste mês. Se recebeu, registre com fonte Extra em Meu Dinheiro.')
+    else {
+      const d = distribuirRendaExtra({ valor: extra, ctx, analise, metas: metas || ctx.metas || [] })
+      blocos.push(`Renda extra identificada: ${centsToBRL(extra)}. Distribuição sugerida pela ordem caixa → reserva → dívidas caras → objetivos:`)
+      blocos.push(d.alocacoes.map((a) => `• ${a.destino}: ${centsToBRL(a.valor)} — ${a.motivo}`).join('\n'))
+      blocos.push('Ajuste as proporções na aba Objetivos antes de movimentar qualquer valor.')
+    }
+  }
+
+  if (analise && sim(/cart(ã|a)o|limite|investimento|reserva financeira|render/)) {
+    const cartoes = analise.cartoes || []
+    if (cartoes.length) blocos.push(`Cartões: ${cartoes.map((c) => `${c.nome} usa ${centsToBRL(c.usado)} de ${centsToBRL(c.limite)}${c.usoPct == null ? '' : ` (${c.usoPct}%)`}`).join('; ')}.`)
+    const inv = analise.investimentos
+    if (inv && inv.total > 0) blocos.push(`Investimentos/reserva: ${centsToBRL(inv.total)} — renda fixa ${centsToBRL(inv.rendaFixa)}, renda variável ${centsToBRL(inv.rendaVariavel)}.`)
+    if (!cartoes.length && (!inv || inv.total === 0)) blocos.push('Nenhum cartão ou investimento cadastrado. Cadastre em Meu Dinheiro para acompanhar limites e classes.')
+  }
+
   if (!blocos.length) {
-    blocos.push('Posso ajudar com: dívidas (quitação/renegociação), reserva de emergência, análise de gastos, uso da renda e score de saúde. Sobre o que você quer conversar?')
+    blocos.push('Posso ajudar com: fluxo e projeção de caixa, alertas prioritários, orçamento, dívidas, reserva, objetivos, renda extra, cartões/investimentos e score de saúde. Sobre o que você quer conversar?')
   }
   if (saldoTotal < 0 && !sim(/saldo|caixa/)) {
     blocos.push('Atenção: seu saldo de contas está negativo — resolva isso antes de novos compromissos.')
@@ -176,11 +242,12 @@ export function gerarResposta(pergunta, ctx) {
 
 export function sugestoesIniciais() {
   return [
+    'Como está meu fluxo dos próximos meses?',
+    'Quais são minhas prioridades agora?',
     'Onde estou gastando mais?',
-    'Como quitar minhas dívidas?',
-    'Quanto posso guardar por mês?',
+    'Como estão meus objetivos?',
+    'Como distribuir uma renda extra?',
     'Como está meu score de saúde?',
-    'Quanto falta para minha reserva?',
   ]
 }
 

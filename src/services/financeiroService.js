@@ -47,3 +47,15 @@ export async function deletarDespesa(id) {
   const { error } = await supabase.from("despesas").delete().eq("id", id);
   if (error) throw error;
 }
+
+export async function registrarBaixaTitulo({
+  organizacao_id, titulo_id, valor, data, forma_pagamento, conta_id,
+}) {
+  const { data: baixa, error } = await supabase
+    .from("titulo_baixas")
+    .insert({ organizacao_id, titulo_id, valor, data, forma_pagamento, conta_id })
+    .select()
+    .single();
+  if (error) throw error;
+  return baixa;
+}

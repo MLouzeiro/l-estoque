@@ -46,6 +46,16 @@ describe('resumoPeriodo', () => {
     expect(r.porCategoria[0].cat).toBe('Moradia')
     expect(r.porCategoria[0].cents).toBe(100000)
   })
+  it('ignora lançamentos previstos (não efetivados)', () => {
+    const comPrevisto = [
+      ...ts,
+      trans(null, 'despesa', 7000, { data: '2026-01-15', classificacao: 'variavel', categoria: 'Lazer', efetivada: false }),
+    ]
+    const r = resumoPeriodo(comPrevisto, '2026-01-01', '2026-01-31')
+    expect(r.despesas).toBe(150000)
+    expect(r.variaveis).toBe(50000)
+    expect(r.resultado).toBe(350000)
+  })
 })
 
 describe('resumoDividas', () => {

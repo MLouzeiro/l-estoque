@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { supabase } from '../../lib/supabaseClient'
-import { criarDespesa, atualizarDespesa, deletarDespesa, listarDespesas } from '../../services/financeiroService'
+import { criarDespesa, atualizarDespesa, deletarDespesa, listarDespesas, registrarBaixaTitulo } from '../../services/financeiroService'
 import { resumoCompleto, hojeStr, centsToBRL } from '../../services/financeiroResumo'
+import { indicadoresEmpresa } from '../../services/financeiroIndicadores'
 import { Modal, PageHead, Badge, Field, KV, toast } from '../../components/v2/ui'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
@@ -30,6 +30,10 @@ export default function FinanceiroV2() {
   const [saving, setSaving] = useState(false)
   const [pagModal, setPagModal] = useState(null)
   const [valorPagamento, setValorPagamento] = useState('')
+  const [atrasadosOpen, setAtrasadosOpen] = useState(false)
+  const [baixaModal, setBaixaModal] = useState(null)
+  const [baixaForm, setBaixaForm] = useState({ valor: '', data: hojeStr(), conta_id: '', forma_pagamento: 'pix' })
+  const [baixando, setBaixando] = useState(false)
 
   async function carregar() {
     if (!oid) return
@@ -52,6 +56,15 @@ export default function FinanceiroV2() {
   useEffect(() => { carregar() }, [oid])
 
   const resumo = fin?.resumo || null
+  const indicadores = useMemo(() => {
+    if (!fin) return null
+    const hoje = hojeStr()
+    return indicadoresEmpresa(fin, { de: `${hoje.slice(0, 7)}-01`, ate: hoje })
+  }, [fin])
+  const atrasados = useMemo(
+    () => (resumo?.atrasadosPagar || []).filter((a) => a.restante > 0),
+    [resumo],
+  )
   const recebiveis = useMemo(() => {
     if (!fin) return { total: 0, recebido: 0, pendentes: 0, atrasado: 0 }
     const pagoPorTitulo = new Map()
@@ -113,6 +126,10 @@ export default function FinanceiroV2() {
     if (fMes && !(l.data_vencimento || '').startsWith(fMes)) return false
     return true
   }), [movs, fTipo, fPago, fMes])
+
+  function verContasAtrasadas() {
+    setAtrasadosOpen(true)
+  }
 
   function abrirNovo() { setEditing(null); setForm(emptyForm); setModalOpen(true) }
   function abrirEditar(d) {
@@ -186,6 +203,41 @@ export default function FinanceiroV2() {
     } catch (e) { toast('Erro: ' + e.message) }
   }
 
+  function abrirBaixa(titulo, restante) {
+    if (!restante || restante <= 0) { toast('Título sem saldo em aberto.'); return }
+    setBaixaModal({ titulo, restante })
+    setBaixaForm({
+      valor: (restante / 100).toFixed(2),
+      data: hojeStr(),
+      conta_id: titulo.contaId || fin?.contas?.[0]?.id || '',
+      forma_pagamento: 'pix',
+    })
+  }
+
+  async function registrarBaixa() {
+    if (!baixaModal) return
+    const valor = Number(baixaForm.valor)
+    const restanteReais = baixaModal.restante / 100
+    if (!Number.isFinite(valor) || valor <= 0) { toast('Informe um valor maior que zero.'); return }
+    if (valor > restanteReais + 0.001) { toast('O valor não pode ser maior que o restante.'); return }
+    if (!baixaForm.conta_id) { toast('Selecione a conta de destino.'); return }
+    setBaixando(true)
+    try {
+      await registrarBaixaTitulo({
+        organizacao_id: oid,
+        titulo_id: baixaModal.titulo.id,
+        valor,
+        data: baixaForm.data || hojeStr(),
+        forma_pagamento: baixaForm.forma_pagamento,
+        conta_id: baixaForm.conta_id,
+      })
+      toast('Baixa registrada ✓')
+      setBaixaModal(null)
+      setAtrasadosOpen(false)
+      carregar()
+    } catch (e) { toast('Erro: ' + e.message) } finally { setBaixando(false) }
+  }
+
   async function excluir(l) {
     if (!window.confirm(`Excluir lançamento "${l.descricao}"?`)) return
     try { await deletarDespesa(l.id); toast('Excluído ✓'); carregar() } catch (e) { toast('Erro: ' + e.message) }
@@ -195,7 +247,7 @@ export default function FinanceiroV2() {
     <>
       <PageHead
         title="Financeiro"
-        sub={resumo ? `Realizado no mês ${fmtFullC(resumo.realizadoMes.receita - resumo.realizadoMes.despesa)} · ${movs.length} lançamentos no caixa` : 'Carregando…'}
+        sub={indicadores ? `Realizado no mês ${fmtFullC(indicadores.resultado)} · ${indicadores.lancamentos} lançamentos no caixa` : 'Carregando…'}
         actions={<button className="btn btn-primary" onClick={abrirNovo}>+ Novo Lançamento</button>}
       />
 
@@ -207,24 +259,33 @@ export default function FinanceiroV2() {
 
       <div className="kpi-grid">
         <div className="card kpi">
-          <div className="k-top"><span className="k-label">Dinheiro em caixa (hoje)</span></div>
-          <div className="k-value" style={{ color: !resumo || resumo.saldoTotal >= 0 ? 'var(--green)' : 'var(--red)' }}>{resumo ? fmtFullC(resumo.saldoTotal) : '…'}</div>
-          <div className="k-delta up">▲ {resumo ? fmtFullC(resumo.realizadoMes.receita) : '…'} entradas pagas (todas as origens)</div>
-          <div className="k-delta down">▼ {resumo ? fmtFullC(resumo.realizadoMes.despesa) : '…'} saídas pagas</div>
+          <div className="k-top"><span className="k-label">Saldo em contas (hoje)</span></div>
+          <div className="k-value" style={{ color: !indicadores || indicadores.saldoContas >= 0 ? 'var(--green)' : 'var(--red)' }}>{indicadores ? fmtFullC(indicadores.saldoContas) : '…'}</div>
+          <div className="k-delta up">▲ {indicadores ? fmtFullC(indicadores.recebido) : '…'} entradas pagas (todas as origens)</div>
+          <div className="k-delta down">▼ {indicadores ? fmtFullC(indicadores.pago) : '…'} saídas pagas</div>
         </div>
         <div className="card kpi">
           <div className="k-top"><span className="k-label">Vou receber (contratos)</span></div>
-          <div className="k-value">{resumo ? fmtFullC(resumo.aReceberTotal) : '…'}</div>
-          <div className="k-delta up">▲ {resumo ? fmtFullC(resumo.aReceberMes) : '…'} previsto no mês</div>
+          <div className="k-value">{indicadores ? fmtFullC(indicadores.aReceberTotal) : '…'}</div>
+          <div className="k-delta up">▲ {indicadores ? fmtFullC(indicadores.aReceberMes) : '…'} previsto no mês</div>
         </div>
         <div className="card kpi">
           <div className="k-top"><span className="k-label">Contas a pagar do mês</span></div>
-          <div className="k-value">{resumo ? fmtFullC(resumo.aPagarMes) : '…'}</div>
+          <div className="k-value">{indicadores ? fmtFullC(indicadores.aPagarMes) : '…'}</div>
         </div>
-        <div className="card kpi">
+        <div
+          className="card kpi"
+          role="button"
+          tabIndex={0}
+          title="Ver os títulos vencidos em aberto"
+          onClick={verContasAtrasadas}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); verContasAtrasadas() } }}
+          style={{ cursor: 'pointer' }}
+        >
           <div className="k-top"><span className="k-label">Contas atrasadas (meses passados)</span></div>
-          <div className="k-value" style={{ color: resumo?.aPagarAtrasado > 0 ? 'var(--red)' : undefined }}>{resumo ? fmtFullC(resumo.aPagarAtrasado) : '…'}</div>
-          {resumo?.aPagarAtrasado > 0 && <div className="k-delta down">▼ pagar o quanto antes</div>}
+          <div className="k-value" style={{ color: indicadores?.aPagarAtrasado > 0 ? 'var(--red)' : undefined }}>{indicadores ? fmtFullC(indicadores.aPagarAtrasado) : '…'}</div>
+          {indicadores?.aPagarAtrasado > 0 && <div className="k-delta down">▼ pagar o quanto antes</div>}
+          <div className="k-delta">clique para ver os títulos →</div>
         </div>
       </div>
 
@@ -248,7 +309,7 @@ export default function FinanceiroV2() {
           </div>
           <div className="field" style={{ background: 'var(--surface-2)', border: '1px solid var(--border-soft)', borderRadius: 12, padding: 14 }}>
             <label>Previsto no mês atual</label>
-            <b style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: 'var(--accent-2)' }}>{fmtFullC(resumo?.aReceberMes || 0)}</b>
+            <b style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: 'var(--accent-2)' }}>{fmtFullC(indicadores?.aReceberMes || 0)}</b>
           </div>
           <div className="field" style={{ background: 'var(--red-soft)', border: '1px solid rgba(248,113,113,.35)', borderRadius: 12, padding: 14 }}>
             <label>Em atraso</label>
@@ -267,7 +328,10 @@ export default function FinanceiroV2() {
               <BarChart data={dadosGrafico} margin={{ top: 5, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border-soft)" vertical={false} />
                 <XAxis dataKey="name" tick={{ fill: 'var(--muted)', fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: 'var(--muted)', fontSize: 10 }} axisLine={false} tickLine={false} width={60} tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)} />
+                <YAxis tick={{ fill: 'var(--muted)', fontSize: 10 }} axisLine={false} tickLine={false} width={60} tickFormatter={(v) => {
+                  const reais = (Number(v) || 0) / 100
+                  return Math.abs(reais) >= 1000 ? `${(reais / 1000).toFixed(0)}k` : String(Math.round(reais))
+                }} />
                 <Tooltip
                   contentStyle={{ background: 'var(--surface-2)', border: '1px solid var(--border-soft)', borderRadius: 10, fontSize: '.72rem', color: 'var(--text)' }}
                   formatter={(v) => fmtFullC(v)}
@@ -459,6 +523,92 @@ export default function FinanceiroV2() {
           </div>
           <Field label="Valor a pagar agora (R$)">
             <input type="number" step="0.01" min="0" value={valorPagamento} onChange={(e) => setValorPagamento(e.target.value)} />
+          </Field>
+        </Modal>
+      )}
+
+      {atrasadosOpen && (
+        <Modal
+          title="Contas atrasadas"
+          subtitle={`${atrasados.length} título(s) vencido(s) • total ${fmtFullC(indicadores?.aPagarAtrasado || 0)}`}
+          onClose={() => setAtrasadosOpen(false)}
+          maxW={820}
+          footer={<button className="btn btn-ghost" onClick={() => setAtrasadosOpen(false)}>Fechar</button>}
+        >
+          {!atrasados.length ? (
+            <p style={{ color: 'var(--muted)', fontSize: '.8rem' }}>Nenhum título vencido em aberto.</p>
+          ) : (
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Descrição</th>
+                  <th>Vencimento</th>
+                  <th style={{ textAlign: 'right' }}>Dias em atraso</th>
+                  <th style={{ textAlign: 'right' }}>Restante</th>
+                  <th style={{ textAlign: 'right' }}>Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {atrasados.map(({ titulo, restante, diasAtraso }) => (
+                  <tr key={titulo.id} style={{ cursor: 'pointer' }} onClick={() => abrirBaixa(titulo, restante)}>
+                    <td>
+                      <b style={{ fontSize: '.78rem' }}>{titulo.descricao || titulo.contraparte || 'Sem descrição'}</b>
+                      <div style={{ fontSize: '.66rem', color: 'var(--muted)' }}>
+                        {[titulo.contraparte, titulo.origem].filter(Boolean).join(' • ') || '—'}
+                      </div>
+                    </td>
+                    <td>{(titulo.vencimento || '').split('-').reverse().join('/') || '—'}</td>
+                    <td style={{ textAlign: 'right' }}>{diasAtraso}</td>
+                    <td style={{ textAlign: 'right' }}><b>{fmtFullC(restante)}</b></td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      <button className="btn btn-primary btn-sm" onClick={(e) => { e.stopPropagation(); abrirBaixa(titulo, restante) }}>Dar baixa</button>
+                      {titulo.origem === 'contrato' && (
+                        <a className="btn btn-ghost btn-sm" style={{ marginLeft: 6 }}
+                          href={titulo.contratoId ? `/contratos/${titulo.contratoId}` : '/contratos'}
+                          target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Ver no contrato</a>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Modal>
+      )}
+
+      {baixaModal && (
+        <Modal
+          title="Registrar Pagamento"
+          subtitle={baixaModal.titulo.descricao || baixaModal.titulo.contraparte || 'Título em atraso'}
+          onClose={() => setBaixaModal(null)}
+          footer={
+            <>
+              <button className="btn btn-ghost" disabled={baixando} onClick={() => setBaixaModal(null)}>Cancelar</button>
+              <button className="btn btn-primary" disabled={baixando} onClick={registrarBaixa}>{baixando ? 'Registrando…' : 'Confirmar Pagamento'}</button>
+            </>
+          }
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 16 }}>
+            <KV k="Valor do título" v={fmtFullC(baixaModal.titulo.valor)} />
+            <KV k="Já pago" v={fmtFullC(baixaModal.titulo.valor - baixaModal.restante)} />
+            <KV k="Restante" v={fmtFullC(baixaModal.restante)} />
+          </div>
+          <Field label="Valor da baixa (R$)">
+            <input type="number" step="0.01" min="0" max={(baixaModal.restante / 100).toFixed(2)} value={baixaForm.valor} onChange={(e) => setBaixaForm({ ...baixaForm, valor: e.target.value })} />
+          </Field>
+          <Field label="Data da baixa">
+            <input type="date" value={baixaForm.data} max={hojeStr()} onChange={(e) => setBaixaForm({ ...baixaForm, data: e.target.value })} />
+          </Field>
+          <Field label="Conta de destino">
+            <select value={baixaForm.conta_id} onChange={(e) => setBaixaForm({ ...baixaForm, conta_id: e.target.value })}>
+              <option value="">Selecione…</option>
+              {(fin?.contas || []).map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+          </Field>
+          <Field label="Forma de pagamento">
+            <select value={baixaForm.forma_pagamento} onChange={(e) => setBaixaForm({ ...baixaForm, forma_pagamento: e.target.value })}>
+              {FORMAS.map((f) => <option key={f} value={f}>{f}</option>)}
+            </select>
           </Field>
         </Modal>
       )}

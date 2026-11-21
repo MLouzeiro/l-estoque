@@ -5,14 +5,16 @@ import { centsToBRL } from '../../../utils/money'
 import { saldoContas } from '../../../utils/saudeCalculos'
 import * as saudeService from '../../../services/saudeService'
 import { useAuth } from '../../../contexts/AuthContext'
+import { diaFortaleza } from '../../../utils/data'
 
 const fmt = (c) => centsToBRL(c)
 const TIPO_CONTA = { conta_corrente: 'Conta corrente', carteira: 'Carteira', cartao_credito: 'Cartão de crédito', investimento: 'Investimento', reserva: 'Reserva', emprestimo: 'Empréstimo', financiamento: 'Financiamento' }
+const CLASSE_INV = { renda_fixa: 'Renda fixa', renda_variavel: 'Renda variável' }
 
 const CATS_DESPESA = ['Alimentação', 'Moradia', 'Transporte', 'Saúde', 'Educação', 'Lazer', 'Assinaturas', 'Vestuário', 'Impostos', 'Outros']
 const CATS_RECEITA = ['Salário', 'Freelance', 'Renda extra', 'Dividendos', 'Presente', 'Outros']
 
-export default function SaudeDinheiro({ espaco, dados, reload, pronto }) {
+export default function SaudeDinheiro({ espaco, dados, reload, pronto, inteligencia }) {
   const { user } = useAuth()
   const [modalT, setModalT] = useState(null) // null | {tipo}
   const [modalC, setModalC] = useState(false)
@@ -21,7 +23,7 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto }) {
   const [form, setForm] = useState({})
   const [membros, setMembros] = useState([])
   const [convite, setConvite] = useState('')
-  const mesStr = new Date().toISOString().slice(0, 7)
+  const mesStr = diaFortaleza().slice(0, 7)
   const salvando = Boolean(form._saving)
 
   const saldos = useMemo(() => saldoContas(dados.contas, dados.transacoes), [dados.contas, dados.transacoes])
@@ -61,11 +63,17 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto }) {
 
   async function salvarC() {
     try {
-      await saudeService.criarConta(espaco.id, {
-        nome: form.nome || 'Nova conta', tipo: form.tipoC || 'conta_corrente',
+      const tipoC = form.tipoC || 'conta_corrente'
+      const patch = {
+        nome: form.nome || 'Nova conta', tipo: tipoC,
         saldo_inicial: Number(form.saldo_inicial || 0),
-        limite_cartao: form.limite_cartao ? Number(form.limite_cartao) : null,
-      })
+        limite_cartao: tipoC === 'cartao_credito' && form.limite_cartao !== '' && form.limite_cartao != null
+          ? Number(form.limite_cartao) : null,
+      }
+      if (inteligencia?.investimentos && (tipoC === 'investimento' || tipoC === 'reserva')) {
+        patch.classe_investimento = form.classe_investimento || null
+      }
+      await saudeService.criarConta(espaco.id, patch)
       setModalC(false); await reload(); toast('Conta criada')
     } catch (e) { toast('Erro: ' + e.message) }
   }
@@ -95,12 +103,23 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto }) {
       </div>
 
       <div className="kpi-grid" style={{ marginBottom: 14 }}>
-        {saldos.map((c) => (
-          <div key={c.id} className="card" style={{ padding: 14 }}>
-            <div style={{ opacity: 0.7, fontSize: 12 }}>{c.nome} · {TIPO_CONTA[c.tipo]}</div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: c.saldo < 0 ? 'var(--danger, #e11d48)' : undefined }}>{fmt(c.saldo)}</div>
-          </div>
-        ))}
+        {saldos.map((c) => {
+          const limite = Math.round(Number(c.limite_cartao || 0) * 100)
+          const usado = Math.abs(Math.min(0, c.saldo))
+          const usoPct = limite > 0 ? Math.round((usado / limite) * 100) : null
+          return (
+            <div key={c.id} className="card" style={{ padding: 14 }}>
+              <div style={{ opacity: 0.7, fontSize: 12 }}>
+                {c.nome} · {TIPO_CONTA[c.tipo]}
+                {c.classe_investimento ? ` · ${CLASSE_INV[c.classe_investimento] || c.classe_investimento}` : ''}
+              </div>
+              <div style={{ fontSize: 20, fontWeight: 700, color: c.saldo < 0 ? 'var(--danger, #e11d48)' : undefined }}>{fmt(c.saldo)}</div>
+              {c.tipo === 'cartao_credito' && limite > 0 && (
+                <small style={{ opacity: 0.7 }}>Limite {fmt(limite)} · uso {usoPct}%</small>
+              )}
+            </div>
+          )
+        })}
       </div>
 
       <table className="tbl">
@@ -164,6 +183,22 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto }) {
             {Object.entries(TIPO_CONTA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select></Field>
           <Field label="Saldo inicial (R$)"><input className="inp" type="number" step="0.01" value={form.saldo_inicial ?? ''} onChange={(e) => setForm({ ...form, saldo_inicial: e.target.value })} /></Field>
+          {(form.tipoC || 'conta_corrente') === 'cartao_credito' && (
+            <Field label="Limite do cartão (R$)">
+              <input className="inp" type="number" min="0" step="0.01" value={form.limite_cartao ?? ''} onChange={(e) => setForm({ ...form, limite_cartao: e.target.value })} />
+            </Field>
+          )}
+          {inteligencia?.investimentos && ['investimento', 'reserva'].includes(form.tipoC) && (
+            <Field label="Classe do investimento">
+              <select className="inp" value={form.classe_investimento || ''} onChange={(e) => setForm({ ...form, classe_investimento: e.target.value })}>
+                <option value="">— não informar —</option>
+                {Object.entries(CLASSE_INV).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </Field>
+          )}
+          {!inteligencia?.investimentos && ['investimento', 'reserva'].includes(form.tipoC) && (
+            <small style={{ opacity: 0.65 }}>Classe de investimento disponível após a migration 012.</small>
+          )}
         </Modal>
       )}
 

@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   mapearTitulo, mapearBaixa, indexarBaixas, calcularResumoTitulos,
-  calcularAging, montarFluxoCaixa, saldoPorContaMes, calcularDre,
+  calcularAging, calcularCaixaPeriodo, montarFluxoCaixa, saldoPorContaMes, calcularDre,
   calcularCmvPorMes, calcularProjecao, diasEntre,
 } from '../../src/services/financeiroCalculos'
 import { toCents, fromCents, sumCents, centsToBRL } from '../../src/utils/money'
@@ -89,8 +89,9 @@ describe('calcularResumoTitulos', () => {
     const { contas, titulos, baixas } = montar()
     const r = calcularResumoTitulos({ titulos, baixas, contas, hoje: HOJE, mesAtual: HOJE })
     expect(r.saldoTotal).toBe(35000)
+    expect(r.saldoContasTotal).toBe(45000)
     expect(r.saldoPorConta[0].saldo).toBe(45000)
-    expect(r.realizadoMes).toEqual({ receita: 40000, despesa: 5000 })
+    expect(r.realizadoMes).toEqual({ receita: 40000, despesa: 5000, count: 2 })
   })
   it('a receber/pagar e atrasados consideram restante e ignoram cancelados', () => {
     const { titulos, baixas } = montar()
@@ -119,6 +120,33 @@ describe('calcularAging', () => {
       { restante: 40000, diasAtraso: 120 },
     ])
     expect(ag).toEqual({ '1-30': 10000, '31-60': 20000, '61-90': 30000, '90+': 40000 })
+  })
+})
+
+describe('calcularCaixaPeriodo', () => {
+  const titulos = [
+    mapearTitulo(titulo({ id: 't1', tipo: 'receita' })),
+    mapearTitulo(titulo({ id: 't2', tipo: 'despesa' })),
+  ]
+  const baixas = [
+    mapearBaixa(baixa({ id: 'b1', titulo_id: 't1', valor: '400,00', data: '2026-01-05' })),
+    mapearBaixa(baixa({ id: 'b2', titulo_id: 't2', valor: '150,00', data: '2026-01-10' })),
+    mapearBaixa(baixa({ id: 'b3', titulo_id: 't2', valor: '900,00', data: '2026-01-20', estornada_em: '2026-01-21' })),
+  ]
+
+  it('considera apenas baixas não estornadas dentro do intervalo inclusivo', () => {
+    const r = calcularCaixaPeriodo({ titulos, baixas, de: '2026-01-05', ate: '2026-01-10' })
+    expect(r).toEqual({
+      de: '2026-01-05', ate: '2026-01-10',
+      receita: 40000, despesa: 15000, resultado: 25000, count: 2,
+    })
+  })
+
+  it('sem limites usa todo o histórico não estornado', () => {
+    const r = calcularCaixaPeriodo({ titulos, baixas })
+    expect(r.receita).toBe(40000)
+    expect(r.despesa).toBe(15000)
+    expect(r.count).toBe(2)
   })
 })
 

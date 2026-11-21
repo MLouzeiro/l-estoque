@@ -18,9 +18,12 @@ export function saldoContas(contas, transacoes) {
   return [...map.values()]
 }
 
-// Resumo do período: [de, até] 'YYYY-MM-DD'
+// Resumo do período realizado: [de, até] 'YYYY-MM-DD'.
+// Segue a mesma regra de realizadoMes(): previstos (efetivada === false) ficam fora.
 export function resumoPeriodo(transacoes, de, ate) {
-  const noPeriodo = (transacoes || []).filter((t) => t.data >= de && t.data <= ate)
+  const noPeriodo = (transacoes || []).filter(
+    (t) => t.efetivada !== false && t.data >= de && t.data <= ate,
+  )
   const receitas = noPeriodo.filter((t) => t.tipo === 'receita')
   const despesas = noPeriodo.filter((t) => t.tipo === 'despesa')
   const rec = S(receitas.map((t) => t.valor))
@@ -46,7 +49,7 @@ export function resumoDividas(dividas) {
   const porModalidade = Object.entries(ativas.reduce((m, d) => {
     m[d.modalidade] = (m[d.modalidade] || 0) + num(saldoBruto(d)); return m
   }, {}))
-  return { ativas: ativas.length, saldoDevedor, parcelaMensal, porModalidade }
+  return { ativas: ativas.length, saldoDevedor, parcelaMensal, porModalidade, lista: ativas, todas: dividas || [] }
 }
 
 // Comprometimento da renda = (parcelas dívidas + despesas fixas) / renda, em %

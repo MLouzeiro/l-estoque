@@ -5,13 +5,13 @@
 import { supabase } from '../lib/supabaseClient'
 import { diaFortaleza, mesFortaleza } from '../utils/data'
 import {
-  mapearTitulo, mapearBaixa, calcularResumoTitulos, calcularAging,
+  mapearTitulo, mapearBaixa, calcularResumoTitulos, calcularAging, calcularCaixaPeriodo,
   montarFluxoCaixa, saldoPorContaMes, calcularDre, calcularCmvPorMes,
   calcularProjecao, centsToBRL,
 } from './financeiroCalculos'
 
 export {
-  calcularResumoTitulos, calcularAging, montarFluxoCaixa, saldoPorContaMes,
+  calcularResumoTitulos, calcularAging, calcularCaixaPeriodo, montarFluxoCaixa, saldoPorContaMes,
   calcularDre, calcularCmvPorMes, calcularProjecao, mapearTitulo, mapearBaixa, centsToBRL,
 }
 
