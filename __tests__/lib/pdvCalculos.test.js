@@ -1,0 +1,120 @@
+import { describe, expect, it } from 'vitest'
+import {
+  normalizarTexto,
+  codigoDoProduto,
+  filtrarProdutos,
+  encontrarProdutoPorCodigo,
+  parseValorMonetario,
+  calcularTotais,
+  calcularTroco,
+  validarQuantidade,
+  montarItensVenda,
+} from '../../src/utils/pdvCalculos'
+
+const produtos = [
+  { id: '1', nome: 'Bolo de Pote', codigo: '7891001', preco: 10, estoque: 8 },
+  { id: '2', nome: 'Café com Leite', codigo: '7891002', preco: 7.5, estoque: 3 },
+  { id: '3', nome: 'Água Mineral', ean: '7891003', preco: 3, estoque: 0 },
+]
+
+describe('busca do PDV', () => {
+  it('normaliza acentos e caixa', () => {
+    expect(normalizarTexto('  ÁGUA  ')).toBe('agua')
+  })
+
+  it('encontra por nome, código e código de barras', () => {
+    expect(filtrarProdutos(produtos, 'cafe')).toHaveLength(1)
+    expect(filtrarProdutos(produtos, '7891001')).toHaveLength(1)
+    expect(filtrarProdutos(produtos, '7891003')).toHaveLength(1)
+  })
+
+  it('retorna todos quando a busca está vazia', () => {
+    expect(filtrarProdutos(produtos, '')).toHaveLength(3)
+  })
+
+  it('usa campo alternativo de código de barras', () => {
+    expect(codigoDoProduto(produtos[2])).toBe('7891003')
+  })
+
+  it('localiza produto por código exato', () => {
+    expect(encontrarProdutoPorCodigo(produtos, '7891002')?.id).toBe('2')
+    expect(encontrarProdutoPorCodigo(produtos, '999')).toBeNull()
+  })
+})
+
+describe('valores do PDV', () => {
+  it('interpreta valores com vírgula e ponto', () => {
+    expect(parseValorMonetario('1.234,56')).toBe(1234.56)
+    expect(parseValorMonetario('12,5')).toBe(12.5)
+    expect(parseValorMonetario('')).toBe(0)
+  })
+
+  it('calcula subtotal, desconto e total', () => {
+    const carrinho = [
+      { id: '1', preco: 10, qtd: 2 },
+      { id: '2', preco: 7.5, qtd: 1 },
+    ]
+    expect(calcularTotais(carrinho)).toEqual({
+      subtotal: 27.5,
+      desconto: 0,
+      total: 27.5,
+    })
+    expect(calcularTotais(carrinho, '2,50')).toEqual({
+      subtotal: 27.5,
+      desconto: 2.5,
+      total: 25,
+    })
+  })
+
+  it('não permite desconto maior que o subtotal', () => {
+    expect(calcularTotais([{ preco: 10, qtd: 1 }], 50).total).toBe(0)
+  })
+
+  it('calcula troco sem valores negativos', () => {
+    expect(calcularTroco(25, '30,00')).toBe(5)
+    expect(calcularTroco(25, '20')).toBe(0)
+  })
+})
+
+describe('estoque do PDV', () => {
+  it('valida quantidade contra o estoque', () => {
+    expect(validarQuantidade(produtos[0], 2).ok).toBe(true)
+    expect(validarQuantidade(produtos[0], 0).ok).toBe(false)
+    expect(validarQuantidade(produtos[0], 7, 2)).toEqual({
+      ok: false,
+      mensagem: 'Estoque insuficiente. Disponível: 8 un.',
+    })
+    expect(validarQuantidade(produtos[2], 1).ok).toBe(false)
+  })
+})
+
+describe('payload da venda', () => {
+  it('envia preços originais quando não há desconto', () => {
+    const carrinho = [
+      { id: '1', preco: 10, qtd: 2 },
+      { id: '2', preco: 7.5, qtd: 1 },
+    ]
+    expect(montarItensVenda(carrinho, 0)).toEqual([
+      { produto_id: '1', qtd: 2, preco_unitario: 10 },
+      { produto_id: '2', qtd: 1, preco_unitario: 7.5 },
+    ])
+  })
+
+  it('distribui o desconto mantendo o total exato', () => {
+    const carrinho = [
+      { id: '1', preco: 10, qtd: 3 },
+      { id: '2', preco: 7.5, qtd: 1 },
+    ]
+    const itens = montarItensVenda(carrinho, '2,50')
+    const total = itens.reduce(
+      (acc, item) => acc + item.preco_unitario * item.qtd,
+      0,
+    )
+    expect(total).toBeCloseTo(35, 2)
+    expect(itens.every((item) => item.preco_unitario >= 0)).toBe(true)
+  })
+
+  it('devolve lista vazia para carrinho vazio', () => {
+    expect(montarItensVenda([], 10)).toEqual([])
+  })
+})

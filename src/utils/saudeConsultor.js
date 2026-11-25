@@ -105,11 +105,13 @@ export function planoDeAcao(ctx) {
 }
 
 // Constrói contexto a partir dos dados do espaço
-export function construirContexto({ espaco, transacoes, dividas, contas, metas, orcamentos, mesStr }) {
+export function construirContexto({ espaco, transacoes, dividas, contas, metas, orcamentos, mesStr, saldoTotalOficial }) {
   const renda = toCents(espaco?.renda_referencia || 0)
   const resumo = resumoPeriodo(transacoes, mesStr + '-01', mesStr + '-31')
   const dv = resumoDividas(dividas)
-  const saldoTotal = (saldoContas(contas, transacoes) || []).reduce((acc, c) => acc + c.saldo, 0)
+  const saldoTotal = saldoTotalOficial != null
+    ? saldoTotalOficial
+    : (saldoContas(contas, transacoes) || []).reduce((acc, c) => acc + c.saldo, 0)
   const livreMensal = renda > 0 ? renda - resumo.fixas - dv.parcelaMensal : resumo.resultado
   return {
     espaco, renda, resumo, dividas: dv, saldoTotal,

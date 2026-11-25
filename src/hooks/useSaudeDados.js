@@ -61,12 +61,12 @@ export function useSaudeEmpresa(organizacaoId, pronto) {
 
 // Contexto derivado (renda, resumo, dívidas, saldo) para diagnóstico/consultor.
 // Memoizado para não recalcular a análise a cada render.
-export function useSaudeContexto(espaco, dados, mesStr) {
+export function useSaudeContexto(espaco, dados, mesStr, saldoTotalOficial = null) {
   const { transacoes, dividas, contas, metas, orcamentos } = dados
   return useMemo(() => {
     if (!espaco) return null
     return construirContexto({
-      espaco, transacoes, dividas, contas, metas, orcamentos, mesStr,
+      espaco, transacoes, dividas, contas, metas, orcamentos, mesStr, saldoTotalOficial,
     })
-  }, [espaco, transacoes, dividas, contas, metas, orcamentos, mesStr])
+  }, [espaco, transacoes, dividas, contas, metas, orcamentos, mesStr, saldoTotalOficial])
 }

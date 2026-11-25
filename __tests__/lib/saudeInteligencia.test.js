@@ -270,6 +270,15 @@ describe('construirContexto', () => {
     expect(ctx.livreMensal).toBe(1000000 - 100000 - 10000)
     expect(ctx.reservaNecessaria).toBe(600000)
   })
+
+  it('aceita o saldo oficial do Financeiro sem recalcular pelos dados pessoais', () => {
+    const ctx = construirContexto({
+      espaco: { renda_referencia: 10000 },
+      transacoes: [], contas: [conta('a', 'conta_corrente', 1)], dividas: [], metas: [], orcamentos: [],
+      mesStr: '2026-05', saldoTotalOficial: 65000,
+    })
+    expect(ctx.saldoTotal).toBe(65000)
+  })
 })
 
 describe('construirAnalise', () => {

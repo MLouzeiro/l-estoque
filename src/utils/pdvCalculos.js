@@ -1,0 +1,153 @@
+export function normalizarTexto(valor = '') {
+  return String(valor ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
+export function codigoDoProduto(produto) {
+  return String(
+    produto?.codigo_barras ??
+      produto?.codigoBarras ??
+      produto?.ean ??
+      produto?.barras ??
+      produto?.codigo ??
+      '',
+  ).trim()
+}
+
+export function filtrarProdutos(produtos = [], busca = '') {
+  const termo = normalizarTexto(busca)
+  if (!termo) return produtos
+
+  return produtos.filter((produto) => {
+    const campos = [
+      produto?.nome,
+      produto?.codigo,
+      codigoDoProduto(produto),
+      produto?.categoria,
+      produto?.marca,
+    ]
+    return campos.some((campo) => normalizarTexto(campo).includes(termo))
+  })
+}
+
+export function encontrarProdutoPorCodigo(produtos = [], codigo = '') {
+  const alvo = String(codigo ?? '').trim()
+  if (!alvo) return null
+
+  const alvoNormalizado = normalizarTexto(alvo)
+  return (
+    produtos.find((produto) => {
+      const codigoProduto = codigoDoProduto(produto)
+      if (!codigoProduto) return false
+      return (
+        codigoProduto === alvo ||
+        normalizarTexto(codigoProduto) === alvoNormalizado
+      )
+    }) || null
+  )
+}
+
+export function parseValorMonetario(valor) {
+  if (typeof valor === 'number') return Number.isFinite(valor) ? valor : 0
+
+  const texto = String(valor ?? '').trim().replace(/\s/g, '')
+  if (!texto) return 0
+
+  const normalizado = texto.includes(',')
+    ? texto.replace(/\./g, '').replace(',', '.')
+    : texto
+  const numero = Number(normalizado)
+  return Number.isFinite(numero) ? numero : 0
+}
+
+export function arredondarMoeda(valor) {
+  return Math.round((Number(valor) || 0) * 100) / 100
+}
+
+export function calcularTotais(carrinho = [], desconto = 0) {
+  const subtotal = arredondarMoeda(
+    carrinho.reduce(
+      (acc, item) => acc + Number(item?.preco || 0) * Number(item?.qtd || 0),
+      0,
+    ),
+  )
+  const descontoAplicado = Math.min(
+    Math.max(parseValorMonetario(desconto), 0),
+    subtotal,
+  )
+
+  return {
+    subtotal,
+    desconto: arredondarMoeda(descontoAplicado),
+    total: arredondarMoeda(subtotal - descontoAplicado),
+  }
+}
+
+export function calcularTroco(total, valorRecebido) {
+  return arredondarMoeda(
+    Math.max(0, parseValorMonetario(valorRecebido) - Number(total || 0)),
+  )
+}
+
+export function validarQuantidade(produto, quantidade, jaNoCarrinho = 0) {
+  const estoque = Number(produto?.estoque || 0)
+  const qtd = Math.floor(Number(quantidade))
+
+  if (!Number.isFinite(qtd) || qtd < 1) {
+    return { ok: false, mensagem: 'Informe uma quantidade válida.' }
+  }
+  if (estoque <= 0) {
+    return { ok: false, mensagem: 'Produto sem estoque.' }
+  }
+  if (qtd + Number(jaNoCarrinho || 0) > estoque) {
+    return {
+      ok: false,
+      mensagem: `Estoque insuficiente. Disponível: ${estoque} un.`,
+    }
+  }
+
+  return { ok: true, quantidade: qtd }
+}
+
+export function montarItensVenda(carrinho = [], desconto = 0) {
+  if (!carrinho.length) return []
+
+  const linhas = carrinho.map((item) => {
+    const qtd = Math.max(1, Math.floor(Number(item.qtd || 1)))
+    const precoCentavos = Math.round(Number(item.preco || 0) * 100)
+    return { item, qtd, precoCentavos, linhaCentavos: precoCentavos * qtd }
+  })
+
+  const subtotalCentavos = linhas.reduce((acc, l) => acc + l.linhaCentavos, 0)
+  const descontoCentavos = Math.min(
+    subtotalCentavos,
+    Math.max(0, Math.round(parseValorMonetario(desconto) * 100)),
+  )
+
+  let descontoDistribuido = 0
+  const descontosPorLinha = linhas.map((linha, index) => {
+    if (descontoCentavos <= 0) return 0
+    if (index === linhas.length - 1) {
+      return descontoCentavos - descontoDistribuido
+    }
+    const parte = Math.floor(
+      (descontoCentavos * linha.linhaCentavos) / subtotalCentavos,
+    )
+    descontoDistribuido += parte
+    return parte
+  })
+
+  return linhas.map((linha, index) => {
+    const totalLinha = linha.linhaCentavos - descontosPorLinha[index]
+    const precoUnitario = totalLinha / 100 / linha.qtd
+
+    return {
+      produto_id: linha.item.id,
+      qtd: linha.qtd,
+      preco_unitario: Number(precoUnitario.toFixed(6)),
+    }
+  })
+}

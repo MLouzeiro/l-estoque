@@ -14,7 +14,7 @@ import SaudeMetas from './SaudeMetas'
 import SaudeFluxo from './SaudeFluxo'
 import SaudeAlertas from './SaudeAlertas'
 import { construirAnalise, gerarRecomendacoes } from '../../../utils/saudeInteligencia'
-import { indicadoresEmpresa } from '../../../services/financeiroIndicadores'
+import { mesclarFinanceiroOficial } from '../../../utils/saudeCalculos'
 import { diaFortaleza } from '../../../utils/data'
 
 const ABAS = [
@@ -71,17 +71,26 @@ export default function SaudePage() {
 
   const pronto = !!status?.pronto
   const espaco = useMemo(() => espacos.find((e) => e.id === espacoId) || null, [espacos, espacoId])
-  const dadosPessoal = useSaudeDados(espacoId, pronto && !isEmpresa)
-  const dadosEmpresa = useSaudeEmpresa(organizacao?.id, isEmpresa)
-  const dados = isEmpresa ? dadosEmpresa : dadosPessoal
-  const espacoAtivo = isEmpresa ? dadosEmpresa.espaco : espaco
-  const ctx = useSaudeContexto(espacoAtivo, dados, diaFortaleza().slice(0, 7))
-  const { transacoes, contas, dividas, metas, orcamentos } = dados
   const abasVisiveis = useMemo(
     () => (isEmpresa ? ABAS.filter((t) => t.id !== 'dinheiro' && t.id !== 'dividas') : ABAS),
     [isEmpresa],
   )
   const abaAtiva = abasVisiveis.some((t) => t.id === aba) ? aba : 'dashboard'
+  const dadosPessoal = useSaudeDados(espacoId, pronto && !isEmpresa)
+  const precisaFinanceiro = isEmpresa || abaAtiva !== 'dinheiro'
+  const dadosEmpresa = useSaudeEmpresa(organizacao?.id, !!organizacao?.id && precisaFinanceiro)
+  const dadosFinanceiros = !isEmpresa && precisaFinanceiro
+    ? {
+        ...mesclarFinanceiroOficial(dadosPessoal, dadosEmpresa),
+        loading: dadosPessoal.loading || dadosEmpresa.loading || (!dadosEmpresa.financeiro && !dadosEmpresa.erro),
+        erro: dadosEmpresa.erro || dadosPessoal.erro,
+        reload: async () => { await Promise.all([dadosPessoal.reload?.(), dadosEmpresa.reload?.()]) },
+      }
+    : dadosPessoal
+  const dados = isEmpresa ? dadosEmpresa : dadosFinanceiros
+  const espacoAtivo = isEmpresa ? dadosEmpresa.espaco : espaco
+  const ctx = useSaudeContexto(espacoAtivo, dados, diaFortaleza().slice(0, 7), dados.indicadores?.saldoContas ?? null)
+  const { transacoes, contas, dividas, metas, orcamentos } = dados
 
   // Análise derivada: recalcula quando qualquer fonte muda; nunca grava nada.
   const analise = useMemo(() => {
@@ -170,9 +179,7 @@ export default function SaudePage() {
         ))}
       </div>
 
-      {!isEmpresa && abaAtiva === 'dashboard' && !dados.loading && !dados.transacoes.length && !dados.contas.length ? (
-        <SaudeFinanceiroFonte pessoal />
-      ) : !espacoAtivo ? (
+      {!espacoAtivo ? (
         <div className="card" style={{ padding: 24 }}>Carregando espaço…</div>
       ) : abaAtiva === 'dashboard' ? <SaudeDashboard {...propsTab} />
         : abaAtiva === 'fluxo' ? <SaudeFluxo {...propsTab} />
@@ -198,96 +205,6 @@ export default function SaudePage() {
         <Badge color="gray">Depois, convide membros por e-mail na aba Meu Dinheiro.</Badge>
       </Modal>
       )}
-    </div>
-  )
-}
-
-// ---- Fonte Financeiro: fallback do Pessoal sem dados próprios ----
-function SaudeFinanceiroFonte({ pessoal = false }) {
-  const { empresa } = useAuth()
-  const [resumo, setResumo] = useState(null)
-  const [erro, setErro] = useState(null)
-
-  useEffect(() => {
-    if (!empresa?.id) return
-    let alive = true
-    import('../../../services/financeiroResumo').then(async (m) => {
-      try {
-        const r = await m.resumoCompleto(empresa.id)
-        if (alive) setResumo(r)
-      } catch (e) { if (alive) setErro(e.message) }
-    })
-    return () => { alive = false }
-  }, [empresa?.id])
-
-  return (
-    <>
-      {pessoal && (
-        <div className="card warn" style={{ padding: 12, marginBottom: 12 }}>
-          O ambiente <b>Pessoal</b> ainda não tem dados próprios. Estes números vêm do <b>Financeiro</b>.
-        </div>
-      )}
-      <SaudeFinanceiroDash resumo={resumo} erro={erro} pessoal={pessoal} />
-    </>
-  )
-}
-
-function SaudeFinanceiroDash({ resumo: dados, erro, pessoal = false }) {
-  const hoje = diaFortaleza()
-  const inicioMes = `${hoje.slice(0, 7)}-01`
-  const [de, setDe] = useState(inicioMes)
-  const [ate, setAte] = useState(hoje)
-  const indicadores = useMemo(() => dados ? indicadoresEmpresa(dados, { de, ate }) : null, [dados, de, ate])
-
-  if (erro) return <div className="card warn" style={{ padding: 16 }}>Erro ao carregar: {erro}</div>
-  if (!dados || !indicadores) return <div className="card" style={{ padding: 24 }}>Carregando resumo…</div>
-  const r = dados.resumo || {}
-  const i = indicadores
-  const saldoInicial = (r.saldoPorConta || []).reduce((a, c) => a + (c.saldoInicial || 0), 0)
-  const saldoAtual = i.saldoContas
-  const fmt = (c) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format((c || 0) / 100)
-  return (
-    <div>
-      <div className="card" style={{ padding: 12, marginBottom: 12 }}>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-          <label style={{ display: 'grid', gap: 4, fontSize: 12, opacity: 0.75 }}>
-            De
-            <input className="inp" type="date" value={de} max={ate} onChange={(e) => setDe(e.target.value)} style={{ maxWidth: 160 }} />
-          </label>
-          <label style={{ display: 'grid', gap: 4, fontSize: 12, opacity: 0.75 }}>
-            Até
-            <input className="inp" type="date" value={ate} min={de} max={hoje} onChange={(e) => setAte(e.target.value)} style={{ maxWidth: 160 }} />
-          </label>
-          <button className="btn btn-ghost btn-sm" onClick={() => { setDe(inicioMes); setAte(hoje) }}>Mês atual</button>
-          <div style={{ flex: 1 }} />
-          <small style={{ opacity: 0.65, maxWidth: 380 }}>
-            Recebido e pago usam a data da baixa no período. A receber, a pagar e saldo em contas são posições atuais.
-          </small>
-        </div>
-      </div>
-
-      <div className="kpi-grid">
-        {[
-          ['A receber (total)', i.aReceberTotal], ['A pagar do mês', i.aPagarMes],
-          ['A pagar (total)', i.aPagarTotal],
-          ['Recebido no período', i.recebido], ['Pago no período', i.pago],
-          ['Resultado do período', i.resultado],
-          ['Em atraso (receber)', i.aReceberAtrasado], ['Em atraso (pagar)', i.aPagarAtrasado],
-          ['Saldo em contas', i.saldoContas],
-        ].map(([label, v]) => (
-          <div key={label} className="card" style={{ padding: 14 }}>
-            <div style={{ opacity: 0.7, fontSize: 12 }}>{label}</div>
-            <div style={{ fontSize: 20, fontWeight: 700 }}>{fmt(v)}</div>
-          </div>
-        ))}
-      </div>
-      <div className="card" style={{ padding: 14, marginTop: 12 }}>
-        <b>Como o {pessoal ? 'pessoal' : 'empresarial'} funciona aqui</b>
-        <p>Ambiente {pessoal ? 'Pessoal' : 'Empresarial'} reaproveita <code>financeiroResumo.resumoCompleto</code> — nenhuma tabela nova é criada, respeitando isolamento por organização (RLS).</p>
-        <p>O saldo em contas agora considera o saldo inicial cadastrado em cada conta mais as baixas realizadas, igual ao Financeiro.</p>
-        <p>Composição atual: saldo inicial {fmt(saldoInicial)} + baixas {fmt(saldoAtual - saldoInicial)} = {fmt(saldoAtual)}.</p>
-        <p>Para lançamentos, baixas e títulos detalhados, use a tela <a href="/financeiro">Financeiro</a> — este módulo não duplica tabelas nem regras.</p>
-      </div>
     </div>
   )
 }

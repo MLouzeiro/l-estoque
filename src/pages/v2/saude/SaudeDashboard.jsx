@@ -14,6 +14,7 @@ const fmt = (c) => centsToBRL(c)
 export default function SaudeDashboard({ espaco, dados, ctx, analise, pronto, onIr, irPara, reload, ambiente }) {
   const nav = onIr || irPara
   const empresa = ambiente === 'empresarial'
+  const fonteOficial = empresa || !!dados.financeiro
   const hoje = diaFortaleza()
   const mesAtualInicio = `${hoje.slice(0, 7)}-01`
   const [de, setDe] = useState(mesAtualInicio)
@@ -23,8 +24,8 @@ export default function SaudeDashboard({ espaco, dados, ctx, analise, pronto, on
     [dados.transacoes, de, ate],
   )
   const ind = useMemo(
-    () => (empresa && dados.financeiro ? indicadoresEmpresa(dados.financeiro, { de, ate }) : null),
-    [empresa, dados.financeiro, de, ate],
+    () => (dados.financeiro ? indicadoresEmpresa(dados.financeiro, { de, ate }) : null),
+    [dados.financeiro, de, ate],
   )
   const lancamentos = useMemo(
     () => (empresa ? (dados.transacoes || [])
@@ -46,13 +47,17 @@ export default function SaudeDashboard({ espaco, dados, ctx, analise, pronto, on
   if (dados.erro) return <div className="card warn" style={{ padding: 16 }}>Erro: {dados.erro}</div>
   const dividas = resumoDividas(dados.dividas)
   const saldos = saldoContas(dados.contas, dados.transacoes)
-  const saldoTotal = saldos.reduce((a, c) => a + c.saldo, 0)
-  const saldoInicialTotal = empresa ? saldoTotal : saldos.reduce((a, c) => a + toCents(c.saldo_inicial ?? 0), 0)
-  const movimentos = empresa ? 0 : saldoTotal - saldoInicialTotal
-  const movimentosFuturos = empresa ? 0 : (dados.transacoes || []).reduce((a, t) => {
+  const saldoCalculado = saldos.reduce((a, c) => a + c.saldo, 0)
+  const saldoTotal = fonteOficial && ind ? ind.saldoContas : saldoCalculado
+  const saldoInicialTotal = fonteOficial ? saldoTotal : saldos.reduce((a, c) => a + toCents(c.saldo_inicial ?? 0), 0)
+  const movimentos = fonteOficial ? 0 : saldoTotal - saldoInicialTotal
+  const movimentosFuturos = fonteOficial ? 0 : (dados.transacoes || []).reduce((a, t) => {
     if (t.efetivada === false || !t.conta_id || !t.data || t.data <= hoje) return a
     return a + (t.tipo === 'receita' ? toCents(t.valor) : -toCents(t.valor))
   }, 0)
+  const receitasPeriodo = fonteOficial && ind ? ind.recebido : resumo.receitas
+  const despesasPeriodo = fonteOficial && ind ? ind.pago : resumo.despesas
+  const resultadoPeriodo = fonteOficial && ind ? ind.resultado : resumo.resultado
   const renda = (espaco?.renda_referencia || 0)
   const compromet = comprometimentoRenda(Math.round(renda * 100), dividas.parcelaMensal, resumo.fixas)
   const score = ctx ? calcularScore(ctx).score : null
@@ -90,7 +95,7 @@ export default function SaudeDashboard({ espaco, dados, ctx, analise, pronto, on
         </div>
       </Card>
 
-      {empresa && ind && (
+      {fonteOficial && ind && (
         <Card style={{ marginBottom: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <div>
@@ -129,15 +134,15 @@ export default function SaudeDashboard({ espaco, dados, ctx, analise, pronto, on
         <KpiCard
           label="Saldo em contas"
           value={fmt(saldoTotal)}
-          footer={empresa
+          footer={fonteOficial
             ? 'posição atual do Financeiro'
             : `${saldos.length} conta(s) · inicial ${fmt(saldoInicialTotal)} + mov. ${fmt(movimentos)}${movimentosFuturos ? ` · futuro ${fmt(movimentosFuturos)}` : ''}`}
         />
-        <KpiCard label="Receitas do período" value={fmt(resumo.receitas)} deltaUp />
-        <KpiCard label="Despesas do período" value={fmt(resumo.despesas)} />
-        <KpiCard label="Resultado do período" value={fmt(resumo.resultado)} delta={resumo.resultado >= 0} deltaUp={resumo.resultado >= 0}
-          footer={resumo.resultado >= 0 ? 'positivo' : 'negativo'} />
-        {empresa && ind ? (
+        <KpiCard label="Receitas do período" value={fmt(receitasPeriodo)} deltaUp />
+        <KpiCard label="Despesas do período" value={fmt(despesasPeriodo)} />
+        <KpiCard label="Resultado do período" value={fmt(resultadoPeriodo)} delta={resultadoPeriodo >= 0} deltaUp={resultadoPeriodo >= 0}
+          footer={resultadoPeriodo >= 0 ? 'positivo' : 'negativo'} />
+        {fonteOficial && ind ? (
           <KpiCard label="A receber (total)" value={fmt(ind.aReceberTotal)} footer={`atrasado ${fmt(ind.aReceberAtrasado)}`} />
         ) : (
           <KpiCard label="Dívidas ativas" value={fmt(dividas.saldoDevedor)} footer={`parcela: ${fmt(dividas.parcelaMensal)}/mês`} />

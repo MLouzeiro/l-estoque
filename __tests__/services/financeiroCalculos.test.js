@@ -109,6 +109,30 @@ describe('calcularResumoTitulos', () => {
   it('exige hoje e mesAtual como Date', () => {
     expect(() => calcularResumoTitulos({ titulos: [], baixas: [] })).toThrow()
   })
+
+  it('transferência entre contas não altera o saldo consolidado', () => {
+    const contas = [
+      { id: 'a', nome: 'A', saldo_inicial: '1.000,00' },
+      { id: 'b', nome: 'B', saldo_inicial: '0,00' },
+    ]
+    const titulos = [
+      mapearTitulo(titulo({ id: 'r1', valor: '300,00' })),
+      mapearTitulo(titulo({ id: 'e1', tipo: 'despesa', valor: '100,00' })),
+      mapearTitulo(titulo({ id: 'tr-out', tipo: 'despesa', valor: '50,00' })),
+      mapearTitulo(titulo({ id: 'tr-in', tipo: 'receita', valor: '50,00' })),
+    ]
+    const baixas = [
+      mapearBaixa(baixa({ id: 'br1', titulo_id: 'r1', valor: '300,00', conta_id: 'a' })),
+      mapearBaixa(baixa({ id: 'be1', titulo_id: 'e1', valor: '100,00', conta_id: 'a' })),
+      mapearBaixa(baixa({ id: 'bt1', titulo_id: 'tr-out', valor: '50,00', conta_id: 'a' })),
+      mapearBaixa(baixa({ id: 'bt2', titulo_id: 'tr-in', valor: '50,00', conta_id: 'b' })),
+    ]
+    const r = calcularResumoTitulos({ titulos, baixas, contas, hoje: HOJE, mesAtual: HOJE })
+    expect(r.saldoTotal).toBe(20000)
+    expect(r.saldoContasTotal).toBe(120000)
+    expect(r.saldoPorConta.find((c) => c.contaId === 'a').saldo).toBe(115000)
+    expect(r.saldoPorConta.find((c) => c.contaId === 'b').saldo).toBe(5000)
+  })
 })
 
 describe('calcularAging', () => {

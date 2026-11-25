@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   saldoContas, resumoPeriodo, resumoDividas, comprometimentoRenda,
   parcelaPrice, simularQuitacao, ordemQuitacao, rentabilidadeHora,
+  mesclarFinanceiroOficial,
 } from '../../src/utils/saudeCalculos'
 
 // Convenção: funções recebem valores do banco em REAIS e retornam CENTAVOS.
@@ -24,6 +25,37 @@ describe('saldoContas', () => {
     const cs = [conta('a', 0)]
     const ts = [trans('a', 'receita', 10000, { efetivada: false })]
     expect(saldoContas(cs, ts)[0].saldo).toBe(0)
+  })
+})
+
+describe('mesclarFinanceiroOficial', () => {
+  it('usa contas e lançamentos oficiais, preservando dívidas e metas pessoais', () => {
+    const pessoal = {
+      contas: [conta('pessoal', 0)],
+      transacoes: [],
+      dividas: [{ id: 'd1' }],
+      metas: [{ id: 'm1' }],
+      orcamentos: [{ id: 'o1' }],
+    }
+    const financeiro = {
+      contas: [conta('oficial', 650)],
+      transacoes: [trans(null, 'receita', 650)],
+      financeiro: { resumo: {} },
+      indicadores: { saldoContas: 65000 },
+    }
+
+    const r = mesclarFinanceiroOficial(pessoal, financeiro)
+    expect(r.contas).toBe(financeiro.contas)
+    expect(r.transacoes).toBe(financeiro.transacoes)
+    expect(r.indicadores.saldoContas).toBe(65000)
+    expect(r.dividas).toBe(pessoal.dividas)
+    expect(r.metas).toBe(pessoal.metas)
+    expect(r.orcamentos).toBe(pessoal.orcamentos)
+  })
+
+  it('mantém os dados pessoais quando o Financeiro ainda não carregou', () => {
+    const pessoal = { contas: [], transacoes: [], dividas: [], metas: [], orcamentos: [] }
+    expect(mesclarFinanceiroOficial(pessoal, { loading: true })).toBe(pessoal)
   })
 })
 

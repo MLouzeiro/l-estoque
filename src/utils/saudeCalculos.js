@@ -6,6 +6,19 @@ export { centsToBRL }
 const num = (v) => toCents(v)
 export const S = (l) => sumCents(l || []) // recebe valores BRUTOS (reais), converte 1×
 
+// Troca apenas a parte financeira pelos dados oficiais do Financeiro.
+// Dívidas, metas e orçamentos continuam pertencendo ao espaço pessoal.
+export function mesclarFinanceiroOficial(pessoal, financeiro) {
+  if (!financeiro?.financeiro || !financeiro?.indicadores) return pessoal
+  return {
+    ...pessoal,
+    contas: financeiro.contas || [],
+    transacoes: financeiro.transacoes || [],
+    financeiro: financeiro.financeiro,
+    indicadores: financeiro.indicadores,
+  }
+}
+
 // Saldo por conta = saldo_inicial + receitas − despesas (efetivadas)
 export function saldoContas(contas, transacoes) {
   const map = new Map((contas || []).map((c) => [c.id, { ...c, saldo: num(c.saldo_inicial) }]))
