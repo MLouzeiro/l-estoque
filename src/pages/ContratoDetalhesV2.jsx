@@ -203,6 +203,7 @@ export default function ContratoDetalhes() {
   const { user } = useAuth();
   const [contrato, setContrato] = useState(null);
   const [itens, setItens] = useState([]);
+  const [valorPagoDraft, setValorPagoDraft] = useState({});
   const [empresa, setEmpresa] = useState(null);
   const [loading, setLoading] = useState(true);
   const [mostrarValores, setMostrarValores] = useState(true);
@@ -302,7 +303,7 @@ export default function ContratoDetalhes() {
       }
   };
 
-  const dadosGrafico = itens
+  const dadosGrafico = [...itens]
     .sort((a,b) => new Date(a.data_execucao) - new Date(b.data_execucao))
     .map(i => ({
         nome: new Date(i.data_execucao).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }),
@@ -438,8 +439,8 @@ export default function ContratoDetalhes() {
             .update({
                 descricao: editItemData.descricao,
                 data_execucao: editItemData.data_execucao,
-                data_entrega: editItemData.data_entrega,
-                valor: editItemData.valor
+                data_entrega: editItemData.data_entrega || null,
+                valor: Number(editItemData.valor)
             })
             .eq('id', editItemData.id);
 
@@ -453,10 +454,13 @@ export default function ContratoDetalhes() {
 
   async function atualizarCampo(item, campo, valor) {
      const updates = { [campo]: valor };
+     if (campo === 'data_recebimento' || campo === 'data_entrega') {
+       updates[campo] = valor || null;
+     }
      if (campo === 'valor_pago' || campo === 'valor') {
        const vTotal = campo === 'valor' ? Number(valor) : Number(item.valor);
        const vPago = campo === 'valor_pago' ? Number(valor) : Number(item.valor_pago);
-       updates.percentual_pago = vTotal > 0 ? Math.round((vPago / vTotal) * 100) : 0;
+       updates.percentual_pago = vTotal > 0 ? Math.min(100, Math.round((vPago / vTotal) * 100)) : 0;
        if (vPago >= vTotal) {
            updates.situacao = "PAGO";
        } else if (vPago > 0 && vPago < vTotal) {
@@ -465,12 +469,46 @@ export default function ContratoDetalhes() {
            updates.situacao = "DEVEDOR";
        }
      }
-     
+
      // Atualiza estado local imediatamente (otimista)
-     setItens(itens.map(i => i.id === item.id ? { ...i, ...updates } : i));
-     
-     // Salva no banco
-     await supabase.from('contrato_itens').update(updates).eq('id', item.id);
+     setItens(prev => prev.map(i => i.id === item.id ? { ...i, ...updates } : i));
+
+     // Salva no banco e desfaz o otimismo se falhar (antes a falha era silenciosa)
+     const { data, error } = await supabase
+       .from('contrato_itens')
+       .update(updates)
+       .eq('id', item.id)
+       .select('id');
+     if (error || !data || data.length === 0) {
+       setItens(prev => prev.map(i => i.id === item.id ? item : i));
+       alert("Erro ao salvar: " + (error?.message || "parcela não encontrada ou sem permissão"));
+       carregarDados();
+       return false;
+     }
+     return true;
+  }
+
+  async function commitValorPago(item) {
+     const bruto = valorPagoDraft[item.id];
+     if (bruto === undefined) return;
+     setValorPagoDraft(prev => {
+       const novo = { ...prev };
+       delete novo[item.id];
+       return novo;
+     });
+     const texto = String(bruto).trim();
+     if (texto === '') {
+       alert("Informe um valor pago. O campo não pode ficar vazio.");
+       carregarDados();
+       return;
+     }
+     const numero = Number(texto.replace(',', '.'));
+     if (!Number.isFinite(numero) || numero < 0) {
+       alert("Valor pago inválido.");
+       carregarDados();
+       return;
+     }
+     await atualizarCampo(item, 'valor_pago', numero);
   }
 
   async function excluir(itemId) {
@@ -629,7 +667,7 @@ export default function ContratoDetalhes() {
                       <td className="p-4"><input type="date" disabled className="w-full p-1 border-0 bg-transparent text-xs text-slate-600 dark:text-slate-300" value={item.data_entrega || ""} /></td>
                       <td className="p-4 text-right font-bold text-xs">{fmtValor(item.valor)}</td>
                       <td className="p-4 print:hidden"><input type="date" className="w-full p-1 border rounded text-xs text-slate-500 dark:text-slate-400" value={item.data_recebimento || ""} onChange={e => atualizarCampo(item, 'data_recebimento', e.target.value)} /></td>
-                      <td className="p-4 bg-emerald-50/30 print:hidden"><input type="number" step="0.01" className="w-20 p-1 text-xs font-bold text-emerald-700 text-right bg-transparent outline-none" value={item.valor_pago} onChange={e => atualizarCampo(item, 'valor_pago', e.target.value)} /></td>
+                      <td className="p-4 bg-emerald-50/30 print:hidden"><input type="number" step="0.01" min="0" className="w-20 p-1 text-xs font-bold text-emerald-700 text-right bg-transparent outline-none" value={valorPagoDraft[item.id] ?? (item.valor_pago ?? '')} onChange={e => setValorPagoDraft(prev => ({ ...prev, [item.id]: e.target.value }))} onBlur={() => commitValorPago(item)} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></td>
                       <td className="p-4 text-center font-bold text-xs print:hidden">{item.percentual_pago || 0}%</td>
                       <td className="p-4 text-center print:hidden bg-slate-50 dark:bg-slate-800/50">
                         <div className="flex justify-center items-center gap-2">
