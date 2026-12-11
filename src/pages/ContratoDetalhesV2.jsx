@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import Header from "../components/Header";
 import { getOrganizacaoID } from "../utils/authHelper";
+import { agruparParcelasPorCompetencia } from "../utils/notaContrato";
 import { 
   ArrowLeft, Plus, Trash2, Eye, EyeOff, DollarSign, 
   CheckCircle2, AlertTriangle, X, Printer, QrCode, 
@@ -291,6 +292,8 @@ export default function ContratoDetalhes() {
       
       return { total, recebido, devendo: total - recebido };
   }, [itens]);
+
+  const competenciasNota = useMemo(() => agruparParcelasPorCompetencia(itens), [itens]);
 
   const getItensOrdenados = () => {
       let lista = [...itens];
@@ -814,12 +817,14 @@ export default function ContratoDetalhes() {
           organizacaoId={oid}
           origem="contrato"
           origemId={String(contrato.id)}
+          contratoVinculado={contrato.id}
+          competencias={competenciasNota}
           tomadorInicial={{
             nome: contrato.razao_social || contrato.cliente || "",
             documento: contrato.cnpj || "",
             tipoPessoa: contrato.cnpj && contrato.cnpj.replace(/\D/g, "").length === 11 ? "fisica" : "juridica",
           }}
-          servicoInicial={{ descricao: `Contrato: ${contrato.cliente || ""}`, valor: totais.total }}
+          servicoInicial={{ descricao: `Contrato: ${contrato.cliente || ""}`, valor: competenciasNota[0]?.valor ?? totais.total }}
           onEmitido={() => carregarDados()}
           onClose={() => setNotaParaEmitir(false)}
         />

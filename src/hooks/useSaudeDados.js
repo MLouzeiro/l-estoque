@@ -2,11 +2,12 @@
 // Leituras opcionais (orçamentos) degradam para [] se a migration 012 não estiver aplicada.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import * as saude from '../services/saudeService'
+import * as uberIr from '../services/saudeUberIrService'
 import { construirContexto } from '../utils/saudeConsultor'
 import { resumoCompleto } from '../services/financeiroResumo'
 import { adaptarFinanceiroParaSaude } from '../services/financeiroParaSaude'
 
-const VAZIO = { contas: [], transacoes: [], dividas: [], metas: [], orcamentos: [] }
+const VAZIO = { contas: [], transacoes: [], dividas: [], metas: [], orcamentos: [], corridas: [] }
 const VAZIO_EMPRESA = {
   ...VAZIO, financeiro: null, indicadores: null, espaco: null,
 }
@@ -20,14 +21,15 @@ export function useSaudeDados(espacoId, pronto) {
     if (!espacoId || !pronto) { setDados(VAZIO); return }
     setLoading(true); setErro(null)
     try {
-      const [contas, transacoes, dividas, metas, orcamentos] = await Promise.all([
+      const [contas, transacoes, dividas, metas, orcamentos, corridas] = await Promise.all([
         saude.listarContas(espacoId),
         saude.listarTransacoes(espacoId),
         saude.listarDividas(espacoId),
         saude.listarMetas(espacoId),
         saude.listarOrcamentos(espacoId),
+        uberIr.listarCorridas(espacoId),
       ])
-      setDados({ contas, transacoes, dividas, metas, orcamentos })
+      setDados({ contas, transacoes, dividas, metas, orcamentos, corridas })
     } catch (e) {
       setErro(e.message || String(e)); setDados(VAZIO)
     } finally { setLoading(false) }

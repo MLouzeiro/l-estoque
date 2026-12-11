@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { FileText, X as XIcon, Loader2, CheckCircle2, AlertTriangle, Settings, ReceiptText } from "lucide-react";
 import { listarEmitentes, salvarEmitente, emitirNota, buscarNotaPorOrigem } from "../../services/notaService";
+import { competenciaParaData, labelCompetencia } from "../../utils/notaContrato";
 
 const inputClass =
   "w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500";
@@ -12,10 +13,13 @@ export default function ModalEmitirNfse({
   tomadorInicial = {},
   servicoInicial = {},
   contratoVinculado = null,
+  competencias = [],
+  competenciaInicial = "",
   onEmitido,
   onClose,
 }) {
   const [carregando, setCarregando] = useState(true);
+  const [verificandoNota, setVerificandoNota] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [emitente, setEmitente] = useState(null);
   const [emitentes, setEmitentes] = useState([]);
@@ -23,6 +27,7 @@ export default function ModalEmitirNfse({
   const [notaExistente, setNotaExistente] = useState(null);
   const [notaEmitida, setNotaEmitida] = useState(null);
   const [erro, setErro] = useState(null);
+  const [competencia, setCompetencia] = useState(competenciaInicial || "");
 
   const [formEmitente, setFormEmitente] = useState({
     tipo_pessoa: "MEI",
@@ -51,14 +56,23 @@ export default function ModalEmitirNfse({
     codigo: servicoInicial.codigo || "",
   });
 
+  const competenciasContrato = useMemo(
+    () => (Array.isArray(competencias) ? competencias : []),
+    [competencias]
+  );
+  const temCompetencias = origem === "contrato" && competenciasContrato.length > 0;
+
+  const origemIdEfetivo = useMemo(() => {
+    if (!temCompetencias) return origemId;
+    return competencia ? `${origemId}:${competencia}` : null;
+  }, [temCompetencias, origemId, competencia]);
+
   useEffect(() => {
     let vivo = true;
+    setCarregando(true);
     (async () => {
       try {
-        const [lista, existente] = await Promise.all([
-          listarEmitentes(organizacaoId),
-          origemId ? buscarNotaPorOrigem(organizacaoId, origem, origemId) : null,
-        ]);
+        const lista = await listarEmitentes(organizacaoId);
         if (!vivo) return;
         if (lista.length) {
           setEmitentes(lista);
@@ -76,7 +90,6 @@ export default function ModalEmitirNfse({
             cnpj: org?.cnpj || "",
           }));
         }
-        if (existente) setNotaExistente(existente);
       } catch (e) {
         setErro(e.message);
       } finally {
@@ -86,7 +99,41 @@ export default function ModalEmitirNfse({
     return () => {
       vivo = false;
     };
-  }, [organizacaoId, origem, origemId]);
+  }, [organizacaoId]);
+
+  useEffect(() => {
+    let vivo = true;
+    if (!origemIdEfetivo) {
+      setNotaExistente(null);
+      return undefined;
+    }
+    setNotaExistente(null);
+    setVerificandoNota(true);
+    buscarNotaPorOrigem(organizacaoId, origem, origemIdEfetivo)
+      .then((existente) => {
+        if (vivo) setNotaExistente(existente || null);
+      })
+      .catch((e) => {
+        if (vivo) setErro(e.message);
+      })
+      .finally(() => {
+        if (vivo) setVerificandoNota(false);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [organizacaoId, origem, origemIdEfetivo]);
+
+  useEffect(() => {
+    if (!temCompetencias || !competencia) return;
+    const grupo = competenciasContrato.find((c) => c.competencia === competencia);
+    if (!grupo) return;
+    setFormServico((f) => ({
+      ...f,
+      valor: grupo.valor,
+      descricao: `Contrato: ${formTomador.nome || tomadorInicial.nome || ""} — ${labelCompetencia(grupo.competencia)}`,
+    }));
+  }, [competencia, temCompetencias, competenciasContrato, formTomador.nome, tomadorInicial.nome]);
 
   function abrirFormEmitente() {
     if (emitente) {
@@ -135,8 +182,12 @@ export default function ModalEmitirNfse({
 
   async function emitir(e) {
     e.preventDefault();
-    setSalvando(true);
     setErro(null);
+    if (temCompetencias && !competencia) {
+      setErro("Selecione o mês de competência da NFS-e.");
+      return;
+    }
+    setSalvando(true);
     try {
       const nota = await emitirNota({
         organizacaoId,
@@ -149,7 +200,8 @@ export default function ModalEmitirNfse({
           aliquota: emitente.aliquota_iss,
         },
         origem,
-        origemId,
+        origemId: origemIdEfetivo,
+        competencia: competencia ? competenciaParaData(competencia) : undefined,
         contratoVinculado,
       });
       setNotaEmitida(nota);
@@ -175,6 +227,34 @@ export default function ModalEmitirNfse({
           </button>
         </div>
 
+        {!notaEmitida && temCompetencias && (
+          <div className="px-5 pt-5">
+            <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
+              Mês de competência
+            </label>
+            <select
+              className={inputClass}
+              value={competencia}
+              onChange={(e) => {
+                setCompetencia(e.target.value);
+                setErro(null);
+              }}
+            >
+              <option value="">Selecione o mês...</option>
+              {competenciasContrato.map((c) => (
+                <option key={c.competencia} value={c.competencia}>
+                  {labelCompetencia(c.competencia)} — {fmt(c.valor)}
+                </option>
+              ))}
+            </select>
+            {verificandoNota && (
+              <p className="text-[11px] text-slate-500 mt-2 flex items-center gap-1">
+                <Loader2 size={12} className="animate-spin" /> Verificando NFS-e deste mês...
+              </p>
+            )}
+          </div>
+        )}
+
         {carregando && (
           <div className="p-8 flex flex-col items-center gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
@@ -188,11 +268,16 @@ export default function ModalEmitirNfse({
               <FileText className="text-blue-600 shrink-0" size={20} />
               <div>
                 <p className="font-bold text-blue-800 dark:text-blue-300 text-sm">
-                  NFS-e já emitida para este registro
+                  NFS-e já emitida {temCompetencias ? "para este mês" : "para este registro"}
                 </p>
                 <p className="text-xs text-blue-700 dark:text-blue-400 mt-1">
                   Nº {notaExistente.numero || "—"} • Status: {notaExistente.status}
                 </p>
+                {temCompetencias && (
+                  <p className="text-xs text-blue-700 dark:text-blue-400 mt-1">
+                    Selecione outro mês acima para emitir uma nova nota.
+                  </p>
+                )}
               </div>
             </div>
             <button

@@ -13,6 +13,7 @@ import SaudeConsultor from './SaudeConsultor'
 import SaudeMetas from './SaudeMetas'
 import SaudeFluxo from './SaudeFluxo'
 import SaudeAlertas from './SaudeAlertas'
+import SaudeUberIR from './SaudeUberIR'
 import { construirAnalise, gerarRecomendacoes } from '../../../utils/saudeInteligencia'
 import { mesclarFinanceiroOficial } from '../../../utils/saudeCalculos'
 import { diaFortaleza } from '../../../utils/data'
@@ -26,6 +27,7 @@ const ABAS = [
   { id: 'diagnostico', label: 'Diagnóstico' },
   { id: 'consultor', label: 'Consultor' },
   { id: 'metas', label: 'Objetivos' },
+  { id: 'uberir', label: 'Uber & IR' },
 ]
 const AMBIENTES = [
   { id: 'pessoal', label: 'Pessoal' },
@@ -72,7 +74,7 @@ export default function SaudePage() {
   const pronto = !!status?.pronto
   const espaco = useMemo(() => espacos.find((e) => e.id === espacoId) || null, [espacos, espacoId])
   const abasVisiveis = useMemo(
-    () => (isEmpresa ? ABAS.filter((t) => t.id !== 'dinheiro' && t.id !== 'dividas') : ABAS),
+    () => (isEmpresa ? ABAS.filter((t) => t.id !== 'dinheiro' && t.id !== 'dividas' && t.id !== 'uberir') : ABAS),
     [isEmpresa],
   )
   const abaAtiva = abasVisiveis.some((t) => t.id === aba) ? aba : 'dashboard'
@@ -108,7 +110,7 @@ export default function SaudePage() {
   const propsTab = {
     espaco: espacoAtivo, dados, ctx, analise, reload: dados.reload,
     pronto: isEmpresa ? true : pronto, ambiente, espacos,
-    inteligencia: status, irPara: go,
+    inteligencia: status, irPara: go, contasPessoais: dadosPessoal.contas,
   }
 
   const setAmb = (id) => setParams({ aba, ambiente: id })
@@ -189,6 +191,7 @@ export default function SaudePage() {
         : abaAtiva === 'diagnostico' ? <SaudeDiagnostico {...propsTab} />
         : abaAtiva === 'consultor' ? <SaudeConsultor {...propsTab} />
         : abaAtiva === 'metas' ? <SaudeMetas {...propsTab} />
+        : abaAtiva === 'uberir' ? <SaudeUberIR {...propsTab} />
         : null}
 
       {novoFamiliar && (

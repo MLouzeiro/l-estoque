@@ -280,6 +280,7 @@ export default function Financeiro() {
       origemId: String(lanc.id),
       tomador: { nome, documento, tipoPessoa: documento && documento.replace(/\D/g, "").length === 11 ? "fisica" : "juridica" },
       servico: { descricao: lanc.descricao, valor: lanc.valor },
+      competencia: lanc.data_vencimento || lanc.data_execucao || null,
       contratoVinculado: lanc.contrato_info?.id || null,
     });
   }
@@ -891,6 +892,7 @@ const handleScanReceipt = async (e) => {
           origemId={notaParaEmitir.origemId}
           tomadorInicial={notaParaEmitir.tomador}
           servicoInicial={notaParaEmitir.servico}
+          competenciaInicial={notaParaEmitir.competencia}
           contratoVinculado={notaParaEmitir.contratoVinculado}
           onEmitido={() => carregarDados()}
           onClose={() => setNotaParaEmitir(null)}

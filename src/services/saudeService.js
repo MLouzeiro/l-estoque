@@ -15,13 +15,14 @@ export async function statusModulo() {
     const faltaTabela = TABELA_AUSENTE(error)
     return { pronto: false, motivo: faltaTabela ? 'MIGRATION_FALTA' : (error.message || String(error)) }
   }
-  const [estendido, orcamentos, alertas, investimentos, aportes, marcos] = await Promise.all([
+  const [estendido, orcamentos, alertas, investimentos, aportes, marcos, uberIr] = await Promise.all([
     supabase.from('saude_metas').select('prioridade').limit(1),
     supabase.from('saude_orcamentos').select('id').limit(1),
     supabase.from('saude_alertas').select('id').limit(1),
     supabase.from('saude_contas').select('classe_investimento').limit(1),
     supabase.from('saude_meta_aportes').select('id').limit(1),
     supabase.from('saude_meta_marcos').select('id').limit(1),
+    supabase.from('saude_corridas').select('id').limit(1),
   ])
   return {
     pronto: true,
@@ -31,6 +32,7 @@ export async function statusModulo() {
     investimentos: !investimentos.error,
     aportes: !aportes.error,
     marcos: !marcos.error,
+    uberIr: !uberIr.error,
   }
 }
 

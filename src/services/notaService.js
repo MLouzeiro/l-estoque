@@ -153,20 +153,26 @@ export async function emitirNota({ organizacaoId, emitente, tomador, servico, or
     );
   }
 
-  // Duplicidade cruzada entre origens para o MESMO contrato:
-  // parcelas emitidas no Financeiro × total emitido em Contratos (e vice-versa)
-  if (origem === "contrato" && origemId) {
+  // Duplicidade cruzada entre origens para o MESMO contrato/mês:
+  // parcelas emitidas no Financeiro × emissão mensal em Contratos
+  const contratoRef = contratoVinculado || (origem === "contrato" ? origemId : null);
+  if (origem === "contrato" && contratoRef) {
     const { data: parcelas } = await supabase
       .from("notas_fiscais")
-      .select("id, numero")
+      .select("id, numero, competencia")
       .eq("organizacao_id", organizacaoId)
       .eq("origem", "financeiro")
-      .eq("payload_json->>contrato_id", String(origemId))
+      .eq("payload_json->>contrato_id", String(contratoRef))
       .in("status", ["emitida", "simulada", "pendente"]);
-    if (parcelas?.length) {
-      const nums = parcelas.map((n) => n.numero || n.id).join(", ");
+    const mes = competencia ? String(competencia).slice(0, 7) : null;
+    const conflito = (parcelas || []).find((n) =>
+      mes ? String(n.competencia || "").slice(0, 7) === mes : true
+    );
+    if (conflito) {
       throw new Error(
-        `Já existem NFS-e de parcelas deste contrato emitidas pelo Financeiro (Nº ${nums}). Cancele-as antes de emitir o total, ou emita as demais parcelas.`
+        `Já existe NFS-e de parcela deste contrato no mesmo mês (Nº ${
+          conflito.numero || conflito.id
+        }). Cancele-a antes de emitir novamente ou escolha outro mês.`
       );
     }
   }
