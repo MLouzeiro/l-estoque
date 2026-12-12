@@ -31,6 +31,7 @@ import NotasV2 from './pages/v2/NotasV2';
 import EquipeV2 from './pages/v2/EquipeV2';
 import AdminV2 from './pages/v2/AdminV2';
 import SaudePage from './pages/v2/saude/SaudePage';
+import AjudaV2 from './pages/v2/AjudaV2';
 
 import DetalhesEmpresa from './pages/DetalhesEmpresa';
 import Perfil from "./pages/Perfil";
@@ -219,6 +220,7 @@ export default function App() {
               <Route path="/equipe" element={<EquipeV2 />} />
               <Route path="/notas-fiscais" element={<NotasV2 />} />
               <Route path="/saude" element={<SaudePage />} />
+              <Route path="/ajuda" element={<AjudaV2 />} />
 
               {/* === MÓDULO: ESTOQUE === */}
               <Route element={<ModuloRoute modulo="estoque" />}>

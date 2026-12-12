@@ -25,9 +25,11 @@ import {
   Crown,
   Building2,
   ChevronDown,
-  ReceiptText
+  ReceiptText,
+  HelpCircle
 } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
+import AjudaDrawer from "./ajuda/AjudaDrawer";
 
 export default function Header() {
   const { 
@@ -47,6 +49,7 @@ export default function Header() {
   const [showEmpresaSelector, setShowEmpresaSelector] = useState(false);
   const [showAdminMenu, setShowAdminMenu] = useState(false);
   const [buscaEmpresa, setBuscaEmpresa] = useState("");
+  const [ajudaOpen, setAjudaOpen] = useState(false);
 
   // Hook do Tema
   const { theme, toggleTheme } = useTheme();
@@ -405,6 +408,16 @@ export default function Header() {
             )}
 
             <div className="flex items-center gap-1.5 pl-2 border-l border-white/20">
+              {/* BOTÃO DE AUTOAJUDA */}
+              <button
+                type="button"
+                onClick={() => setAjudaOpen(true)}
+                className="flex items-center gap-1 px-2 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition-all"
+                title="Abrir Autoajuda desta tela"
+              >
+                <HelpCircle size={14} /> <span className="hidden sm:inline">Ajuda</span>
+              </button>
+
               {/* BOTÃO DE TEMA (DARK MODE) */}
               <button
                 onClick={toggleTheme}
@@ -496,6 +509,19 @@ export default function Header() {
             </Link>
           )}
 
+          <Link
+            to="/ajuda"
+            onClick={() => setMenuAberto(false)}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-colors ${
+              isActive("/ajuda")
+                ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white"
+                : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+            }`}
+          >
+            <HelpCircle size={20} className="text-emerald-600" />
+            Autoajuda (Prints)
+          </Link>
+
           {/* Seção de Módulos Indisponíveis (Upsell) */}
           {modulosIndisponiveis.length > 0 && (
             <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700">
@@ -533,6 +559,8 @@ export default function Header() {
           </p>
         </div>
       </div>
+
+      <AjudaDrawer open={ajudaOpen} onClose={() => setAjudaOpen(false)} />
     </>
   );
 }

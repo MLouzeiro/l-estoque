@@ -1,7 +1,30 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { FileText, X as XIcon, Loader2, CheckCircle2, AlertTriangle, Settings, ReceiptText } from "lucide-react";
-import { listarEmitentes, salvarEmitente, emitirNota, buscarNotaPorOrigem } from "../../services/notaService";
-import { competenciaParaData, labelCompetencia } from "../../utils/notaContrato";
+import {
+  FileText,
+  X as XIcon,
+  Loader2,
+  CheckCircle2,
+  AlertTriangle,
+  Settings,
+  ReceiptText,
+  Download,
+  Ban,
+  Plus,
+} from "lucide-react";
+import {
+  listarEmitentes,
+  salvarEmitente,
+  emitirNota,
+  buscarNotaPorOrigem,
+  buscarNotasContratoMes,
+  cancelarNota,
+} from "../../services/notaService";
+import {
+  competenciaParaData,
+  construirOrigemIdContratoMes,
+  labelCompetencia,
+} from "../../utils/notaContrato";
+import { gerarPdfNota } from "../../utils/notaPdf";
 
 const inputClass =
   "w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500";
@@ -25,6 +48,10 @@ export default function ModalEmitirNfse({
   const [emitentes, setEmitentes] = useState([]);
   const [editandoEmitente, setEditandoEmitente] = useState(false);
   const [notaExistente, setNotaExistente] = useState(null);
+  const [notasMes, setNotasMes] = useState([]);
+  const [notaContratoInteiro, setNotaContratoInteiro] = useState(null);
+  const [emitirAdicional, setEmitirAdicional] = useState(false);
+  const [acaoNotaId, setAcaoNotaId] = useState(null);
   const [notaEmitida, setNotaEmitida] = useState(null);
   const [erro, setErro] = useState(null);
   const [competencia, setCompetencia] = useState(competenciaInicial || "");
@@ -62,9 +89,19 @@ export default function ModalEmitirNfse({
   );
   const temCompetencias = origem === "contrato" && competenciasContrato.length > 0;
 
+  const grupoAtual = useMemo(
+    () => competenciasContrato.find((c) => c.competencia === competencia) || null,
+    [competenciasContrato, competencia]
+  );
+
+  const totalEmitidoMes = useMemo(
+    () => notasMes.reduce((acc, n) => acc + (Number(n.valor_servicos) || 0), 0),
+    [notasMes]
+  );
+
   const origemIdEfetivo = useMemo(() => {
     if (!temCompetencias) return origemId;
-    return competencia ? `${origemId}:${competencia}` : null;
+    return competencia ? construirOrigemIdContratoMes(origemId, competencia) : null;
   }, [temCompetencias, origemId, competencia]);
 
   useEffect(() => {
@@ -101,39 +138,89 @@ export default function ModalEmitirNfse({
     };
   }, [organizacaoId]);
 
-  useEffect(() => {
-    let vivo = true;
+  async function recarregarNotas() {
+    if (temCompetencias) {
+      if (!competencia) {
+        setNotasMes([]);
+        setNotaContratoInteiro(null);
+        setNotaExistente(null);
+        setEmitirAdicional(false);
+        return;
+      }
+      setVerificandoNota(true);
+      try {
+        const res = await buscarNotasContratoMes(organizacaoId, origemId, competencia);
+        setNotasMes(res.notasMes || []);
+        setNotaContratoInteiro(res.notaContratoInteiro || null);
+        setNotaExistente(null);
+      } finally {
+        setVerificandoNota(false);
+      }
+      return;
+    }
     if (!origemIdEfetivo) {
       setNotaExistente(null);
+      return;
+    }
+    setVerificandoNota(true);
+    try {
+      const existente = await buscarNotaPorOrigem(organizacaoId, origem, origemIdEfetivo);
+      setNotaExistente(existente || null);
+    } finally {
+      setVerificandoNota(false);
+    }
+  }
+
+  useEffect(() => {
+    let vivo = true;
+    setNotaExistente(null);
+    setNotasMes([]);
+    setNotaContratoInteiro(null);
+    setEmitirAdicional(false);
+
+    if (temCompetencias && !competencia) {
+      setVerificandoNota(false);
       return undefined;
     }
-    setNotaExistente(null);
+    if (!temCompetencias && !origemIdEfetivo) {
+      setVerificandoNota(false);
+      return undefined;
+    }
+
     setVerificandoNota(true);
-    buscarNotaPorOrigem(organizacaoId, origem, origemIdEfetivo)
-      .then((existente) => {
-        if (vivo) setNotaExistente(existente || null);
-      })
+    const promessa = temCompetencias
+      ? buscarNotasContratoMes(organizacaoId, origemId, competencia).then((res) => {
+          if (!vivo) return;
+          setNotasMes(res.notasMes || []);
+          setNotaContratoInteiro(res.notaContratoInteiro || null);
+        })
+      : buscarNotaPorOrigem(organizacaoId, origem, origemIdEfetivo).then((existente) => {
+          if (!vivo) return;
+          setNotaExistente(existente || null);
+        });
+
+    promessa
       .catch((e) => {
         if (vivo) setErro(e.message);
       })
       .finally(() => {
         if (vivo) setVerificandoNota(false);
       });
+
     return () => {
       vivo = false;
     };
-  }, [organizacaoId, origem, origemIdEfetivo]);
+  }, [organizacaoId, origem, origemId, origemIdEfetivo, temCompetencias, competencia]);
 
   useEffect(() => {
-    if (!temCompetencias || !competencia) return;
-    const grupo = competenciasContrato.find((c) => c.competencia === competencia);
-    if (!grupo) return;
+    if (!temCompetencias || !grupoAtual || emitirAdicional) return;
+    const valorBase = grupoAtual.valor > 0 ? grupoAtual.valor : grupoAtual.valorPago || "";
     setFormServico((f) => ({
       ...f,
-      valor: grupo.valor,
-      descricao: `Contrato: ${formTomador.nome || tomadorInicial.nome || ""} — ${labelCompetencia(grupo.competencia)}`,
+      valor: valorBase,
+      descricao: `Contrato: ${formTomador.nome || tomadorInicial.nome || ""} — ${labelCompetencia(grupoAtual.competencia)}`,
     }));
-  }, [competencia, temCompetencias, competenciasContrato, formTomador.nome, tomadorInicial.nome]);
+  }, [competencia, temCompetencias, grupoAtual, emitirAdicional, formTomador.nome, tomadorInicial.nome]);
 
   function abrirFormEmitente() {
     if (emitente) {
@@ -180,6 +267,41 @@ export default function ModalEmitirNfse({
     }
   }
 
+  function iniciarNotaAdicional() {
+    setErro(null);
+    setEmitirAdicional(true);
+    if (grupoAtual) {
+      const referencia = Math.max(grupoAtual.valorPago || 0, grupoAtual.valor || 0);
+      const restante = referencia - totalEmitidoMes;
+      const sugerido =
+        restante > 0
+          ? Number(restante.toFixed(2))
+          : grupoAtual.valor > 0
+            ? grupoAtual.valor
+            : grupoAtual.valorPago || "";
+      setFormServico((f) => ({
+        ...f,
+        valor: sugerido,
+        descricao: `Contrato: ${formTomador.nome || tomadorInicial.nome || ""} — ${labelCompetencia(grupoAtual.competencia)} (Complemento)`,
+      }));
+    }
+  }
+
+  async function handleCancelarExistente(nota) {
+    if (!window.confirm(`Cancelar a NFS-e nº ${nota.numero || nota.id}?`)) return;
+    setAcaoNotaId(nota.id);
+    setErro(null);
+    try {
+      await cancelarNota(nota);
+      await recarregarNotas();
+      if (onEmitido) onEmitido(null);
+    } catch (e2) {
+      setErro(e2.message);
+    } finally {
+      setAcaoNotaId(null);
+    }
+  }
+
   async function emitir(e) {
     e.preventDefault();
     setErro(null);
@@ -189,6 +311,10 @@ export default function ModalEmitirNfse({
     }
     setSalvando(true);
     try {
+      const origemIdParaEmissao =
+        temCompetencias && emitirAdicional
+          ? construirOrigemIdContratoMes(origemId, competencia, `extra-${Date.now()}`)
+          : origemIdEfetivo;
       const nota = await emitirNota({
         organizacaoId,
         emitente,
@@ -200,9 +326,10 @@ export default function ModalEmitirNfse({
           aliquota: emitente.aliquota_iss,
         },
         origem,
-        origemId: origemIdEfetivo,
+        origemId: origemIdParaEmissao,
         competencia: competencia ? competenciaParaData(competencia) : undefined,
         contratoVinculado,
+        permitirAdicional: emitirAdicional,
       });
       setNotaEmitida(nota);
       if (onEmitido) onEmitido(nota);
@@ -214,6 +341,8 @@ export default function ModalEmitirNfse({
   }
 
   const fmt = (v) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const precisaEscolherMes = temCompetencias && !competencia;
+  const bloqueadoPorNota = !temCompetencias ? !!notaExistente : notasMes.length > 0 && !emitirAdicional;
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
@@ -243,7 +372,8 @@ export default function ModalEmitirNfse({
               <option value="">Selecione o mês...</option>
               {competenciasContrato.map((c) => (
                 <option key={c.competencia} value={c.competencia}>
-                  {labelCompetencia(c.competencia)} — {fmt(c.valor)}
+                  {labelCompetencia(c.competencia)} — Serviço: {fmt(c.valor)}
+                  {c.valorPago > 0 ? ` · Pago: ${fmt(c.valorPago)}` : ""}
                 </option>
               ))}
             </select>
@@ -262,34 +392,120 @@ export default function ModalEmitirNfse({
           </div>
         )}
 
-        {!carregando && notaExistente && !notaEmitida && (
-          <div className="p-6 space-y-3">
-            <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-4 flex gap-3">
-              <FileText className="text-blue-600 shrink-0" size={20} />
-              <div>
-                <p className="font-bold text-blue-800 dark:text-blue-300 text-sm">
-                  NFS-e já emitida {temCompetencias ? "para este mês" : "para este registro"}
+        {!carregando && !notaEmitida && notaContratoInteiro && (
+          <div className="px-5 pt-4">
+            <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 flex items-start justify-between gap-3">
+              <div className="text-xs text-amber-800 dark:text-amber-300">
+                <p className="font-bold">
+                  Existe uma NFS-e antiga do contrato inteiro (Nº {notaContratoInteiro.numero || "—"} · {fmt(notaContratoInteiro.valor_servicos)})
                 </p>
-                <p className="text-xs text-blue-700 dark:text-blue-400 mt-1">
-                  Nº {notaExistente.numero || "—"} • Status: {notaExistente.status}
+                <p className="mt-0.5 opacity-90">
+                  Você pode emitir as notas mensais normalmente ou cancelar a antiga se ela foi substituída.
                 </p>
-                {temCompetencias && (
-                  <p className="text-xs text-blue-700 dark:text-blue-400 mt-1">
-                    Selecione outro mês acima para emitir uma nova nota.
-                  </p>
-                )}
               </div>
+              <button
+                type="button"
+                disabled={acaoNotaId === notaContratoInteiro.id}
+                onClick={() => handleCancelarExistente(notaContratoInteiro)}
+                className="shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 font-bold text-[11px] hover:bg-amber-200 disabled:opacity-50"
+              >
+                {acaoNotaId === notaContratoInteiro.id ? "Cancelando..." : "Cancelar antiga"}
+              </button>
             </div>
-            <button
-              onClick={onClose}
-              className="w-full py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200"
-            >
-              Fechar
-            </button>
           </div>
         )}
 
-        {!carregando && !notaExistente && !notaEmitida && (!emitente || editandoEmitente) && (
+        {!carregando && !notaEmitida && precisaEscolherMes && emitente && !editandoEmitente && (
+          <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+            Selecione acima o mês de competência para visualizar o valor do serviço, o valor pago e emitir a NFS-e.
+          </div>
+        )}
+
+        {!carregando && bloqueadoPorNota && !notaEmitida && !precisaEscolherMes && (
+          <div className="p-5 space-y-3">
+            <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl p-4 space-y-3">
+              <div className="flex gap-3">
+                <FileText className="text-blue-600 shrink-0 mt-0.5" size={20} />
+                <div className="flex-1">
+                  <p className="font-bold text-blue-800 dark:text-blue-300 text-sm">
+                    {temCompetencias
+                      ? `Já existe NFS-e emitida em ${labelCompetencia(competencia)}`
+                      : "NFS-e já emitida para este registro"}
+                  </p>
+                  {temCompetencias && grupoAtual && (
+                    <p className="text-[11px] text-blue-700 dark:text-blue-400 mt-1">
+                      Serviço no mês: <b>{fmt(grupoAtual.valor)}</b> · Pago: <b>{fmt(grupoAtual.valorPago)}</b> · Em notas: <b>{fmt(totalEmitidoMes)}</b>
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {(temCompetencias ? notasMes : [notaExistente]).map((n) => (
+                  <div
+                    key={n.id}
+                    className="bg-white/80 dark:bg-slate-900/60 border border-blue-200/80 dark:border-blue-800/60 rounded-lg px-3 py-2 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-800 dark:text-white truncate">
+                        Nº {n.numero || "—"} · {fmt(n.valor_servicos)}
+                      </p>
+                      <p className="text-[11px] text-slate-500 uppercase">
+                        {n.status} • origem: {n.origem}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => gerarPdfNota(n)}
+                        title="Baixar PDF"
+                        className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
+                      >
+                        <Download size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={acaoNotaId === n.id}
+                        onClick={() => handleCancelarExistente(n)}
+                        title="Cancelar nota"
+                        className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 disabled:opacity-50"
+                      >
+                        {acaoNotaId === n.id ? <Loader2 size={15} className="animate-spin" /> : <Ban size={15} />}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {erro && (
+              <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg flex gap-2">
+                <AlertTriangle size={14} className="shrink-0 mt-0.5" /> {erro}
+              </p>
+            )}
+
+            <div className="flex flex-col gap-2">
+              {temCompetencias && emitente && (
+                <button
+                  type="button"
+                  onClick={iniciarNotaAdicional}
+                  className="w-full py-2.5 rounded-lg bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 flex items-center justify-center gap-2"
+                >
+                  <Plus size={16} /> Emitir nova / complementar neste mês
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!carregando && !bloqueadoPorNota && !notaEmitida && (!emitente || editandoEmitente) && (
           <form onSubmit={salvarEmitenteForm} className="p-5 space-y-4">
             <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl p-3 flex gap-2">
               <Settings className="text-amber-600 shrink-0 mt-0.5" size={16} />
@@ -455,7 +671,7 @@ export default function ModalEmitirNfse({
           </form>
         )}
 
-        {!carregando && !notaExistente && !notaEmitida && emitente && !editandoEmitente && (
+        {!carregando && !bloqueadoPorNota && !precisaEscolherMes && !notaEmitida && emitente && !editandoEmitente && (
           <form onSubmit={emitir} className="p-5 space-y-4">
             <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 flex items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
@@ -576,6 +792,46 @@ export default function ModalEmitirNfse({
               </div>
             </div>
 
+            {grupoAtual && (
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setFormServico((f) => ({ ...f, valor: grupoAtual.valor }))}
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/30 text-[11px] font-bold text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                  >
+                    Valor do serviço ({fmt(grupoAtual.valor)})
+                  </button>
+                  {grupoAtual.valorPago > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setFormServico((f) => ({ ...f, valor: grupoAtual.valorPago }))}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 hover:bg-emerald-100 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
+                    >
+                      Valor pago ({fmt(grupoAtual.valorPago)})
+                    </button>
+                  )}
+                  {emitirAdicional && totalEmitidoMes > 0 && grupoAtual.valorPago > totalEmitidoMes && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFormServico((f) => ({
+                          ...f,
+                          valor: Number((grupoAtual.valorPago - totalEmitidoMes).toFixed(2)),
+                        }))
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 text-[11px] font-bold text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
+                    >
+                      Diferença paga ({fmt(grupoAtual.valorPago - totalEmitidoMes)})
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Você pode digitar qualquer valor acima conforme o serviço realizado ou o pagamento recebido.
+                </p>
+              </div>
+            )}
+
             <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 text-xs text-slate-600 dark:text-slate-400 space-y-1">
               <p className="flex justify-between">
                 <span>Valor do serviço:</span>
@@ -595,14 +851,25 @@ export default function ModalEmitirNfse({
               </p>
             )}
 
-            <button
-              type="submit"
-              disabled={salvando}
-              className="w-full py-2.5 rounded-lg bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 disabled:opacity-60 flex items-center justify-center gap-2"
-            >
-              {salvando ? <Loader2 className="w-4 h-4 animate-spin" /> : <ReceiptText size={16} />}
-              Emitir NFS-e
-            </button>
+            <div className="flex gap-2">
+              {emitirAdicional && notasMes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setEmitirAdicional(false)}
+                  className="px-4 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200"
+                >
+                  Voltar
+                </button>
+              )}
+              <button
+                type="submit"
+                disabled={salvando || verificandoNota}
+                className="flex-1 py-2.5 rounded-lg bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 disabled:opacity-60 flex items-center justify-center gap-2"
+              >
+                {salvando ? <Loader2 className="w-4 h-4 animate-spin" /> : <ReceiptText size={16} />}
+                {emitirAdicional ? "Emitir NFS-e adicional" : "Emitir NFS-e"}
+              </button>
+            </div>
           </form>
         )}
 
@@ -630,12 +897,22 @@ export default function ModalEmitirNfse({
                 </p>
               )}
             </div>
-            <button
-              onClick={onClose}
-              className="w-full py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200"
-            >
-              Fechar
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => gerarPdfNota(notaEmitida)}
+                className="flex-1 py-2.5 rounded-lg bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700 flex items-center justify-center gap-2"
+              >
+                <Download size={16} /> Baixar PDF
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 py-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-sm hover:bg-slate-200"
+              >
+                Fechar
+              </button>
+            </div>
           </div>
         )}
       </div>

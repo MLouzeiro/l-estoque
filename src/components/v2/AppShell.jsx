@@ -3,6 +3,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabaseClient'
 import { toast, useToastHost, useEscape, useClickOutside } from './ui'
+import AjudaDrawer from '../ajuda/AjudaDrawer'
 
 const IC = {
   dashboard: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>,
@@ -25,6 +26,7 @@ const IC = {
   cart: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="9" cy="21" r="1.5" /><circle cx="18" cy="21" r="1.5" /><path d="M2 3h3l2.6 12.4a2 2 0 002 1.6h8.7a2 2 0 002-1.6L22 7H6" /></svg>,
   caixa: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 3v18h18" /><path d="M18 9l-5 5-3-3-4 4" /></svg>,
   check: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 6L9 17l-5-5" /></svg>,
+  ajuda: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3M12 17h.01" /></svg>,
 }
 
 export default function AppShell() {
@@ -34,6 +36,7 @@ export default function AppShell() {
   const [notifOpen, setNotifOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [ajudaOpen, setAjudaOpen] = useState(false)
   const [orgMenuOpen, setOrgMenuOpen] = useState(false)
   const [notifList, setNotifList] = useState([])
   const [counts, setCounts] = useState({})
@@ -82,12 +85,13 @@ export default function AppShell() {
       .then(({ data }) => setProdutos(data || []))
   }, [paletteOpen, orgId])
 
-  /* ---- Ctrl+K / F2 / Escape ---- */
+  /* ---- Ctrl+K / F2 / F1 / Escape ---- */
   useEscape(() => { setPaletteOpen(false); setNotifOpen(false); setMenuOpen(false) }, paletteOpen || notifOpen || menuOpen)
   useEffect(() => {
     const h = (e) => {
       if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); setPaletteOpen(true) }
       if (e.key === 'F2' && podeModulo('pdv')) { e.preventDefault(); navigate('/pdv') }
+      if (e.key === 'F1') { e.preventDefault(); setAjudaOpen((v) => !v) }
     }
     window.addEventListener('keydown', h)
     return () => window.removeEventListener('keydown', h)
@@ -132,6 +136,7 @@ export default function AppShell() {
       group: 'Extras', items: [
         { to: '/pedidos', label: 'Catálogo & Pedidos', ic: IC.catalogo, mod: 'catalogo' },
         { to: '/relatorios', label: 'Relatórios', ic: IC.relatorios, mod: 'relatorios' },
+        { to: '/ajuda', label: 'Autoajuda (Prints)', ic: IC.ajuda, mod: null },
       ],
     },
   ]
@@ -224,6 +229,14 @@ export default function AppShell() {
               <span className="kbd" style={{ marginLeft: 'auto' }}>Ctrl K</span>
             </div>
             <div className="topbar-right">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                title="Abrir Autoajuda desta tela (F1)"
+                onClick={() => setAjudaOpen(true)}
+              >
+                {IC.ajuda} <span className="btn-label">Ajuda</span>
+              </button>
               {podeModulo('pdv') && (
                 <button className="btn btn-green btn-sm" onClick={() => navigate('/pdv')}>
                   {IC.cart} <span className="btn-label">Abrir PDV</span>
@@ -301,6 +314,7 @@ export default function AppShell() {
         </div>
       )}
 
+      <AjudaDrawer open={ajudaOpen} onClose={() => setAjudaOpen(false)} />
       <div className={`toast${show ? ' show' : ''}`}>{msg}</div>
     </div>
   )

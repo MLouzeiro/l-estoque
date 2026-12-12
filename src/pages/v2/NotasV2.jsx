@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { listarNotas, cancelarNota } from '../../services/notaService'
-import { PageHead, Badge, toast, Modal, KV } from '../../components/v2/ui'
+import { listarNotas, cancelarNota, atualizarNota } from '../../services/notaService'
+import { PageHead, Badge, toast, Modal, KV, Field } from '../../components/v2/ui'
+import ModalEmitirNfse from '../../components/fiscal/ModalEmitirNfse'
 import { gerarPdfNota } from '../../utils/notaPdf'
-import { labelCompetencia } from '../../utils/notaContrato'
+import {
+  calcularValoresNota,
+  competenciaParaData,
+  labelCompetencia,
+  normalizarCompetencia,
+} from '../../utils/notaContrato'
 
 const fmtFull = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const fmtData = (v) => {
@@ -29,6 +35,17 @@ export default function NotasV2() {
   const [fStatus, setFStatus] = useState('')
   const [fOrigem, setFOrigem] = useState('')
   const [detalhe, setDetalhe] = useState(null)
+  const [emitirModal, setEmitirModal] = useState(null)
+  const [editModal, setEditModal] = useState(null)
+  const [editForm, setEditForm] = useState({
+    tomadorNome: '',
+    tomadorDocumento: '',
+    tipoPessoa: 'juridica',
+    competencia: '',
+    descricao: '',
+    valor: '',
+  })
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false)
 
   async function carregar() {
     if (!oid) return
@@ -61,11 +78,93 @@ export default function NotasV2() {
     try { await cancelarNota(n); toast('Nota cancelada ✓'); carregar() } catch (e) { toast('Erro: ' + e.message) }
   }
 
+  function podeEditar(n) {
+    return !!n && (n.simulada || ['erro', 'pendente'].includes(n.status)) && n.status !== 'cancelada'
+  }
+
+  function abrirEdicao(n) {
+    setEditModal(n)
+    setEditForm({
+      tomadorNome: n.tomador_nome || '',
+      tomadorDocumento: n.tomador_documento || '',
+      tipoPessoa: n.tipo_tomador === 'fisica' ? 'fisica' : 'juridica',
+      competencia: normalizarCompetencia(n.competencia) || '',
+      descricao: n.descricao_servico || '',
+      valor: n.valor_servicos ?? '',
+    })
+  }
+
+  function abrirBaseada(n) {
+    setEmitirModal({
+      tomadorInicial: {
+        nome: n.tomador_nome || '',
+        documento: n.tomador_documento || '',
+        tipoPessoa: n.tipo_tomador === 'fisica' ? 'fisica' : 'juridica',
+        email: n.tomador_email || '',
+      },
+      servicoInicial: {
+        descricao: n.descricao_servico || '',
+        valor: n.valor_servicos ?? '',
+        codigo: n.codigo_servico || '',
+      },
+    })
+  }
+
+  async function salvarEdicao() {
+    if (!editModal) return
+    const valorNum = Number(editForm.valor)
+    if (!editForm.tomadorNome.trim() || !editForm.descricao.trim() || !Number.isFinite(valorNum) || valorNum <= 0) {
+      toast('Preencha tomador, descrição e valor maior que zero.')
+      return
+    }
+    setSalvandoEdicao(true)
+    try {
+      const atualizada = await atualizarNota(editModal, {
+        tomador: {
+          nome: editForm.tomadorNome.trim(),
+          documento: editForm.tomadorDocumento.trim(),
+          tipoPessoa: editForm.tipoPessoa,
+        },
+        servico: {
+          descricao: editForm.descricao.trim(),
+          valor: valorNum,
+        },
+        competencia: editForm.competencia ? competenciaParaData(editForm.competencia) : editModal.competencia,
+      })
+      toast('Nota atualizada ✓')
+      setEditModal(null)
+      if (detalhe?.id === atualizada.id) setDetalhe(atualizada)
+      carregar()
+    } catch (e) {
+      toast('Erro: ' + e.message)
+    } finally {
+      setSalvandoEdicao(false)
+    }
+  }
+
+  const previewEdicao = useMemo(() => {
+    if (!editModal) return null
+    return calcularValoresNota({
+      valorServicos: editForm.valor,
+      aliquotaIss: editModal.aliquota_iss || 0,
+      valorDeducoes: editModal.valor_deducoes || 0,
+    })
+  }, [editModal, editForm.valor])
+
   return (
     <>
       <PageHead
         title="Notas Fiscais (NFS-e)"
         sub={`${resumo.qtd} notas válidas · ${fmtFull(resumo.valor)} em serviços · ISS ${fmtFull(resumo.iss)}`}
+        actions={
+          <button
+            className="btn btn-primary"
+            disabled={!oid}
+            onClick={() => setEmitirModal({ tomadorInicial: {}, servicoInicial: {} })}
+          >
+            + Emitir NFS-e
+          </button>
+        }
       />
 
       <div className="filter-bar">
@@ -79,8 +178,9 @@ export default function NotasV2() {
         </select>
         <select className="select-mini" value={fOrigem} onChange={(e) => setFOrigem(e.target.value)}>
           <option value="">Todas as origens</option>
-          <option value="financeiro">Financeiro (parcelas)</option>
           <option value="contrato">Contratos (mensal)</option>
+          <option value="financeiro">Financeiro (parcelas)</option>
+          <option value="manual">Avulsa (manual)</option>
           <option value="pdv">PDV</option>
         </select>
         <div className="spacer" />
@@ -125,6 +225,11 @@ export default function NotasV2() {
                       <button title="Abrir nota" onClick={() => setDetalhe(n)}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
                       </button>
+                      {podeEditar(n) && (
+                        <button title="Editar nota simulada" onClick={() => abrirEdicao(n)}>
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
+                        </button>
+                      )}
                       {['emitida', 'simulada'].includes(n.status) && (
                         <button title="Cancelar nota" className="danger" onClick={() => cancelar(n)}>
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12" /></svg>
@@ -148,6 +253,13 @@ export default function NotasV2() {
           footer={
             <>
               <button className="btn btn-ghost" onClick={() => setDetalhe(null)}>Fechar</button>
+              {podeEditar(detalhe) ? (
+                <button className="btn btn-ghost" onClick={() => abrirEdicao(detalhe)}>Editar nota</button>
+              ) : (
+                <button className="btn btn-ghost" onClick={() => { const n = detalhe; setDetalhe(null); abrirBaseada(n) }}>
+                  Emitir complementar / nova
+                </button>
+              )}
               <button className="btn btn-green" onClick={() => gerarPdfNota(detalhe)}>Baixar PDF</button>
             </>
           }
@@ -165,11 +277,84 @@ export default function NotasV2() {
             {detalhe.chave_acesso && <KV k="Chave de acesso" v={detalhe.chave_acesso} />}
             {detalhe.simulada && (
               <p style={{ fontSize: '.72rem', color: '#d97706', background: 'rgba(217,119,6,.1)', border: '1px solid rgba(217,119,6,.3)', borderRadius: 10, padding: 10 }}>
-                Documento simulado — não possui validade fiscal.
+                Documento simulado — não possui validade fiscal. Você pode editar os valores ou cancelar.
               </p>
             )}
           </div>
         </Modal>
+      )}
+
+      {editModal && (
+        <Modal
+          title={`Editar NFS-e ${editModal.numero || '—'}`}
+          subtitle="Disponível para notas simuladas ou com erro"
+          onClose={() => setEditModal(null)}
+          maxW={520}
+          footer={
+            <>
+              <button className="btn btn-ghost" onClick={() => setEditModal(null)} disabled={salvandoEdicao}>Cancelar</button>
+              <button className="btn btn-primary" onClick={salvarEdicao} disabled={salvandoEdicao}>
+                {salvandoEdicao ? 'Salvando…' : 'Salvar alterações'}
+              </button>
+            </>
+          }
+        >
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <Field label="Tomador (cliente)">
+                <input value={editForm.tomadorNome} onChange={(e) => setEditForm({ ...editForm, tomadorNome: e.target.value })} />
+              </Field>
+            </div>
+            <Field label="CPF / CNPJ">
+              <input value={editForm.tomadorDocumento} onChange={(e) => setEditForm({ ...editForm, tomadorDocumento: e.target.value })} />
+            </Field>
+            <Field label="Tipo de pessoa">
+              <select value={editForm.tipoPessoa} onChange={(e) => setEditForm({ ...editForm, tipoPessoa: e.target.value })}>
+                <option value="juridica">PJ (CNPJ)</option>
+                <option value="fisica">PF (CPF)</option>
+              </select>
+            </Field>
+            <Field label="Competência (mês)">
+              <input type="month" value={editForm.competencia} onChange={(e) => setEditForm({ ...editForm, competencia: e.target.value })} />
+            </Field>
+            <Field label="Valor dos serviços (R$)">
+              <input type="number" step="0.01" min="0.01" value={editForm.valor} onChange={(e) => setEditForm({ ...editForm, valor: e.target.value })} />
+            </Field>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <Field label="Descrição do serviço">
+                <textarea rows={2} value={editForm.descricao} onChange={(e) => setEditForm({ ...editForm, descricao: e.target.value })} />
+              </Field>
+            </div>
+            {previewEdicao && (
+              <div style={{ gridColumn: '1 / -1', background: 'var(--surface-2)', border: '1px solid var(--border-soft)', borderRadius: 10, padding: 12, fontSize: '.76rem', display: 'grid', gap: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Valor dos serviços</span>
+                  <b>{fmtFull(previewEdicao.valorServicos)}</b>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>ISS ({previewEdicao.aliquotaIss}%)</span>
+                  <b>{fmtFull(previewEdicao.valorIss)}</b>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Valor líquido</span>
+                  <b>{fmtFull(previewEdicao.valorLiquido)}</b>
+                </div>
+              </div>
+            )}
+          </div>
+        </Modal>
+      )}
+
+      {emitirModal && oid && (
+        <ModalEmitirNfse
+          organizacaoId={oid}
+          origem="manual"
+          origemId={null}
+          tomadorInicial={emitirModal.tomadorInicial}
+          servicoInicial={emitirModal.servicoInicial}
+          onEmitido={() => carregar()}
+          onClose={() => setEmitirModal(null)}
+        />
       )}
     </>
   )

@@ -1,0 +1,581 @@
+export const CATEGORIAS_AJUDA = [
+  { id: 'todas', label: 'Todas as telas' },
+  { id: 'operacao', label: 'Operação diária' },
+  { id: 'financeiro', label: 'Financeiro & Fiscal' },
+  { id: 'saude', label: 'Saúde & Uber/IR' },
+  { id: 'gestao', label: 'Comercial & Gestão' },
+]
+
+export const GUIAS_AUTOAJUDA = [
+  {
+    id: 'dashboard',
+    categoria: 'operacao',
+    rota: '/',
+    rotas: ['/'],
+    titulo: 'Dashboard (Visão Geral)',
+    subtitulo: 'Resumo rápido das vendas, caixa, estoque baixo e alertas do dia',
+    resumo:
+      'É a primeira tela ao entrar no sistema. Mostra os principais números da empresa, atalhos para o PDV e avisos do que precisa de atenção imediata.',
+    palavrasChave: ['inicio', 'home', 'painel', 'resumo', 'kpi', 'graficos', 'atalhos'],
+    prints: [
+      {
+        src: '/ajuda/prints/dashboard.png',
+        titulo: 'Tela inicial do Dashboard',
+        legenda: 'Painel com indicadores do mês, atalho de busca (Ctrl+K) e menu lateral de módulos.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Confira os indicadores do topo',
+        detalhe: 'Veja faturamento, saldo, produtos em alerta e ordens pendentes sem precisar abrir vários relatórios.',
+      },
+      {
+        titulo: 'Use a busca rápida (Ctrl+K)',
+        detalhe: 'Clique na barra de busca superior ou pressione Ctrl+K para ir direto a qualquer tela ou localizar um produto.',
+      },
+      {
+        titulo: 'Acompanhe o sino de notificações',
+        detalhe: 'O ícone de sino no topo avisa sobre estoque baixo, OS aguardando assinatura e contas vencidas.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Não vejo algum módulo no menu lateral. Por quê?',
+        resposta: 'Os módulos exibidos dependem do plano da empresa e das permissões liberadas em Equipe & Permissões.',
+      },
+    ],
+  },
+  {
+    id: 'pdv',
+    categoria: 'operacao',
+    rota: '/pdv',
+    rotas: ['/pdv'],
+    titulo: 'PDV (Ponto de Venda)',
+    subtitulo: 'Vendas rápidas no balcão, carrinho, desconto e emissão de NFS-e',
+    resumo:
+      'Tela pensada para agilidade no caixa. Você busca produtos por nome ou código, aplica desconto, escolhe a forma de pagamento e conclui a venda em segundos.',
+    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix'],
+    prints: [
+      {
+        src: '/ajuda/prints/pdv.png',
+        titulo: 'Frente de Caixa (PDV)',
+        legenda: 'Menu lateral compacto do PDV com visão geral, vendas, carrinho e ajustes.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Abra o PDV pelo botão verde ou tecla F2',
+        detalhe: 'Em qualquer tela principal, clique em "Abrir PDV" ou aperte F2 no teclado.',
+      },
+      {
+        titulo: 'Adicione os itens ao carrinho',
+        detalhe: 'Pesquise pelo nome ou código de barras do produto, ajuste a quantidade e, se precisar, aplique desconto.',
+      },
+      {
+        titulo: 'Finalize o pagamento e emita nota se desejar',
+        detalhe: 'Escolha a forma de pagamento (Pix, dinheiro, cartão) e finalize. Na lista de vendas concluídas você pode clicar no ícone de NFS-e.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'A venda do PDV dá baixa no estoque e entra no financeiro?',
+        resposta: 'Sim. Ao concluir a venda, o sistema registra a movimentação do estoque e o título correspondente no financeiro.',
+      },
+    ],
+  },
+  {
+    id: 'produtos',
+    categoria: 'operacao',
+    rota: '/produtos',
+    rotas: ['/produtos'],
+    titulo: 'Produtos & Estoque',
+    subtitulo: 'Cadastro de itens, preços, estoque mínimo e movimentações',
+    resumo:
+      'Controle tudo que entra e sai do estoque, cadastre preços de custo e venda, defina estoque mínimo e evite ficar sem mercadoria.',
+    palavrasChave: ['produto', 'estoque', 'cadastro', 'preco', 'codigo', 'etiqueta', 'minimo'],
+    prints: [
+      {
+        src: '/ajuda/prints/produtos.png',
+        titulo: 'Catálogo de Produtos e Estoque',
+        legenda: 'Listagem com busca, filtro de estoque baixo e botão para cadastrar novos produtos.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Cadastre um produto em "+ Novo Produto"',
+        detalhe: 'Informe nome, código, preço de venda, custo, quantidade atual e estoque mínimo para alerta.',
+      },
+      {
+        titulo: 'Filtre itens com estoque crítico',
+        detalhe: 'Use os filtros no topo da tabela para ver rapidamente o que precisa de reposição.',
+      },
+      {
+        titulo: 'Edite ou ajuste quantidades',
+        detalhe: 'Use as ações na linha do produto para atualizar preço, descrição ou saldo em estoque.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Como funciona o alerta de estoque baixo?',
+        resposta: 'Sempre que a quantidade ficar igual ou menor que o estoque mínimo configurado, o item aparece destacado e no sino de notificações.',
+      },
+    ],
+  },
+  {
+    id: 'ordens-servico',
+    categoria: 'operacao',
+    rota: '/ordens-servico',
+    rotas: ['/ordens-servico'],
+    titulo: 'Ordens de Serviço (OS)',
+    subtitulo: 'Abertura de OS, andamento técnico, peças/serviços e assinatura digital',
+    resumo:
+      'Gerencie atendimentos e manutenções do início ao fim, com status claro, link para assinatura do cliente no celular e histórico completo.',
+    palavrasChave: ['os', 'ordem', 'servico', 'tecnico', 'assinatura', 'manutencao', 'cliente'],
+    prints: [
+      {
+        src: '/ajuda/prints/ordens-servico.png',
+        titulo: 'Lista de Ordens de Serviço',
+        legenda: 'Acompanhe status, valores, filtro por período e botão para abrir uma nova OS.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Crie uma nova OS',
+        detalhe: 'Clique em "+ Nova OS", selecione o cliente, descreva o serviço ou equipamento e informe os valores.',
+      },
+      {
+        titulo: 'Atualize o andamento',
+        detalhe: 'Abra a OS para alterar o status (aberta, em execução, aguardando assinatura, concluída).',
+      },
+      {
+        titulo: 'Colete a assinatura do cliente',
+        detalhe: 'Envie o link público de assinatura ou colete diretamente na tela de detalhes da OS.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Preciso cadastrar o cliente antes?',
+        resposta: 'Você pode selecionar um cliente já cadastrado no CRM ou preencher os dados básicos direto na OS.',
+      },
+    ],
+  },
+  {
+    id: 'financeiro',
+    categoria: 'financeiro',
+    rota: '/financeiro',
+    rotas: ['/financeiro'],
+    titulo: 'Financeiro (Caixa, Contas e Baixas)',
+    subtitulo: 'Entradas, saídas, baixas parciais e controle de contas atrasadas',
+    resumo:
+      'Acompanhe o saldo real das contas, o que há para receber dos contratos, contas a pagar do mês e contas vencidas com baixa rápida.',
+    palavrasChave: ['caixa', 'despesa', 'receita', 'conta', 'pagar', 'receber', 'baixa', 'atraso', 'saldo'],
+    prints: [
+      {
+        src: '/ajuda/prints/financeiro.png',
+        titulo: 'Painel Financeiro',
+        legenda: 'KPIs de saldo, recebíveis de contratos, gráfico mensal e tabela de lançamentos.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Lance entradas e saídas em "+ Novo Lançamento"',
+        detalhe: 'Informe descrição, tipo (entrada ou saída), valor, categoria, vencimento e se já está pago.',
+      },
+      {
+        titulo: 'Registre pagamentos parciais ou totais',
+        detalhe: 'Na linha do lançamento pendente, clique no ícone de cifrão ($) para dar baixa parcial ou no check para quitar.',
+      },
+      {
+        titulo: 'Resolva contas atrasadas clicando no card vermelho',
+        detalhe: 'O card "Contas atrasadas" abre a lista de títulos vencidos em aberto para você dar baixa na hora.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Qual a diferença entre o Financeiro e a aba Saúde Financeira?',
+        resposta: 'O Financeiro controla o caixa oficial da empresa. A Saúde Financeira lê esses dados no modo Empresarial e também oferece os ambientes Pessoal, Familiar e Uber & IR.',
+      },
+    ],
+  },
+  {
+    id: 'contratos',
+    categoria: 'financeiro',
+    rota: '/contratos',
+    rotas: ['/contratos'],
+    titulo: 'Contratos, Parcelas, Pix e NFS-e Mensal',
+    subtitulo: 'Cobrança recorrente, pagamento parcial ou maior e emissão de notas por mês',
+    resumo:
+      'Controle contratos com clientes, gere parcelas mensais, cobre via Pix/Boleto, registre o valor pago real (menor, igual ou maior) e emita a NFS-e por mês de competência.',
+    palavrasChave: ['contrato', 'parcela', 'pix', 'boleto', 'nfse', 'competencia', 'pagamento', 'valor pago', 'dados da empresa'],
+    prints: [
+      {
+        src: '/ajuda/prints/contratos.png',
+        titulo: 'Lista de Contratos e Pendências',
+        legenda: 'Visão consolidada do total recebido, pendente e em atraso por contrato.',
+      },
+      {
+        src: '/ajuda/prints/contrato-detalhes.png',
+        titulo: 'Detalhes do Contrato e Parcelas',
+        legenda: 'Dados da empresa com botão de edição, totais do contrato e tabela de parcelas com Pix/Boleto e Emitir NFS-e.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Crie o contrato e adicione as parcelas',
+        detalhe: 'Clique em "+ Novo Contrato", entre nos detalhes do contrato e clique em "Nova" para gerar 1 ou mais parcelas mensais.',
+      },
+      {
+        titulo: 'Registre o pagamento real recebido',
+        detalhe: 'Na coluna "Valor Pago" você pode digitar o valor exato que o cliente pagou (menor, igual ou maior que a parcela) e pressionar Enter.',
+      },
+      {
+        titulo: 'Emita a NFS-e pelo mǦs de competǦncia',
+        detalhe: 'Clique em "Emitir NFS-e" no topo, escolha o mǦs desejado e use os atalhos "Valor do servi��o", "Valor pago" ou digite o valor que preferir.',
+      },
+      {
+        titulo: 'Atualize os dados da empresa',
+        detalhe: 'Clique em "Ver Dados Completos da Empresa" e depois no lǭpis para editar razǜo social, CNPJ/CPF, endereǤo, cidade, responsǭvel e contatos usados no contrato e na NFS-e.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Devo emitir a nota quando faço o serviço ou quando recebo?',
+        resposta: 'Fiscalmente a NFS-e segue a prestação do serviço (competência do mês), mas o sistema não exige pagamento prévio para emitir e permite escolher entre o valor do serviço, o valor pago ou emitir nota complementar no mesmo mês.',
+      },
+      {
+        pergunta: 'E se o cliente pagou um valor maior ou menor?',
+        resposta: 'Antes de emitir vocǦ pode editar o valor livremente. Se jǭ emitiu a nota do mǦs e houve diferen��a de servi��o, clique em "Emitir nova / complementar neste mǦs" no pr��prio modal.',
+      },
+      {
+        pergunta: 'Como corrijo o CNPJ ou os dados da empresa no contrato?',
+        resposta: 'Abra o contrato, clique em "Ver Dados Completos da Empresa" e use o botǜo de lǭpis no canto do quadro para editar razǜo social, documento, endereǤo e contatos. Ao salvar, os pr��ximos documentos e NFS-e usam os dados atualizados.',
+      },
+    ],
+  },
+  {
+    id: 'notas-fiscais',
+    categoria: 'financeiro',
+    rota: '/notas-fiscais',
+    rotas: ['/notas-fiscais'],
+    titulo: 'Notas Fiscais de Serviço (NFS-e)',
+    subtitulo: 'Emissão avulsa, edição de notas simuladas, PDF, complementar e cancelamento',
+    resumo:
+      'Central de todas as NFS-e emitidas por Contratos, Financeiro, PDV ou de forma avulsa. Permite baixar o PDF (DANFSe), editar notas simuladas e cancelar.',
+    palavrasChave: ['nota', 'nfse', 'fiscal', 'danfse', 'pdf', 'emitir', 'editar', 'cancelar', 'simulada'],
+    prints: [
+      {
+        src: '/ajuda/prints/notas-fiscais.png',
+        titulo: 'Central de Notas Fiscais (NFS-e)',
+        legenda: 'Filtros por status/origem, botão "+ Emitir NFS-e" avulsa e ações de visualizar, editar e cancelar.',
+      },
+      {
+        src: '/ajuda/prints/modal-nfse.png',
+        titulo: 'Modal de Emissão de NFS-e',
+        legenda: 'Configuração de emitente (MEI, PJ ou PF), dados do tomador, descrição e valor editável com cálculo automático do ISS.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Configure seu emitente na primeira emissão',
+        detalhe: 'Informe se é MEI, PJ ou PF, município/IBGE, código de serviço (NBS) e alíquota de ISS.',
+      },
+      {
+        titulo: 'Emita notas avulsas ou pelas telas de origem',
+        detalhe: 'Use "+ Emitir NFS-e" aqui para notas avulsas ou emita diretamente dentro de um Contrato, Financeiro ou PDV.',
+      },
+      {
+        titulo: 'Edite, baixe o PDF ou cancele quando necessário',
+        detalhe: 'Notas simuladas podem ser editadas pelo ícone de lápis. Em notas reais já autorizadas na prefeitura, use "Emitir complementar / nova" ou cancele para reemitir.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Por que algumas notas aparecem como SIMULADA?',
+        resposta: 'Em ambiente de desenvolvimento ou sem certificado A1 configurado na Vercel, o sistema gera uma nota simulada (sem validade fiscal) para testes e conferência.',
+      },
+    ],
+  },
+  {
+    id: 'saude',
+    categoria: 'saude',
+    rota: '/saude',
+    rotas: ['/saude'],
+    titulo: 'Saúde Financeira (Pessoal, Familiar e Empresa)',
+    subtitulo: 'Fluxo financeiro, metas, dívidas, diagnóstico e consultor inteligente',
+    resumo:
+      'Organize sua vida financeira em três ambientes separados: Empresa (integrado ao Financeiro oficial), Pessoal e Familiar.',
+    palavrasChave: ['saude', 'pessoal', 'familiar', 'empresarial', 'fluxo', 'metas', 'dividas', 'diagnostico', 'consultor'],
+    prints: [
+      {
+        src: '/ajuda/prints/saude-empresa.png',
+        titulo: 'Saúde Financeira — Visão Geral',
+        legenda: 'Troque entre Empresa, Pessoal e Familiar no topo e navegue pelas abas de análise.',
+      },
+      {
+        src: '/ajuda/prints/saude-fluxo.png',
+        titulo: 'Fluxo Financeiro Pessoal',
+        legenda: 'Registre entradas e saídas pessoais/familiares, inclusive as corridas sincronizadas da aba Uber & IR.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Escolha o ambiente no topo',
+        detalhe: 'Selecione "Empresa" para analisar o caixa empresarial ou "Pessoal" / "Familiar" para suas finanças particulares.',
+      },
+      {
+        titulo: 'Registre lançamentos no Fluxo Financeiro',
+        detalhe: 'Adicione receitas e despesas pessoais, contas bancárias e metas de economia.',
+      },
+      {
+        titulo: 'Consulte Diagnóstico, Alertas e Consultor',
+        detalhe: 'O sistema calcula sua reserva, comprometimento de renda e gera recomendações práticas.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Os dados pessoais misturam com os da empresa?',
+        resposta: 'Não. Cada espaço (Pessoal/Familiar) é separado do caixa oficial da empresa.',
+      },
+    ],
+  },
+  {
+    id: 'uber-ir',
+    categoria: 'saude',
+    rota: '/saude?ambiente=pessoal&aba=uberir',
+    rotas: ['/saude?aba=uberir'],
+    titulo: 'Uber & Imposto de Renda (Carnê-Leão / MEI)',
+    subtitulo: 'Lançamento de corridas, importação de extrato OFX/CSV e cálculo de IR mensal e anual',
+    resumo:
+      'Disponível em Saúde Financeira → Pessoal/Familiar → aba Uber & IR. Cada corrida lançada entra automaticamente como receita líquida no Fluxo Financeiro e alimenta o cálculo do Carnê-Leão ou do limite MEI.',
+    palavrasChave: ['uber', '99', 'corrida', 'ir', 'imposto', 'renda', 'carne leao', 'mei', 'das', 'extrato', 'ofx', 'csv'],
+    prints: [
+      {
+        src: '/ajuda/prints/saude-uber-ir.png',
+        titulo: 'Aba Uber & IR (Carnê-Leão e MEI)',
+        legenda: 'Resumo anual, tabela mês a mês com imposto estimado, vencimento DARF e diagnóstico automático do IR.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Configure seu regime em "Configurar IR"',
+        detalhe: 'Escolha entre Autônomo (Carnê-Leão) ou MEI, informe dependentes, renda CLT/IRRF, deduções ou valor do DAS mensal.',
+      },
+      {
+        titulo: 'Lance corridas em "+ Corrida" ou importe o extrato',
+        detalhe: 'Em "Importar extrato" você pode subir um arquivo OFX/CSV do banco (ou colar o texto) para reconhecer ganhos de Uber, 99, Cabify e inDrive sem duplicar.',
+      },
+      {
+        titulo: 'Acompanhe o lançamento automático e as guias',
+        detalhe: 'A receita líquida (bruto + gorjeta − taxa) vai automaticamente para o Fluxo Financeiro Pessoal. No modo Autônomo, marque as guias do Carnê-Leão como pagas para abater do ajuste anual.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'A corrida da Uber entra no Financeiro da Empresa ou no Fluxo Pessoal?',
+        resposta: 'Entra automaticamente no Fluxo Financeiro do ambiente Pessoal/Familiar (em Saúde Financeira), sem misturar com o caixa empresarial.',
+      },
+      {
+        pergunta: 'Os custos de combustível e manutenção saem do caixa automaticamente?',
+        resposta: 'Não. Na corrida eles reduzem a base do Carnê-Leão e mostram seu lucro real; para abater do saldo de caixa pessoal, lance também como despesa no Fluxo Financeiro.',
+      },
+    ],
+  },
+  {
+    id: 'crm',
+    categoria: 'gestao',
+    rota: '/crm/clientes',
+    rotas: ['/crm/clientes', '/crm/oportunidades', '/crm/tarefas'],
+    titulo: 'CRM (Clientes, Oportunidades e Tarefas)',
+    subtitulo: 'Cadastro de clientes, funil de vendas e acompanhamento comercial',
+    resumo:
+      'Centralize contatos, histórico de negociações, oportunidades no funil de vendas e tarefas de follow-up da equipe comercial.',
+    palavrasChave: ['crm', 'cliente', 'lead', 'oportunidade', 'funil', 'tarefa', 'venda'],
+    prints: [
+      {
+        src: '/ajuda/prints/crm-clientes.png',
+        titulo: 'Carteira de Clientes (CRM)',
+        legenda: 'Pesquise clientes, veja dados de contato e acesse o histórico completo de cada cliente.',
+      },
+      {
+        src: '/ajuda/prints/crm-oportunidades.png',
+        titulo: 'Pipeline de Oportunidades',
+        legenda: 'Acompanhe propostas em andamento por etapa e valor estimado.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Cadastre clientes em CRM → Clientes',
+        detalhe: 'Salve nome, CPF/CNPJ, telefone e e-mail para reutilizar em contratos, OS e notas fiscais.',
+      },
+      {
+        titulo: 'Acompanhe negociações em Oportunidades',
+        detalhe: 'Mova cada oportunidade conforme a conversa avança até o fechamento.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Qual a diferença entre CRM e Contratos?',
+        resposta: 'O CRM acompanha o relacionamento e a negociação antes de fechar. Depois de fechado, você controla as parcelas e notas em Contratos.',
+      },
+    ],
+  },
+  {
+    id: 'equipe',
+    categoria: 'gestao',
+    rota: '/equipe',
+    rotas: ['/equipe'],
+    titulo: 'Equipe & Permissões',
+    subtitulo: 'Convite de colaboradores e controle do que cada usuário pode acessar',
+    resumo:
+      'Gerencie quem faz parte da sua empresa no sistema e libere apenas os módulos necessários para cada função.',
+    palavrasChave: ['equipe', 'usuario', 'permissao', 'acesso', 'membro', 'admin'],
+    prints: [
+      {
+        src: '/ajuda/prints/equipe.png',
+        titulo: 'Gestão de Equipe e Permissões',
+        legenda: 'Lista de membros da organização com opções de permissão por módulo.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Adicione ou selecione um membro da equipe',
+        detalhe: 'Veja os usuários vinculados à organização ativa.',
+      },
+      {
+        titulo: 'Defina as permissões de módulos',
+        detalhe: 'Marque exatamente quais áreas (PDV, Estoque, Financeiro, Contratos, etc.) cada colaborador pode acessar.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Um vendedor precisa ter acesso ao Financeiro?',
+        resposta: 'Não. Você pode liberar apenas PDV, Produtos e CRM para o perfil comercial, mantendo o Financeiro restrito.',
+      },
+    ],
+  },
+  {
+    id: 'pedidos-relatorios',
+    categoria: 'gestao',
+    rota: '/pedidos',
+    rotas: ['/pedidos', '/relatorios', '/relatorioscontratos'],
+    titulo: 'Catálogo Online, Pedidos e Relatórios',
+    subtitulo: 'Pedidos recebidos pelo catálogo público e exportação de relatórios',
+    resumo:
+      'Receba pedidos enviados pelo link do seu catálogo online e consulte relatórios consolidados de vendas, estoque e contratos.',
+    palavrasChave: ['catalogo', 'pedido', 'relatorio', 'exportar', 'vendas'],
+    prints: [
+      {
+        src: '/ajuda/prints/pedidos.png',
+        titulo: 'Gestão de Pedidos do Catálogo',
+        legenda: 'Acompanhe os pedidos feitos pelos clientes pelo catálogo online.',
+      },
+      {
+        src: '/ajuda/prints/relatorios.png',
+        titulo: 'Central de Relatórios',
+        legenda: 'Visão gerencial e extração de dados de operação e contratos.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Acompanhe pedidos em Catálogo & Pedidos',
+        detalhe: 'Veja novos pedidos, confira itens solicitados e atualize o status do atendimento.',
+      },
+      {
+        titulo: 'Analise resultados em Relatórios',
+        detalhe: 'Escolha o período desejado para acompanhar desempenho de vendas e contratos.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Como compartilho meu catálogo com clientes?',
+        resposta: 'Use o link `/catalogo/seu-slug` configurado no perfil da organização.',
+      },
+    ],
+  },
+  {
+    id: 'perfil-assinatura',
+    categoria: 'gestao',
+    rota: '/perfil',
+    rotas: ['/perfil', '/assinatura'],
+    titulo: 'Perfil da Empresa & Assinatura',
+    subtitulo: 'Dados da organização, chave Pix, senha e gestão do plano',
+    resumo:
+      'Atualize informações cadastrais da sua conta/empresa, altere sua senha e confira os módulos incluídos no seu plano atual.',
+    palavrasChave: ['perfil', 'empresa', 'assinatura', 'plano', 'senha', 'configuracao'],
+    prints: [
+      {
+        src: '/ajuda/prints/perfil.png',
+        titulo: 'Perfil e Dados da Conta',
+        legenda: 'Configurações pessoais, alteração de senha e dados da organização.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Acesse Perfil clicando no seu nome no topo',
+        detalhe: 'Atualize dados de contato ou senha sempre que precisar.',
+      },
+      {
+        titulo: 'Gerencie seu plano em Assinatura',
+        detalhe: 'Confira os recursos ativos, faturas e opções de upgrade.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Onde configuro o CNPJ e o ISS para emitir NFS-e?',
+        resposta: 'Na primeira emissão de NFS-e (ou clicando na engrenagem dentro do modal de NFS-e), você configura o emitente fiscal completo.',
+      },
+      {
+        pergunta: 'Como sei quais módulos cada cliente contratou?',
+        resposta: 'No Super Admin, cada empresa mostra o plano atual e a lista completa de módulos adquiridos. O status da assinatura (Ativo, Atrasado ou Suspenso) aparece na mesma linha.',
+      },
+    ],
+  },
+]
+
+export function resolverGuiaDaRota(pathname = '/', search = '') {
+  const path = String(pathname || '/').toLowerCase()
+  const params = new URLSearchParams(search || '')
+
+  if (path.startsWith('/saude')) {
+    const aba = params.get('aba')
+    if (aba === 'uberir') {
+      return GUIAS_AUTOAJUDA.find((g) => g.id === 'uber-ir') || GUIAS_AUTOAJUDA[0]
+    }
+    return GUIAS_AUTOAJUDA.find((g) => g.id === 'saude') || GUIAS_AUTOAJUDA[0]
+  }
+
+  if (path.startsWith('/contratos')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'contratos')
+  if (path.startsWith('/notas-fiscais')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'notas-fiscais')
+  if (path.startsWith('/financeiro')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'financeiro')
+  if (path.startsWith('/produtos')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'produtos')
+  if (path.startsWith('/ordens-servico')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'ordens-servico')
+  if (path.startsWith('/pdv')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'pdv')
+  if (path.startsWith('/crm')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'crm')
+  if (path.startsWith('/equipe')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'equipe')
+  if (path.startsWith('/pedidos') || path.startsWith('/relatorios')) {
+    return GUIAS_AUTOAJUDA.find((g) => g.id === 'pedidos-relatorios')
+  }
+  if (path.startsWith('/perfil') || path.startsWith('/assinatura')) {
+    return GUIAS_AUTOAJUDA.find((g) => g.id === 'perfil-assinatura')
+  }
+  return GUIAS_AUTOAJUDA.find((g) => g.id === 'dashboard') || GUIAS_AUTOAJUDA[0]
+}
+
+export function buscarGuias(termo = '', categoria = 'todas') {
+  const q = String(termo || '').trim().toLowerCase()
+  return GUIAS_AUTOAJUDA.filter((g) => {
+    if (categoria && categoria !== 'todas' && g.categoria !== categoria) return false
+    if (!q) return true
+    const texto = [
+      g.titulo,
+      g.subtitulo,
+      g.resumo,
+      ...(g.palavrasChave || []),
+      ...(g.passos || []).map((p) => `${p.titulo} ${p.detalhe}`),
+      ...(g.duvidas || []).map((d) => `${d.pergunta} ${d.resposta}`),
+    ]
+      .join(' ')
+      .toLowerCase()
+    return texto.includes(q)
+  })
+}

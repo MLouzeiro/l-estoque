@@ -215,6 +215,9 @@ export default function ContratoDetalhes() {
   // Modais
   const [modalOpen, setModalOpen] = useState(false);
   const [modalEditOpen, setModalEditOpen] = useState(false); // NOVO
+  const [modalEmpresaOpen, setModalEmpresaOpen] = useState(false);
+  const [empresaContratoEdit, setEmpresaContratoEdit] = useState(null);
+  const [salvandoEmpresaContrato, setSalvandoEmpresaContrato] = useState(false);
   const [modalPixOpen, setModalPixOpen] = useState(false);
   const [modalConfigPixOpen, setModalConfigPixOpen] = useState(false);
   const [notaParaEmitir, setNotaParaEmitir] = useState(false);
@@ -520,6 +523,51 @@ export default function ContratoDetalhes() {
     await supabase.from('contrato_itens').delete().eq('id', itemId);
   }
 
+  function abrirEdicaoEmpresa() {
+    if (!contrato) return;
+    setEmpresaContratoEdit({
+      razao_social: contrato.razao_social || "",
+      cnpj: contrato.cnpj || "",
+      endereco: contrato.endereco || "",
+      cidade: contrato.cidade || "",
+      admin_responsavel: contrato.admin_responsavel || "",
+      contato: contrato.contato || "",
+      financeiro_contato: contrato.financeiro_contato || "",
+    });
+    setModalEmpresaOpen(true);
+  }
+
+  async function salvarEmpresaContrato(e) {
+    e.preventDefault();
+    if (!empresaContratoEdit || !contrato?.id) return;
+    setSalvandoEmpresaContrato(true);
+    try {
+      const dados = {
+        razao_social: empresaContratoEdit.razao_social?.trim() || null,
+        cnpj: empresaContratoEdit.cnpj?.trim() || null,
+        endereco: empresaContratoEdit.endereco?.trim() || null,
+        cidade: empresaContratoEdit.cidade?.trim() || null,
+        admin_responsavel: empresaContratoEdit.admin_responsavel?.trim() || null,
+        contato: empresaContratoEdit.contato?.trim() || null,
+        financeiro_contato: empresaContratoEdit.financeiro_contato?.trim() || null,
+      };
+      const { data, error } = await supabase
+        .from('contratos')
+        .update(dados)
+        .eq('id', contrato.id)
+        .select()
+        .single();
+      if (error) throw error;
+      setContrato(data || { ...contrato, ...dados });
+      setModalEmpresaOpen(false);
+      setEmpresaContratoEdit(null);
+    } catch (error) {
+      alert("Erro ao salvar dados da empresa: " + error.message);
+    } finally {
+      setSalvandoEmpresaContrato(false);
+    }
+  }
+
   if (loading && !empresa) return (<div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-purple-600"/></div>);
 
   return (
@@ -556,7 +604,15 @@ export default function ContratoDetalhes() {
 
         {/* --- ÁREA DE DADOS DA EMPRESA --- */}
         {mostrarDetalhes && (
-            <div className="bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 mb-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in slide-in-from-top-2 print:hidden">
+            <div className="relative bg-white dark:bg-slate-800 rounded-xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 mb-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in slide-in-from-top-2 print:hidden">
+                 <button
+                    type="button"
+                    onClick={abrirEdicaoEmpresa}
+                    className="absolute top-4 right-4 p-2 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 hover:bg-purple-50 hover:text-purple-600 transition-colors"
+                    title="Editar dados da empresa"
+                 >
+                    <Pencil size={16} />
+                 </button>
                  <div>
                     <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase flex items-center gap-1 mb-1"><Building size={12}/> Razão Social</span>
                     <p className="text-sm font-bold text-slate-700 dark:text-slate-200">{contrato?.razao_social || "Não informado"}</p>
@@ -698,6 +754,56 @@ export default function ContratoDetalhes() {
       </div>
       
       {/* MODAL DE EDIÇÃO */}
+      {modalEmpresaOpen && empresaContratoEdit && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 md:p-8 relative">
+            <button onClick={() => { setModalEmpresaOpen(false); setEmpresaContratoEdit(null); }} className="absolute top-4 right-4 text-slate-400 dark:text-slate-500 hover:text-red-500"><X size={20}/></button>
+            <h2 className="text-xl font-black text-slate-800 dark:text-white mb-1 text-center">Dados da Empresa</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 text-center mb-6">Esses dados aparecem no contrato e na emissão da NFS-e.</p>
+            <form onSubmit={salvarEmpresaContrato} className="space-y-4">
+              <div>
+                <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Razão Social</label>
+                <input required className="w-full p-3 border rounded-xl text-sm bg-slate-50 dark:bg-slate-800/50" value={empresaContratoEdit.razao_social} onChange={e => setEmpresaContratoEdit({ ...empresaContratoEdit, razao_social: e.target.value })} />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">CNPJ / CPF</label>
+                  <input className="w-full p-3 border rounded-xl text-sm bg-slate-50 dark:bg-slate-800/50" value={empresaContratoEdit.cnpj} onChange={e => setEmpresaContratoEdit({ ...empresaContratoEdit, cnpj: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Responsável Admin</label>
+                  <input className="w-full p-3 border rounded-xl text-sm bg-slate-50 dark:bg-slate-800/50" value={empresaContratoEdit.admin_responsavel} onChange={e => setEmpresaContratoEdit({ ...empresaContratoEdit, admin_responsavel: e.target.value })} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-[1fr_180px] gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Endereço</label>
+                  <input className="w-full p-3 border rounded-xl text-sm bg-slate-50 dark:bg-slate-800/50" value={empresaContratoEdit.endereco} onChange={e => setEmpresaContratoEdit({ ...empresaContratoEdit, endereco: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Cidade</label>
+                  <input className="w-full p-3 border rounded-xl text-sm bg-slate-50 dark:bg-slate-800/50" value={empresaContratoEdit.cidade} onChange={e => setEmpresaContratoEdit({ ...empresaContratoEdit, cidade: e.target.value })} />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Contato Geral</label>
+                  <input className="w-full p-3 border rounded-xl text-sm bg-slate-50 dark:bg-slate-800/50" value={empresaContratoEdit.contato} onChange={e => setEmpresaContratoEdit({ ...empresaContratoEdit, contato: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1">Contato Financeiro</label>
+                  <input className="w-full p-3 border rounded-xl text-sm bg-slate-50 dark:bg-slate-800/50" value={empresaContratoEdit.financeiro_contato} onChange={e => setEmpresaContratoEdit({ ...empresaContratoEdit, financeiro_contato: e.target.value })} />
+                </div>
+              </div>
+              <button type="submit" disabled={salvandoEmpresaContrato} className="w-full bg-emerald-600 text-white py-3 rounded-xl font-bold uppercase mt-2 hover:bg-emerald-700 disabled:opacity-60 flex items-center justify-center gap-2">
+                {salvandoEmpresaContrato ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
+                {salvandoEmpresaContrato ? "Salvando..." : "Salvar Dados da Empresa"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
       {modalEditOpen && editItemData && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
               <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-sm p-6 md:p-8 relative">

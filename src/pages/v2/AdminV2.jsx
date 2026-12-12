@@ -17,6 +17,7 @@ export default function AdminV2() {
   const { empresa: empresaAtual, trocarEmpresa } = useAuth()
   const navigate = useNavigate()
   const [empresas, setEmpresas] = useState([])
+  const [planos, setPlanos] = useState([])
   const [loading, setLoading] = useState(true)
   const [modalOpen, setModalOpen] = useState(false)
   const [form, setForm] = useState({ nome: '', documento: '' })
@@ -25,8 +26,12 @@ export default function AdminV2() {
   async function carregar() {
     setLoading(true)
     try {
-      const { data } = await supabase.from('organizacoes').select('*').order('created_at', { ascending: false })
+      const [{ data }, { data: planosData }] = await Promise.all([
+        supabase.from('organizacoes').select('*').order('created_at', { ascending: false }),
+        supabase.from('planos').select('id, nome, slug').order('ordem', { ascending: true }).then((r) => ({ data: r.data || [] })),
+      ])
       setEmpresas(data || [])
+      setPlanos(planosData || [])
     } catch (e) { toast('Erro: ' + e.message) } finally { setLoading(false) }
   }
   useEffect(() => { carregar() }, [])
@@ -94,6 +99,7 @@ export default function AdminV2() {
   }
 
   const statusOf = (e) => STATUS_OPTIONS.find((s) => s.key === (e.status_assinatura || 'ativo')) || STATUS_OPTIONS[0]
+  const planoNome = (e) => planos.find((p) => p.id === e.plano_id)?.nome || 'Sem plano'
 
   return (
     <>
@@ -116,15 +122,16 @@ export default function AdminV2() {
             <tr>
               <th>Empresa</th>
               <th>CNPJ</th>
+              <th>Plano</th>
               <th>Status</th>
-              <th>Módulos</th>
+              <th>M��dulos adquiridos</th>
               <th>Cliente desde</th>
               <th style={{ textAlign: 'right' }}>Ações</th>
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={6} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Carregando empresas…</td></tr>}
-            {!loading && empresas.length === 0 && <tr><td colSpan={6} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Nenhuma empresa cadastrada.</td></tr>}
+            {loading && <tr><td colSpan={7} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Carregando empresas…</td></tr>}
+            {!loading && empresas.length === 0 && <tr><td colSpan={7} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Nenhuma empresa cadastrada.</td></tr>}
             {empresas.map((e) => {
               const st = statusOf(e)
               return (
@@ -141,6 +148,7 @@ export default function AdminV2() {
                     </div>
                   </td>
                   <td className="num">{e.cnpj || '—'}</td>
+                  <td><span className="chip">{planoNome(e)}</span></td>
                   <td>
                     <select className="select-mini" value={e.status_assinatura || 'ativo'} onChange={(ev) => mudarStatus(e.id, ev.target.value)}>
                       {STATUS_OPTIONS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
@@ -148,8 +156,8 @@ export default function AdminV2() {
                   </td>
                   <td>
                     <div className="chips">
-                      {(e.modulos || []).slice(0, 3).map((m) => <span key={m} className="chip">{m}</span>)}
-                      {(e.modulos || []).length > 3 && <span className="chip">+{(e.modulos || []).length - 3}</span>}
+                      {(e.modulos || []).length === 0 && <span className="chip">Nenhum</span>}
+                      {(e.modulos || []).map((m) => <span key={m} className="chip" title={`Módulo adquirido: ${m}`}>{m}</span>)}
                     </div>
                   </td>
                   <td className="num">{(e.created_at || '').substring(0, 10)}</td>

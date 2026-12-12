@@ -32,6 +32,28 @@ export function competenciaParaData(competencia) {
   return normalizada ? `${normalizada}-01` : null;
 }
 
+export function construirOrigemIdContratoMes(contratoId, competencia, sufixo = null) {
+  const mes = normalizarCompetencia(competencia);
+  if (!contratoId || !mes) return null;
+  const base = `${contratoId}:${mes}`;
+  return sufixo ? `${base}:${sufixo}` : base;
+}
+
+export function calcularValoresNota({ valorServicos = 0, aliquotaIss = 0, valorDeducoes = 0 } = {}) {
+  const servicos = Math.max(0, Number(valorServicos) || 0);
+  const aliquota = Math.max(0, Number(aliquotaIss) || 0);
+  const deducoes = Math.max(0, Number(valorDeducoes) || 0);
+  const valorIss = Math.round(servicos * aliquota) / 100;
+  const valorLiquido = Math.round((servicos - deducoes - valorIss) * 100) / 100;
+  return {
+    valorServicos: servicos,
+    aliquotaIss: aliquota,
+    valorDeducoes: deducoes,
+    valorIss,
+    valorLiquido,
+  };
+}
+
 export function agruparParcelasPorCompetencia(itens = []) {
   const mapa = new Map();
 
@@ -39,8 +61,9 @@ export function agruparParcelasPorCompetencia(itens = []) {
     const competencia = normalizarCompetencia(item?.data_execucao || item?.data_competencia);
     if (!competencia) continue;
 
-    const grupo = mapa.get(competencia) || { competencia, valor: 0, itens: [] };
+    const grupo = mapa.get(competencia) || { competencia, valor: 0, valorPago: 0, itens: [] };
     grupo.valor += Number(item?.valor) || 0;
+    grupo.valorPago += Number(item?.valor_pago) || 0;
     grupo.itens.push(item);
     mapa.set(competencia, grupo);
   }

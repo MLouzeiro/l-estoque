@@ -22,3 +22,6 @@
 ## Async
 - Toda chamada Prisma deve ser `await`ed — esquecer `await` causa erros silenciosos
 - Route Handlers podem ser `async` diretamente (Next.js suporta)
+
+## Autoajuda (Regra obrigatória)
+- Qualquer alteração em telas, botões, rotas ou fluxos do sistema deve atualizar `src/data/autoajudaGuias.js` e, quando houver mudança visual/de tela, regerar os prints em `public/ajuda/prints/` com `npm run ajuda:prints`.

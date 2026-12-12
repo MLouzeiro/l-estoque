@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import { calcularValoresNota, normalizarCompetencia } from "../utils/notaContrato";
 
 // ---------------------------------------------------------------------------
 // EMITENTE FISCAL
@@ -85,6 +86,62 @@ export async function buscarNotaPorOrigem(organizacaoId, origem, origemId) {
   return data;
 }
 
+function contratoIdDaNota(nota) {
+  const payload =
+    typeof nota?.payload_json === "string"
+      ? (() => {
+          try {
+            return JSON.parse(nota.payload_json);
+          } catch {
+            return null;
+          }
+        })()
+      : nota?.payload_json;
+  return payload?.contrato_id != null ? String(payload.contrato_id) : null;
+}
+
+export async function buscarNotasContratoMes(organizacaoId, contratoId, competencia) {
+  const mes = normalizarCompetencia(competencia);
+  if (!organizacaoId || !contratoId || !mes) {
+    return { notasMes: [], notaContratoInteiro: null };
+  }
+  const idStr = String(contratoId);
+  const [resContrato, resFinanceiro] = await Promise.all([
+    supabase
+      .from("notas_fiscais")
+      .select("*")
+      .eq("organizacao_id", organizacaoId)
+      .eq("origem", "contrato")
+      .or(`origem_id.eq.${idStr},origem_id.eq.${idStr}:${mes},origem_id.like.${idStr}:${mes}:%`)
+      .in("status", ["emitida", "simulada", "pendente"])
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("notas_fiscais")
+      .select("*")
+      .eq("organizacao_id", organizacaoId)
+      .eq("origem", "financeiro")
+      .eq("payload_json->>contrato_id", idStr)
+      .in("status", ["emitida", "simulada", "pendente"])
+      .order("created_at", { ascending: true }),
+  ]);
+  if (resContrato.error) throw resContrato.error;
+  if (resFinanceiro.error) throw resFinanceiro.error;
+
+  const notaContratoInteiro =
+    (resContrato.data || []).find((n) => n.origem_id === idStr) || null;
+  const notasContratoMes = (resContrato.data || []).filter(
+    (n) => n.origem_id !== idStr
+  );
+  const notasFinMes = (resFinanceiro.data || []).filter(
+    (n) => contratoIdDaNota(n) === idStr && normalizarCompetencia(n.competencia) === mes
+  );
+
+  return {
+    notasMes: [...notasContratoMes, ...notasFinMes],
+    notaContratoInteiro,
+  };
+}
+
 async function simularEmissao(dados) {
   const numero = String(Math.floor(Math.random() * 900000) + 100000);
   const codigoVerificacao = Math.random().toString(36).slice(2, 10).toUpperCase();
@@ -143,30 +200,46 @@ async function chamarApiNfse(payload) {
   }
 }
 
-export async function emitirNota({ organizacaoId, emitente, tomador, servico, origem, origemId, competencia, contratoVinculado }) {
-  const existente = origemId
-    ? await buscarNotaPorOrigem(organizacaoId, origem, origemId)
+export async function emitirNota({
+  organizacaoId,
+  emitente,
+  tomador,
+  servico,
+  origem,
+  origemId,
+  competencia,
+  contratoVinculado,
+  permitirAdicional = false,
+}) {
+  let origemIdFinal = origemId != null ? String(origemId) : null;
+  const existente = origemIdFinal
+    ? await buscarNotaPorOrigem(organizacaoId, origem, origemIdFinal)
     : null;
   if (existente) {
-    throw new Error(
-      `Já existe uma NFS-e ${existente.status} para este registro (${existente.numero || existente.id}).`
-    );
+    if (!permitirAdicional) {
+      throw new Error(
+        `Já existe uma NFS-e ${existente.status} para este registro (${existente.numero || existente.id}).`
+      );
+    }
+    origemIdFinal = `${origemIdFinal}:extra-${Date.now()}`;
   }
 
   // Duplicidade cruzada entre origens para o MESMO contrato/mês:
   // parcelas emitidas no Financeiro × emissão mensal em Contratos
-  const contratoRef = contratoVinculado || (origem === "contrato" ? origemId : null);
-  if (origem === "contrato" && contratoRef) {
+  const contratoRef = contratoVinculado || (origem === "contrato" ? origemIdFinal : null);
+  if (!permitirAdicional && origem === "contrato" && contratoRef) {
     const { data: parcelas } = await supabase
       .from("notas_fiscais")
-      .select("id, numero, competencia")
+      .select("id, numero, competencia, payload_json")
       .eq("organizacao_id", organizacaoId)
       .eq("origem", "financeiro")
       .eq("payload_json->>contrato_id", String(contratoRef))
       .in("status", ["emitida", "simulada", "pendente"]);
     const mes = competencia ? String(competencia).slice(0, 7) : null;
-    const conflito = (parcelas || []).find((n) =>
-      mes ? String(n.competencia || "").slice(0, 7) === mes : true
+    const conflito = (parcelas || []).find(
+      (n) =>
+        contratoIdDaNota(n) === String(contratoRef) &&
+        (mes ? String(n.competencia || "").slice(0, 7) === mes : true)
     );
     if (conflito) {
       throw new Error(
@@ -176,7 +249,7 @@ export async function emitirNota({ organizacaoId, emitente, tomador, servico, or
       );
     }
   }
-  if (contratoVinculado) {
+  if (origem !== "contrato" && contratoVinculado) {
     const { data: total } = await supabase
       .from("notas_fiscais")
       .select("id, numero")
@@ -194,9 +267,17 @@ export async function emitirNota({ organizacaoId, emitente, tomador, servico, or
 
   const createdBy = await usuarioAtualId();
 
-  const valorServicos = Number(servico.valor) || 0;
-  const aliquotaIss = Number(servico.aliquota ?? emitente?.aliquota_iss ?? 0);
-  const valorIss = Math.round(valorServicos * aliquotaIss) / 100;
+  const {
+    valorServicos,
+    aliquotaIss,
+    valorDeducoes,
+    valorIss,
+    valorLiquido,
+  } = calcularValoresNota({
+    valorServicos: servico.valor,
+    aliquotaIss: servico.aliquota ?? emitente?.aliquota_iss ?? 0,
+    valorDeducoes: servico.deducoes ?? 0,
+  });
 
   const payloadDados = {
     serie: "1",
@@ -228,7 +309,7 @@ export async function emitirNota({ organizacaoId, emitente, tomador, servico, or
       codigo: servico.codigo || emitente?.codigo_servico || null,
       aliquota: aliquotaIss,
       valor: valorServicos,
-      deducoes: Number(servico.deducoes) || 0,
+      deducoes: valorDeducoes,
     },
   };
 
@@ -246,7 +327,7 @@ export async function emitirNota({ organizacaoId, emitente, tomador, servico, or
         organizacao_id: organizacaoId,
         emitente_id: emitente.id || null,
         origem,
-        origem_id: origemId != null ? String(origemId) : null,
+        origem_id: origemIdFinal,
         status: "erro",
         created_by: createdBy,
         tipo_tomador: tomador.tipoPessoa === "fisica" ? "fisica" : "juridica",
@@ -258,7 +339,7 @@ export async function emitirNota({ organizacaoId, emitente, tomador, servico, or
         aliquota_iss: aliquotaIss,
         valor_servicos: valorServicos,
         valor_iss: valorIss,
-        valor_liquido: valorServicos - valorIss,
+        valor_liquido: valorLiquido,
         competencia: payloadDados.competencia,
         payload_json: payloadNota,
         erro: erro.message,
@@ -276,7 +357,7 @@ export async function emitirNota({ organizacaoId, emitente, tomador, servico, or
       organizacao_id: organizacaoId,
       emitente_id: emitente.id || null,
       origem,
-      origem_id: origemId != null ? String(origemId) : null,
+      origem_id: origemIdFinal,
       status,
       created_by: createdBy,
       numero: resultado.numero || null,
@@ -296,9 +377,9 @@ export async function emitirNota({ organizacaoId, emitente, tomador, servico, or
       codigo_servico: servico.codigo || emitente?.codigo_servico || null,
       aliquota_iss: aliquotaIss,
       valor_servicos: valorServicos,
-      valor_deducoes: Number(servico.deducoes) || 0,
+      valor_deducoes: valorDeducoes,
       valor_iss: valorIss,
-      valor_liquido: valorServicos - (Number(servico.deducoes) || 0) - valorIss,
+      valor_liquido: valorLiquido,
       competencia: payloadDados.competencia,
       data_autorizacao: resultado.data_autorizacao || null,
       xml_url: resultado.xml_url || null,
@@ -311,6 +392,90 @@ export async function emitirNota({ organizacaoId, emitente, tomador, servico, or
     .single();
   if (error) throw error;
   return nota;
+}
+
+export async function atualizarNota(nota, { tomador = {}, servico = {}, competencia } = {}) {
+  if (!nota?.id) throw new Error("Nota inválida.");
+  if (!nota.simulada && nota.status === "emitida") {
+    throw new Error(
+      "Notas fiscais reais já autorizadas não podem ser editadas. Cancele e emita uma nova nota."
+    );
+  }
+  const {
+    valorServicos,
+    aliquotaIss,
+    valorDeducoes,
+    valorIss,
+    valorLiquido,
+  } = calcularValoresNota({
+    valorServicos: servico.valor ?? nota.valor_servicos,
+    aliquotaIss: servico.aliquota ?? nota.aliquota_iss ?? 0,
+    valorDeducoes: servico.deducoes ?? nota.valor_deducoes ?? 0,
+  });
+
+  const payloadAtual =
+    typeof nota.payload_json === "string"
+      ? (() => {
+          try {
+            return JSON.parse(nota.payload_json);
+          } catch {
+            return {};
+          }
+        })()
+      : nota.payload_json || {};
+
+  const tipoTomador =
+    (tomador.tipoPessoa ?? nota.tipo_tomador) === "fisica" ? "fisica" : "juridica";
+  const tomadorNome = tomador.nome ?? nota.tomador_nome ?? "";
+  const tomadorDoc = tomador.documento ?? nota.tomador_documento ?? "";
+  const tomadorEmail =
+    tomador.email !== undefined ? tomador.email || null : nota.tomador_email || null;
+  const descricao = servico.descricao ?? nota.descricao_servico ?? "";
+  const codigoServico = servico.codigo ?? nota.codigo_servico ?? null;
+  const compFinal = competencia !== undefined ? competencia || null : nota.competencia || null;
+
+  const payloadAtualizado = {
+    ...payloadAtual,
+    competencia: compFinal,
+    tomador: {
+      ...(payloadAtual.tomador || {}),
+      tipo_pessoa: tipoTomador,
+      nome: tomadorNome,
+      documento: tomadorDoc,
+      email: tomadorEmail,
+    },
+    servico: {
+      ...(payloadAtual.servico || {}),
+      descricao,
+      codigo: codigoServico,
+      aliquota: aliquotaIss,
+      valor: valorServicos,
+      deducoes: valorDeducoes,
+    },
+  };
+
+  const { data, error } = await supabase
+    .from("notas_fiscais")
+    .update({
+      tipo_tomador: tipoTomador,
+      tomador_nome: tomadorNome,
+      tomador_documento: tomadorDoc,
+      tomador_email: tomadorEmail,
+      descricao_servico: descricao,
+      codigo_servico: codigoServico,
+      aliquota_iss: aliquotaIss,
+      valor_servicos: valorServicos,
+      valor_deducoes: valorDeducoes,
+      valor_iss: valorIss,
+      valor_liquido: valorLiquido,
+      competencia: compFinal,
+      payload_json: payloadAtualizado,
+    })
+    .eq("id", nota.id)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
 }
 
 export async function cancelarNota(nota) {
