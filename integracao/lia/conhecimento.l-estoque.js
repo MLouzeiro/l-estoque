@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-13T00:46:14.726Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-13T10:05:38.358Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Lia",

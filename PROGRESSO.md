@@ -86,3 +86,15 @@
   - sanitização defensiva: títulos abertos de contratos cancelados (baixas preservadas) — hoje 0 casos, residual zero
 - Impacto atual: contrato CANCELADO tem 0 títulos abertos (nenhum dado errado); correção é preventiva para futuras edições
 - Deploy Vercel refeito com as telas corrigidas (lint: 0 erros; testes 19/19 passando)
+
+## Marca M Louzeiro e personagem da Lia (13/12/2026)
+- Nova marca (M geométrico ciano/laranja/azul) e novo personagem da assistente (consultor com polo, crachá, tablet e mão acenando).
+- Fontes únicas de arte:
+  - `src/components/marca/marcaMlouzeiroSvg.js` — `MARCA_MLOUZEIRO_CONTEUDO` / `MARCA_MLOUZEIRO_SVG`
+  - `src/components/assistente/mascoteLiaSvg.js` — `MASCOTE_LIA_SVG`
+- Consumidores: `MarcaDesenvolvedor.jsx`, `AssistenteLia.jsx`, widget portátil (`integracao/lia/lia.js`), favicon `public/marca-mlouzeiro.svg` e `integracao/lia/logo-mlouzeiro.svg`.
+- `npm run lia:exportar` agora injeta mascote/marca no widget via marcadores (`// <lia-mascote>`, `// <lia-marca>`) e regenera os SVGs estáticos e o conhecimento.
+- **Lição (bug encontrado):** SVG inline duplicado (botão + mini-avatar do painel) com os **mesmos ids de gradiente** faz o Chrome resolver `url(#id)` para a primeira instância (oculta, 0×0) e não pintar o preenchimento → personagem "desmontado". Corrigido removendo `linearGradient`/`defs` e usando fills sólidos nas duas artes (sem ids). Vale para qualquer SVG inline repetido no projeto.
+- Validação visual (widget em `http://localhost:8766/integracao/lia/exemplo.html`): personagem completo, mini-avatar no cabeçalho do painel e logo no rodapé; logo pública nítida.
+- Testes 115/115 e build OK; ESLint limpo nos arquivos alterados (restante são erros pré-existentes em telas antigas).
+- Pendente: regenerar `public/ajuda/prints/assistente-lia.png` com `npm run ajuda:prints` (exige app rodando/login).

@@ -7,9 +7,9 @@
   --lia-line: #2a3550;
   --lia-text: #e6eaf4;
   --lia-muted: #9aa6ba;
-  --lia-accent: #8b5cf6;
-  --lia-accent-2: #a78bfa;
-  --lia-mint: #7cf5c4;
+  --lia-accent: #1187bd;
+  --lia-accent-2: #45d2f5;
+  --lia-mint: #5fd0f2;
   --lia-green: #34d399;
   position: fixed;
   right: 18px;
@@ -57,52 +57,27 @@ body.captura-sem-lia .lia-root {
 }
 
 .lia-shadow {
-  fill: rgba(0, 0, 0, .38);
+  fill: rgba(0, 0, 0, .34);
   animation: lia-sombra 3.2s ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;
 }
 
-.lia-cabeca { fill: #8b5cf6; stroke: #c4b5fd; stroke-width: 1.4; }
-.lia-tela { fill: #101522; stroke: #3b2f6b; stroke-width: 1.2; }
+.lia-mascote-svg { display: block; width: 100%; height: 100%; }
 .lia-olhos {
-  fill: var(--lia-mint);
   animation: lia-olhar 6.4s ease-in-out infinite;
   transform-box: fill-box;
   transform-origin: center;
 }
-.lia-brilho { fill: #fff; opacity: .9; }
-.lia-bochecha { fill: #f472b6; opacity: .65; }
-.lia-boca { fill: none; stroke: var(--lia-mint); stroke-width: 2.2; stroke-linecap: round; }
-.lia-tronco { fill: #6d4de0; stroke: var(--lia-accent-2); stroke-width: 1.2; }
-.lia-nucleo {
-  fill: var(--lia-green);
-  animation: lia-nucleo 2.2s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.lia-braco rect, .lia-pernas rect { fill: #7c5cff; stroke: #c4b5fd; stroke-width: 1; }
 .lia-braco-esq {
-  animation: lia-braco-esq 2.8s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: right center;
+  animation: lia-braco-esq 3.4s ease-in-out infinite;
+  transform-box: view-box;
+  transform-origin: 126px 128px;
 }
 .lia-braco-dir {
   animation: lia-braco-dir 3.2s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: left center;
-}
-.lia-antenna {
-  animation: lia-antenna 3.8s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: bottom center;
-}
-.lia-antenna line { stroke: var(--lia-accent-2); stroke-width: 2.4; stroke-linecap: round; }
-.lia-antenna-ball {
-  fill: var(--lia-green);
-  animation: lia-nucleo 1.8s ease-in-out infinite;
-  transform-box: fill-box;
-  transform-origin: center;
+  transform-box: view-box;
+  transform-origin: 54px 128px;
 }
 
 .lia-mascote:hover .lia-corpo,
@@ -122,7 +97,7 @@ body.captura-sem-lia .lia-root {
 .lia-orbita {
   position: absolute;
   inset: 2px 3px 7px;
-  border: 1px dashed rgba(167, 139, 250, .34);
+  border: 1px dashed rgba(69, 210, 245, .38);
   border-radius: 50%;
   animation: lia-orbita 16s linear infinite;
   pointer-events: none;
@@ -141,7 +116,7 @@ body.captura-sem-lia .lia-root {
 .lia-faiscas i:nth-child(1) { left: 4px; top: 24px; }
 .lia-faiscas i:nth-child(2) { right: 2px; top: 30px; background: #f472b6; box-shadow: 0 0 9px rgba(244, 114, 182, .9); }
 .lia-faiscas i:nth-child(3) { left: 12px; top: 58px; }
-.lia-faiscas i:nth-child(4) { right: 10px; top: 12px; background: var(--lia-accent-2); box-shadow: 0 0 9px rgba(167, 139, 250, .9); }
+.lia-faiscas i:nth-child(4) { right: 10px; top: 12px; background: var(--lia-accent-2); box-shadow: 0 0 9px rgba(69, 210, 245, .9); }
 .lia-reacao-giro .lia-faiscas,
 .lia-reacao-tchal .lia-faiscas { opacity: 1; }
 .lia-reacao-giro .lia-faiscas i,
@@ -219,21 +194,21 @@ body.captura-sem-lia .lia-root {
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  background: linear-gradient(130deg, #241a44, #141a2b 70%);
+  background: linear-gradient(130deg, #123a5f, #0d1119 72%);
   border-bottom: 1px solid var(--lia-line);
 }
 .lia-mini-avatar {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: rgba(139, 92, 246, .18);
-  border: 1px solid rgba(167, 139, 250, .4);
+  background: rgba(41, 182, 230, .18);
+  border: 1px solid rgba(69, 210, 245, .45);
   display: grid;
   place-items: center;
   flex-shrink: 0;
   overflow: hidden;
 }
-.lia-mini-avatar .lia-svg { width: 46px; height: 46px; margin-top: 8px; }
+.lia-mini-avatar .lia-mascote-svg { width: 100%; height: 100%; }
 .lia-topo-texto { display: flex; flex-direction: column; min-width: 0; }
 .lia-topo-texto b { font-size: .88rem; color: #f1f5ff; }
 .lia-topo-texto span {
@@ -274,7 +249,7 @@ body.captura-sem-lia .lia-root {
   flex-direction: column;
   gap: 12px;
   background:
-    radial-gradient(120% 70% at 100% 0%, rgba(139, 92, 246, .08), transparent 60%),
+    radial-gradient(120% 70% at 100% 0%, rgba(41, 182, 230, .10), transparent 60%),
     var(--lia-bg);
 }
 .lia-mensagens::-webkit-scrollbar { width: 7px; }
@@ -295,7 +270,7 @@ body.captura-sem-lia .lia-root {
 }
 .lia-de-voce .lia-fala {
   border-radius: 13px 4px 13px 13px;
-  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  background: linear-gradient(135deg, #0f7fb8, #0b5f8c);
   border-color: transparent;
   color: #fff;
 }
@@ -383,16 +358,16 @@ body.captura-sem-lia .lia-root {
   text-align: left;
   padding: 7px 10px;
   border-radius: 999px;
-  border: 1px solid rgba(139, 92, 246, .35);
-  background: rgba(139, 92, 246, .1);
-  color: #cabffd;
+  border: 1px solid rgba(41, 182, 230, .38);
+  background: rgba(41, 182, 230, .1);
+  color: #a9e6fb;
   font-size: .66rem;
   line-height: 1.3;
   cursor: pointer;
 }
 .lia-sugestoes button:hover {
-  background: rgba(139, 92, 246, .22);
-  border-color: rgba(167, 139, 250, .6);
+  background: rgba(41, 182, 230, .22);
+  border-color: rgba(69, 210, 245, .65);
   color: #fff;
 }
 
@@ -433,7 +408,7 @@ body.captura-sem-lia .lia-root {
   outline: none;
 }
 .lia-form input::placeholder { color: #6f7c92; }
-.lia-form input:focus { border-color: var(--lia-accent); box-shadow: 0 0 0 3px rgba(139, 92, 246, .16); }
+.lia-form input:focus { border-color: var(--lia-accent); box-shadow: 0 0 0 3px rgba(41, 182, 230, .18); }
 .lia-form button {
   width: 38px;
   height: 38px;
@@ -447,7 +422,7 @@ body.captura-sem-lia .lia-root {
   cursor: pointer;
   font-size: 16px;
 }
-.lia-form button:hover:not(:disabled) { background: #9b72ff; transform: translateY(-1px); }
+.lia-form button:hover:not(:disabled) { background: #1fa7d8; transform: translateY(-1px); }
 .lia-form button:disabled { opacity: .45; cursor: not-allowed; }
 
 .lia-rodape {
@@ -503,8 +478,8 @@ body.captura-sem-lia .lia-root {
 }
 @keyframes lia-tchal-braco {
   0%, 100% { transform: rotate(0); }
-  35% { transform: rotate(26deg); }
-  70% { transform: rotate(-18deg); }
+  40% { transform: rotate(10deg); }
+  72% { transform: rotate(-7deg); }
 }
 @keyframes lia-expressao {
   0%, 100% { transform: scaleY(1) scaleX(1); }
@@ -516,17 +491,9 @@ body.captura-sem-lia .lia-root {
   28% { opacity: 1; }
   100% { opacity: 0; transform: scale(1.25) translateY(-20px); }
 }
-@keyframes lia-antenna {
-  0%, 100% { transform: rotate(-7deg); }
-  50% { transform: rotate(7deg); }
-}
 @keyframes lia-acenar {
   0%, 100% { transform: rotate(0); }
-  50% { transform: rotate(-32deg); }
-}
-@keyframes lia-nucleo {
-  0%, 100% { opacity: .6; transform: scale(.9); }
-  50% { opacity: 1; transform: scale(1.12); }
+  50% { transform: rotate(-16deg); }
 }
 @keyframes lia-selo {
   0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, .55); }
@@ -543,8 +510,8 @@ body.captura-sem-lia .lia-root {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lia-corpo, .lia-shadow, .lia-olhos, .lia-antenna, .lia-antenna-ball,
-  .lia-nucleo, .lia-selo, .lia-braco-esq, .lia-braco-dir, .lia-orbita,
+  .lia-corpo, .lia-shadow, .lia-olhos,
+  .lia-selo, .lia-braco-esq, .lia-braco-dir, .lia-orbita,
   .lia-faiscas i, .lia-mascote.lia-reacao-giro .lia-corpo,
   .lia-mascote.lia-reacao-tchal .lia-corpo, .lia-mascote.lia-reacao-tchal .lia-braco-dir,
   .lia-mascote.lia-reacao-tchal .lia-braco-esq, .lia-mascote.lia-reacao-tchal .lia-olhos,

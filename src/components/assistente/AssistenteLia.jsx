@@ -11,42 +11,15 @@ import {
   responderPergunta,
   SUGESTOES_ASSISTENTE,
 } from '../../utils/assistenteConhecimento'
+import { MASCOTE_LIA_SVG } from './mascoteLiaSvg'
 import './assistente-lia.css'
 
 function Mascote() {
   return (
-    <svg className="lia-svg" viewBox="0 0 120 142" aria-hidden="true">
-      <ellipse className="lia-shadow" cx="60" cy="133" rx="24" ry="5.5" />
-      <g className="lia-corpo">
-        <g className="lia-antenna">
-          <line x1="60" y1="25" x2="60" y2="12" />
-          <circle className="lia-antenna-ball" cx="60" cy="9" r="5" />
-        </g>
-        <rect className="lia-cabeca" x="25" y="24" width="70" height="56" rx="23" />
-        <rect className="lia-tela" x="33" y="33" width="54" height="36" rx="15" />
-        <g className="lia-olhos">
-          <ellipse cx="49" cy="50" rx="4.6" ry="6.4" />
-          <ellipse cx="71" cy="50" rx="4.6" ry="6.4" />
-          <circle className="lia-brilho" cx="47.5" cy="47.5" r="1.4" />
-          <circle className="lia-brilho" cx="69.5" cy="47.5" r="1.4" />
-        </g>
-        <circle className="lia-bochecha" cx="39.5" cy="61" r="3.2" />
-        <circle className="lia-bochecha" cx="80.5" cy="61" r="3.2" />
-        <path className="lia-boca" d="M52 61 Q60 67 68 61" />
-        <rect className="lia-tronco" x="33" y="84" width="54" height="33" rx="15" />
-        <circle className="lia-nucleo" cx="60" cy="100" r="7" />
-        <g className="lia-braco lia-braco-esq">
-          <rect x="19" y="89" width="15" height="9" rx="4.5" />
-        </g>
-        <g className="lia-braco lia-braco-dir">
-          <rect x="86" y="89" width="15" height="9" rx="4.5" />
-        </g>
-        <g className="lia-pernas">
-          <rect x="45" y="116" width="10" height="13" rx="5" />
-          <rect x="65" y="116" width="10" height="13" rx="5" />
-        </g>
-      </g>
-    </svg>
+    <span
+      className="lia-mascote-svg"
+      dangerouslySetInnerHTML={{ __html: MASCOTE_LIA_SVG }}
+    />
   )
 }
 

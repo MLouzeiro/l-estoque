@@ -1,18 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="M.Louzeiro">
-  <defs>
-    <linearGradient id="ml-grad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#a78bfa" />
-      <stop offset="1" stop-color="#6d28d9" />
-    </linearGradient>
-  </defs>
-  <rect x="16" y="16" width="480" height="480" rx="120" fill="url(#ml-grad)" />
-  <path
-    d="M132 356V168l124 122 124-122v188"
-    fill="none"
-    stroke="#ffffff"
-    stroke-width="46"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <circle cx="392" cy="384" r="20" fill="#7cf5c4" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="M Louzeiro">
+<rect width="512" height="512" rx="112" fill="#ffffff"/>
+<g transform="translate(256 256) scale(1.55) translate(-256 -272)">
+  <path d="M150 196 L196 152 L196 392 L150 392 Z" fill="#2cc3ec"/>
+  <path d="M150 392 L150 344 L196 392 Z" fill="#0d3457"/>
+  <path d="M196 152 L240 152 L276 340 L236 340 Z" fill="#2cc3ec"/>
+  <path d="M236 340 L276 340 L316 152 L272 152 Z" fill="#f79521"/>
+  <path d="M316 152 L362 196 L362 392 L316 392 Z" fill="#f79521"/>
+  <path d="M316 392 L362 392 L362 344 Z" fill="#d85f00"/>
+  <path d="M198 156 L208 156 L248 336 L238 336 Z" fill="#ffffff" opacity=".18"/>
+  <path d="M272 156 L282 156 L246 336 L236 336 Z" fill="#ffffff" opacity=".16"/>
+</g></svg>

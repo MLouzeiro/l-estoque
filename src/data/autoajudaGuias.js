@@ -44,7 +44,7 @@ export const GUIAS_AUTOAJUDA = [
         resposta: 'Os módulos exibidos dependem do plano da empresa e das permissões liberadas em Equipe & Permissões.',
       },
       {
-        pergunta: 'Para que serve o boneco animado no canto da tela?',
+        pergunta: 'Para que serve o personagem animado no canto da tela?',
         resposta: 'É a Lia, assistente do sistema. Ela responde dúvidas, mostra o guia da tela e abre a rota correspondente. Passe o mouse para receber um "Tchal!" e clique ou toque para conversar.',
       },
     ],
@@ -69,10 +69,10 @@ export const GUIAS_AUTOAJUDA = [
     passos: [
       {
         titulo: 'Encontre a Lia no canto inferior direito',
-        detalhe: 'O boneco fica fixo em todas as telas e se movimenta o tempo todo. Ao passar o mouse, ele cumprimenta com "Tchal!"; ao tocar, pode dar uma volta.',
+        detalhe: 'O personagem fica fixo em todas as telas e se movimenta o tempo todo. Ao passar o mouse, ele cumprimenta com "Tchal!"; ao tocar, pode dar uma volta.',
       },
       {
-        titulo: 'Clique ou toque no boneco para abrir o chat',
+        titulo: 'Clique ou toque no personagem para abrir o chat',
         detalhe: 'A Lia abre com uma saudação e sugestões de perguntas prontas. Você também pode digitar qualquer dúvida.',
       },
       {
