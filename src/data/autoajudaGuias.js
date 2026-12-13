@@ -43,6 +43,64 @@ export const GUIAS_AUTOAJUDA = [
         pergunta: 'Não vejo algum módulo no menu lateral. Por quê?',
         resposta: 'Os módulos exibidos dependem do plano da empresa e das permissões liberadas em Equipe & Permissões.',
       },
+      {
+        pergunta: 'Para que serve o boneco animado no canto da tela?',
+        resposta: 'É a Lia, assistente do sistema. Ela responde dúvidas, mostra o guia da tela e abre a rota correspondente. Passe o mouse para receber um "Tchal!" e clique ou toque para conversar.',
+      },
+    ],
+  },
+  {
+    id: 'assistente',
+    categoria: 'operacao',
+    rota: null,
+    rotas: [],
+    titulo: 'Assistente Lia (Ajuda em Tempo Real)',
+    subtitulo: 'Boneco animado que responde dúvidas e mostra o guia da tela na hora',
+    resumo:
+      'A Lia fica no canto inferior direito de todas as telas, sempre em movimento. Passe o mouse para ela dizer "Tchal!" e clique ou toque para abrir um chat com sugestões. Ao tocar, ela também gira ou dá um pulinho antes de abrir. Ela usa o conteúdo da Autoajuda para explicar qualquer tela, mostrar o passo a passo e abrir a rota correspondente.',
+    palavrasChave: ['assistente', 'lia', 'boneco', 'mascote', 'tchal', 'chat', 'duvida', 'pergunta', 'tempo real', 'ajuda'],
+    prints: [
+      {
+        src: '/ajuda/prints/assistente-lia.png',
+        titulo: 'Assistente Lia aberta',
+        legenda: 'Chat com sugestões, resposta da pergunta e guia completo com prints.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Encontre a Lia no canto inferior direito',
+        detalhe: 'O boneco fica fixo em todas as telas e se movimenta o tempo todo. Ao passar o mouse, ele cumprimenta com "Tchal!"; ao tocar, pode dar uma volta.',
+      },
+      {
+        titulo: 'Clique ou toque no boneco para abrir o chat',
+        detalhe: 'A Lia abre com uma saudação e sugestões de perguntas prontas. Você também pode digitar qualquer dúvida.',
+      },
+      {
+        titulo: 'Pergunte e veja o guia completo',
+        detalhe: 'Ao responder, ela mostra o guia da tela encontrada, os prints e o botão "Ir para a tela".',
+      },
+      {
+        titulo: 'Use a autoajuda como base',
+        detalhe: 'As respostas vêm dos guias da Central de Autoajuda. Se atualizar um guia, a Lia passa a explicar a versão nova.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'A Lia sabe usar todas as telas?',
+        resposta: 'Ela cobre as telas e fluxos documentados na Autoajuda: Dashboard, PDV, Estoque, Ordens, Financeiro, Contratos/NFS-e, Saúde/Uber-IR, CRM, Equipe, Pedidos/Relatórios e Perfil/Assinatura.',
+      },
+      {
+        pergunta: 'O que significa "Tchal!"?',
+        resposta: 'É o cumprimento da Lia quando você passa o mouse ou foca no boneco. Toque nela para ver uma reação e abrir o chat.',
+      },
+      {
+        pergunta: 'A Lia funciona no celular?',
+        resposta: 'Sim. No celular ela aparece menor no canto da tela e o painel se ajusta à largura.',
+      },
+      {
+        pergunta: 'Quem desenvolveu o sistema e a Lia?',
+        resposta: 'O L-Sistema, a assistente Lia e a marca M.Louzeiro foram criados por Marcio Louzeiro (M.Louzeiro).',
+      },
     ],
   },
   {
@@ -558,6 +616,7 @@ export function resolverGuiaDaRota(pathname = '/', search = '') {
   if (path.startsWith('/perfil') || path.startsWith('/assinatura')) {
     return GUIAS_AUTOAJUDA.find((g) => g.id === 'perfil-assinatura')
   }
+  if (path.startsWith('/ajuda')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'assistente')
   return GUIAS_AUTOAJUDA.find((g) => g.id === 'dashboard') || GUIAS_AUTOAJUDA[0]
 }
 

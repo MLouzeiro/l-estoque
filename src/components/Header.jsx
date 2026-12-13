@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import AjudaDrawer from "./ajuda/AjudaDrawer";
+import MarcaDesenvolvedor from "./marca/MarcaDesenvolvedor";
 
 export default function Header() {
   const { 
@@ -55,7 +56,6 @@ export default function Header() {
   const { theme, toggleTheme } = useTheme();
 
   const NOME_SISTEMA = getEditionName();
-  const DEVELOPER_NAME = "Marcio Louzeiro";
 
   // Detectar se está visualizando outra empresa
   const visualizandoOutraEmpresa = isSuperAdmin && empresa?.id !== perfil?.organizacao_id;
@@ -553,10 +553,9 @@ export default function Header() {
           >
             <LogOut size={18} /> Sair
           </button>
-          <p className="text-[10px] text-slate-400">
-            Desenvolvido por{" "}
-            <span className="font-bold text-slate-600 dark:text-slate-500">{DEVELOPER_NAME}</span>
-          </p>
+          <div className="text-[10px] text-slate-400 flex items-center justify-center">
+            <MarcaDesenvolvedor tamanho={15} prefixo="Desenvolvido por" />
+          </div>
         </div>
       </div>
 

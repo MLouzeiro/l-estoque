@@ -23,6 +23,8 @@ npx vitest run __tests__/lib/autoajuda.test.js
 npm run build
 npm run lint
 npm run ajuda:prints
+npm run lia:exportar
+npm run lia:instalar -- <destino> --public
 ```
 
 Variáveis principais em `.env`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
@@ -34,7 +36,7 @@ Credenciais de QA em `.env.test`; nunca commitar `.env`, `.env.test` ou chaves r
 src/
 ├── pages/                 # telas e rotas
 ├── pages/v2/              # telas novas (NotasV2, ContratosV2, etc.)
-├── components/            # UI compartilhada, incluindo fiscal/
+├── components/            # UI compartilhada, incluindo fiscal/ e assistente/ (Lia)
 ├── services/              # acesso ao Supabase por domínio
 ├── utils/                 # cálculos, PDFs, competências e helpers
 ├── contexts/              # Auth, Empresa
@@ -45,6 +47,9 @@ supabase/migrations/       # migrations SQL versionadas
 __tests__/                 # testes Vitest
 scripts/ajuda/             # captura de prints da Autoajuda
 public/ajuda/prints/       # prints referenciados pelos guias
+integracao/lia/            # widget da Lia portátil (JS/CSS sem dependências)
+scripts/exportar-lia.mjs   # exporta guias/conhecimento para integracao/lia
+scripts/instalar-lia.mjs   # instala o widget em outro projeto
 ```
 
 ## Regras de código
@@ -76,6 +81,7 @@ Sempre que criar, alterar ou remover tela, fluxo, botão, regra de negócio ou f
 3. Se houver mudança visual, rode `npm run ajuda:prints` e ajuste `scripts/ajuda/capturar-prints.mjs` se necessário.
 4. Garanta que todos os prints referenciados existam.
 5. Rode `npx vitest run __tests__/lib/autoajuda.test.js` antes de finalizar.
+6. A assistente Lia (`src/components/assistente/`) usa os mesmos guias como fonte de conhecimento; após alterar guias, rode também `npx vitest run __tests__/utils/assistenteConhecimento.test.js`.
 
 ## Economia de tokens e manutenção
 

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exemplo - Assistente Lia</title>
+  <link rel="stylesheet" href="./lia.css" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0b0f16;
+      color: #e6eaf4;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 20px; }
+    h1 { font-size: 1.8rem; margin: 0 0 8px; }
+    p { color: #9aa6ba; line-height: 1.6; }
+    code { color: #7cf5c4; }
+    .aviso {
+      margin-top: 24px;
+      padding: 14px 16px;
+      border: 1px solid #2a3550;
+      border-radius: 12px;
+      background: #111725;
+      font-size: .85rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Assistente Lia</h1>
+    <p>Passe o mouse no mascote para receber um <code>Tchal!</code>. Clique nele para girar ou dar um pulinho e abrir o chat.</p>
+    <p>Pergunte por <code>Como cadastrar um cliente?</code>, <code>Como acompanhar pedidos?</code> ou <code>Como emitir uma nota?</code>.</p>
+    <div class="aviso">
+      Destino da navegacao: <b id="destino">nenhum</b>
+    </div>
+  </main>
+
+  <script>
+    window.LIA_CONFIG = {
+      nome: 'Lia',
+      desenvolvedor: 'M.Louzeiro',
+      saudacao: 'Tchal! Eu sou a Lia. Escolha uma sugestao ou pergunte sobre qualquer tela.',
+      rotasOcultas: [],
+      sugestoes: [
+        'Como cadastrar um cliente?',
+        'Como acompanhar pedidos?',
+        'Como emitir uma nota?'
+      ],
+      guias: [
+        {
+          id: 'clientes',
+          titulo: 'Clientes',
+          subtitulo: 'Cadastro, busca e historico de contatos',
+          resumo: 'A tela de Clientes concentra os dados de contato, o historico e as oportunidades de cada cliente.',
+          rota: '/clientes',
+          palavrasChave: ['cliente', 'clientes', 'cadastro', 'contato', 'historico'],
+          passos: [
+            { titulo: 'Abra a tela de Clientes', detalhe: 'Use o menu lateral e clique em Clientes.' },
+            { titulo: 'Clique em Novo cliente', detalhe: 'Preencha nome, telefone e e-mail; os demais dados sao opcionais.' },
+            { titulo: 'Salve o cadastro', detalhe: 'O cliente aparece na lista e pode ser vinculado a pedidos e oportunidades.' }
+          ],
+          duvidas: [
+            { pergunta: 'Posso editar um cliente depois?', resposta: 'Sim. Abra o cliente na lista, clique em Editar e salve as alteracoes.' },
+            { pergunta: 'Onde vejo o historico?', resposta: 'O historico fica na aba do cliente, junto com as oportunidades e pedidos vinculados.' }
+          ]
+        },
+        {
+          id: 'pedidos',
+          titulo: 'Pedidos',
+          subtitulo: 'Acompanhamento de pedidos e status de entrega',
+          resumo: 'A tela de Pedidos mostra os pedidos recebidos, o status de producao e a entrega.',
+          rota: '/pedidos',
+          palavrasChave: ['pedido', 'pedidos', 'entrega', 'status', 'producao'],
+          passos: [
+            { titulo: 'Abra Pedidos', detalhe: 'A lista mostra os pedidos mais recentes e o status atual.' },
+            { titulo: 'Clique em um pedido', detalhe: 'Veja os itens, o cliente e o historico de alteracoes.' },
+            { titulo: 'Atualize o status', detalhe: 'Use o seletor de status para mover o pedido entre as etapas.' }
+          ],
+          duvidas: [
+            { pergunta: 'Como cancelar um pedido?', resposta: 'Abra o pedido, clique em Cancelar e confirme o motivo do cancelamento.' }
+          ]
+        },
+        {
+          id: 'notas',
+          titulo: 'Notas fiscais',
+          subtitulo: 'Emissao e consulta de NFS-e',
+          resumo: 'A tela de Notas fiscais permite emitir NFS-e, consultar notas existentes e baixar o PDF.',
+          rota: '/notas-fiscais',
+          palavrasChave: ['nota', 'notas', 'nfse', 'fiscal', 'emitir', 'pdf'],
+          passos: [
+            { titulo: 'Abra Notas fiscais', detalhe: 'A lista mostra as notas emitidas e o status de cada uma.' },
+            { titulo: 'Clique em Emitir NFS-e', detalhe: 'Escolha o cliente, o servico e o valor da nota.' },
+            { titulo: 'Confirme a emissao', detalhe: 'Depois de emitir, use o botao de PDF para baixar o documento.' }
+          ],
+          duvidas: [
+            { pergunta: 'Posso corrigir uma nota?', resposta: 'Depende do status. Notas ainda nao transmitidas podem ser editadas; depois da transmissao, e preciso cancelar e emitir outra.' }
+          ]
+        }
+      ],
+      onNavegar: function (rota) {
+        document.getElementById('destino').textContent = rota
+      }
+    }
+  </script>
+  <script src="./lia.js"></script>
+</body>
+</html>

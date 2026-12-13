@@ -56,6 +56,15 @@ if (!envTest.BASE_URL) {
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
 
+await page.addInitScript(() => {
+  const esconderLia = () => document.body?.classList.add('captura-sem-lia')
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', esconderLia, { once: true })
+  } else {
+    esconderLia()
+  }
+})
+
 async function esperarTela() {
   await page.waitForLoadState('networkidle').catch(() => {})
   await page.waitForTimeout(1600)
@@ -136,6 +145,17 @@ try {
   await irESalvar('/pedidos', 'pedidos.png')
   await irESalvar('/relatorios', 'relatorios.png')
   await irESalvar('/perfil', 'perfil.png')
+
+  await page.evaluate(() => document.body.classList.remove('captura-sem-lia'))
+  const mascoteLia = page.locator('[data-lia-mascote]')
+  if (await mascoteLia.count()) {
+    await mascoteLia.first().click()
+    await page.waitForTimeout(900)
+    await salvar('assistente-lia.png')
+    await page.keyboard.press('Escape').catch(() => {})
+  } else {
+    console.warn('! mascote da Lia não encontrado; assistente-lia.png não foi gerado')
+  }
 } finally {
   await browser.close()
   if (dev) dev.kill()

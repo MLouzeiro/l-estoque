@@ -43,6 +43,7 @@ describe('autoajudaGuias', () => {
     expect(resolverGuiaDaRota('/equipe')?.id).toBe('equipe')
     expect(resolverGuiaDaRota('/pedidos')?.id).toBe('pedidos-relatorios')
     expect(resolverGuiaDaRota('/perfil')?.id).toBe('perfil-assinatura')
+    expect(resolverGuiaDaRota('/ajuda')?.id).toBe('assistente')
   })
 
   it('filtra guias por palavra-chave e categoria', () => {

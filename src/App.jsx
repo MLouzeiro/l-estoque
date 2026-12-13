@@ -179,9 +179,12 @@ const LayoutV2 = () => <AppShell />;
 const LayoutComHeader = () => (
   <>
     <Header />
-    <div className="pt-16 px-4 pb-6">
+    <div className="pt-16 px-4 pb-2">
       <Outlet />
     </div>
+    <footer className="pb-6 text-center text-[11px] text-slate-400 dark:text-slate-500">
+      <MarcaDesenvolvedor tamanho={15} prefixo="Desenvolvido por" />
+    </footer>
   </>
 );
 
@@ -306,6 +309,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/login" replace />} />
           
         </Routes>
+        {user && <AssistenteLia />}
       </div>
     </Router>
   );
@@ -326,4 +330,6 @@ import Catalogo from './pages/Catalogo';
 import AdminPlanos from './pages/AdminPlanos';
 import AdminEmpresas from './pages/AdminEmpresas';
 import AppShell from './components/v2/AppShell';
+import AssistenteLia from './components/assistente/AssistenteLia';
+import MarcaDesenvolvedor from './components/marca/MarcaDesenvolvedor';
 import './styles/mockup-v2.css';

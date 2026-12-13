@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import { Loader2, Mail, Lock, LogIn, AlertCircle } from "lucide-react";
+import MarcaDesenvolvedor from "../components/marca/MarcaDesenvolvedor";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -128,9 +129,9 @@ export default function Login() {
           </form>
 
           <div className="mt-8 text-center">
-             <p className="text-xs text-slate-400 dark:text-slate-600 font-medium">
-               Desenvolvido por Louzeiro
-             </p>
+             <div className="text-xs text-slate-400 dark:text-slate-600 font-medium">
+               <MarcaDesenvolvedor tamanho={15} prefixo="Desenvolvido por" />
+             </div>
           </div>
         </div>
       </div>

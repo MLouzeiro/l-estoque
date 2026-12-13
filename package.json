@@ -10,7 +10,9 @@
         "preview": "vite preview",
         "test": "vitest run",
         "test:watch": "vitest",
-        "ajuda:prints": "node scripts/ajuda/capturar-prints.mjs"
+        "ajuda:prints": "node scripts/ajuda/capturar-prints.mjs",
+        "lia:exportar": "node scripts/exportar-lia.mjs",
+        "lia:instalar": "node scripts/instalar-lia.mjs"
     },
     "dependencies": {
         "@supabase/supabase-js": "^2.90.1",

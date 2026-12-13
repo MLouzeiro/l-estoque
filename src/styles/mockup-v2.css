@@ -124,6 +124,8 @@
 .lsys-v2 .side-org .org-mark { width:32px; height:32px; border-radius:9px; background:linear-gradient(135deg,#7c3aed,#4c1d95); display:grid; place-items:center; font-family:var(--font-display); font-weight:700; color:#fff; }
 .lsys-v2 .side-org b { font-size:.72rem; font-weight:600; display:block; }
 .lsys-v2 .side-org span { font-size:.62rem; color:var(--muted); }
+.lsys-v2 .side-credit { margin-top:10px; padding:2px 12px 0; font-size:.58rem; color:var(--muted-2); }
+.lsys-v2 .side-credit b { color:var(--muted); font-weight:600; }
 
 .lsys-v2 .main-col { display:flex; flex-direction:column; min-width:0; }
 .lsys-v2 .topbar {

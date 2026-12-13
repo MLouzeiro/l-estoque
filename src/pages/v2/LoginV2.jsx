@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { supabase } from '../../lib/supabaseClient'
 import { useAuth } from "../../contexts/AuthContext";
+import MarcaDesenvolvedor from "../../components/marca/MarcaDesenvolvedor";
 
 export default function LoginV2() {
   const navigate = useNavigate();
@@ -65,7 +66,7 @@ export default function LoginV2() {
             </div>
           </div>
           <div style={{ position: "relative", zIndex: 2, fontSize: ".7rem", color: "#5b6678" }}>
-            © 2026 · Desenvolvido por Louzeiro
+            © 2026 · <MarcaDesenvolvedor tamanho={18} prefixo="Desenvolvido por" />
           </div>
         </div>
 
