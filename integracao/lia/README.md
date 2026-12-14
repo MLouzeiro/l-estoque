@@ -29,9 +29,9 @@ Antes do `</body>`:
 <link rel="stylesheet" href="/lia/lia.css" />
 <script>
   window.LIA_CONFIG = {
-    nome: 'Lia',
+    nome: 'Léo',
     desenvolvedor: 'M.Louzeiro',
-    saudacao: 'Tchal! Eu sou a Lia. Como posso ajudar?',
+    saudacao: 'Tchal! Eu sou o Léo. Como posso ajudar?',
     rotasOcultas: ['/pdv'],
     sugestoes: ['Como cadastrar um cliente?'],
     guias: [],

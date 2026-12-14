@@ -45,7 +45,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         pergunta: 'Para que serve o personagem animado no canto da tela?',
-        resposta: 'É a Lia, assistente do sistema. Ela responde dúvidas, mostra o guia da tela e abre a rota correspondente. Passe o mouse para receber um "Tchal!" e clique ou toque para conversar.',
+        resposta: 'É o Léo, assistente do sistema. Ele responde dúvidas, mostra o guia da tela e abre a rota correspondente. Passe o mouse para receber um "Tchal!" e clique ou toque para conversar.',
       },
     ],
   },
@@ -54,52 +54,52 @@ export const GUIAS_AUTOAJUDA = [
     categoria: 'operacao',
     rota: null,
     rotas: [],
-    titulo: 'Assistente Lia (Ajuda em Tempo Real)',
-    subtitulo: 'Boneco animado que responde dúvidas e mostra o guia da tela na hora',
+    titulo: 'Assistente Léo (Ajuda em Tempo Real)',
+    subtitulo: 'Personagem animado que responde dúvidas e mostra o guia da tela na hora',
     resumo:
-      'A Lia fica no canto inferior direito de todas as telas, sempre em movimento. Passe o mouse para ela dizer "Tchal!" e clique ou toque para abrir um chat com sugestões. Ao tocar, ela também gira ou dá um pulinho antes de abrir. Ela usa o conteúdo da Autoajuda para explicar qualquer tela, mostrar o passo a passo e abrir a rota correspondente.',
-    palavrasChave: ['assistente', 'lia', 'boneco', 'mascote', 'tchal', 'chat', 'duvida', 'pergunta', 'tempo real', 'ajuda'],
+      'O Léo fica no canto inferior direito de todas as telas, sempre em movimento. Passe o mouse para ele dizer "Tchal!" e clique ou toque para abrir um chat com sugestões. Ao tocar, ele também gira ou dá um pulinho antes de abrir. Ele usa o conteúdo da Autoajuda para explicar qualquer tela, mostrar o passo a passo e abrir a rota correspondente.',
+    palavrasChave: ['assistente', 'lia', 'leo', 'léo', 'personagem', 'mascote', 'tchal', 'chat', 'duvida', 'pergunta', 'tempo real', 'ajuda'],
     prints: [
       {
         src: '/ajuda/prints/assistente-lia.png',
-        titulo: 'Assistente Lia aberta',
+        titulo: 'Assistente Léo aberto',
         legenda: 'Chat com sugestões, resposta da pergunta e guia completo com prints.',
       },
     ],
     passos: [
       {
-        titulo: 'Encontre a Lia no canto inferior direito',
+        titulo: 'Encontre o Léo no canto inferior direito',
         detalhe: 'O personagem fica fixo em todas as telas e se movimenta o tempo todo. Ao passar o mouse, ele cumprimenta com "Tchal!"; ao tocar, pode dar uma volta.',
       },
       {
         titulo: 'Clique ou toque no personagem para abrir o chat',
-        detalhe: 'A Lia abre com uma saudação e sugestões de perguntas prontas. Você também pode digitar qualquer dúvida.',
+        detalhe: 'O Léo abre com uma saudação e sugestões de perguntas prontas. Você também pode digitar qualquer dúvida.',
       },
       {
         titulo: 'Pergunte e veja o guia completo',
-        detalhe: 'Ao responder, ela mostra o guia da tela encontrada, os prints e o botão "Ir para a tela".',
+        detalhe: 'Ao responder, ele mostra o guia da tela encontrada, os prints e o botão "Ir para a tela".',
       },
       {
         titulo: 'Use a autoajuda como base',
-        detalhe: 'As respostas vêm dos guias da Central de Autoajuda. Se atualizar um guia, a Lia passa a explicar a versão nova.',
+        detalhe: 'As respostas vêm dos guias da Central de Autoajuda. Se atualizar um guia, o Léo passa a explicar a versão nova.',
       },
     ],
     duvidas: [
       {
-        pergunta: 'A Lia sabe usar todas as telas?',
-        resposta: 'Ela cobre as telas e fluxos documentados na Autoajuda: Dashboard, PDV, Estoque, Ordens, Financeiro, Contratos/NFS-e, Saúde/Uber-IR, CRM, Equipe, Pedidos/Relatórios e Perfil/Assinatura.',
+        pergunta: 'O Léo sabe usar todas as telas?',
+        resposta: 'Ele cobre as telas e fluxos documentados na Autoajuda: Dashboard, PDV, Estoque, Ordens, Financeiro, Contratos/NFS-e, Saúde/Uber-IR, CRM, Equipe, Pedidos/Relatórios e Perfil/Assinatura.',
       },
       {
         pergunta: 'O que significa "Tchal!"?',
-        resposta: 'É o cumprimento da Lia quando você passa o mouse ou foca no boneco. Toque nela para ver uma reação e abrir o chat.',
+        resposta: 'É o cumprimento do Léo quando você passa o mouse ou foca no personagem. Toque nele para ver uma reação e abrir o chat.',
       },
       {
-        pergunta: 'A Lia funciona no celular?',
-        resposta: 'Sim. No celular ela aparece menor no canto da tela e o painel se ajusta à largura.',
+        pergunta: 'O Léo funciona no celular?',
+        resposta: 'Sim. No celular ele aparece menor no canto da tela e o painel se ajusta à largura.',
       },
       {
-        pergunta: 'Quem desenvolveu o sistema e a Lia?',
-        resposta: 'O L-Sistema, a assistente Lia e a marca M.Louzeiro foram criados por Marcio Louzeiro (M.Louzeiro).',
+        pergunta: 'Quem desenvolveu o sistema e o Léo?',
+        resposta: 'O L-Sistema, o assistente Léo e a marca M.Louzeiro foram criados por Marcio Louzeiro (M.Louzeiro).',
       },
     ],
   },

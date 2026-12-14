@@ -37,7 +37,7 @@ describe('assistenteConhecimento', () => {
   })
 
   it('responde sobre a autoria e a marca do desenvolvedor', () => {
-    const resposta = responderPergunta('Quem desenvolveu o sistema e a Lia?')
+    const resposta = responderPergunta('Quem desenvolveu o sistema e o Léo?')
     expect(resposta.guia?.id).toBe('assistente')
     expect(resposta.resposta).toMatch(/M\.Louzeiro/)
   })

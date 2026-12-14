@@ -99,7 +99,7 @@ export default function AssistenteLia() {
       titulo: tipo === 'giro' ? 'Uhuu!' : 'Tchal!',
       detalhe: tipo === 'giro'
         ? 'Dei uma volta! Agora clique para conversar.'
-        : `Sou a ${ASSISTENTE_NOME}. Clique para conversar.`,
+        : `Sou o ${ASSISTENTE_NOME}. Clique para conversar.`,
     })
     window.requestAnimationFrame(() => {
       setReacao(tipo)
@@ -203,7 +203,7 @@ export default function AssistenteLia() {
 
             {pensando && (
               <div className="lia-mensagem lia-de-lia">
-                <div className="lia-digitando" aria-label="Lia está pensando">
+                <div className="lia-digitando" aria-label={`${ASSISTENTE_NOME} está pensando`}>
                   <span /><span /><span />
                 </div>
               </div>
@@ -247,7 +247,7 @@ export default function AssistenteLia() {
         aria-live="polite"
       >
         <b>{balao?.titulo || 'Tchal!'}</b>
-        <span>{balao?.detalhe || `Sou a ${ASSISTENTE_NOME}. Clique para conversar.`}</span>
+        <span>{balao?.detalhe || `Sou o ${ASSISTENTE_NOME}. Clique para conversar.`}</span>
       </div>
 
       <button
@@ -259,7 +259,7 @@ export default function AssistenteLia() {
         onMouseLeave={() => setComBalao(false)}
         onFocus={() => setComBalao(true)}
         onBlur={() => setComBalao(false)}
-        aria-label={`Abrir ${ASSISTENTE_NOME}, a assistente do sistema`}
+        aria-label={`Abrir ${ASSISTENTE_NOME}, o assistente do sistema`}
         title={`${ASSISTENTE_NOME} · assistente do sistema`}
       >
         <span className="lia-orbita" aria-hidden="true" />

@@ -150,7 +150,7 @@ try {
   const mascoteLia = page.locator('[data-lia-mascote]')
   if (await mascoteLia.count()) {
     await mascoteLia.first().click()
-    await page.waitForTimeout(900)
+    await page.waitForTimeout(1500)
     await salvar('assistente-lia.png')
     await page.keyboard.press('Escape').catch(() => {})
   } else {
