@@ -52,4 +52,4 @@ playwright-report/
 .playwright-mcp/
 *-shots/
 insp-*.png
-saude-*.png
+/saude-*.png

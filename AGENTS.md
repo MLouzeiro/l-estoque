@@ -100,3 +100,4 @@ Sempre que criar, alterar ou remover tela, fluxo, botão, regra de negócio ou f
 - `supabase/migrations/014_saude_uber_ir.sql` ainda pode não estar aplicada no ambiente de QA.
 - `public/ajuda/prints/modal-corrida-uber.png` só pode ser capturado após a migration 014.
 - O guia Uber/IR atualmente não referencia esse print enquanto a tela estiver indisponível.
+- `public/ajuda/prints/saude-contador.png` é capturado com o aviso de indisponibilidade enquanto a 014 não estiver no QA; recapture após aplicar a migration.

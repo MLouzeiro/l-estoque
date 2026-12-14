@@ -132,12 +132,38 @@ export function agregarCorridas(corridas) {
   return { total, porMes }
 }
 
+// Rendas extras tributáveis: receitas lançadas no Meu Dinheiro que não são
+// corridas de aplicativo e não são rendas já tratadas à parte (CLT, dividendos,
+// presentes). Entram no carnê-leão do mês e nos rendimentos do ajuste anual.
+export const RENDAS_EXTRAS_NAO_TRIBUTAVEIS = ['Salário', 'Dividendos', 'Presente']
+
+export function agregarOutrasRendas(transacoes = [], { ano } = {}) {
+  let total = 0
+  const porMes = new Map()
+  for (const t of transacoes || []) {
+    if (!t || t.tipo !== 'receita' || t.corrida_id || t.efetivada === false) continue
+    const categoria = String(t.categoria || 'Outros')
+    if (RENDAS_EXTRAS_NAO_TRIBUTAVEIS.some((c) => c.toLowerCase() === categoria.toLowerCase())) continue
+    const data = String(t.data || '')
+    if (ano && data.slice(0, 4) !== String(ano)) continue
+    const valor = cent(t.valor)
+    if (valor <= 0) continue
+    total += valor
+    const mes = data.slice(0, 7)
+    porMes.set(mes, (porMes.get(mes) || 0) + valor)
+  }
+  return { total, porMes }
+}
+
 export function calcularCarneLeaoAgregado(agregado, {
   tabela, aplicarReducao = true, dependentes = 0, outrasDeducoesCents = 0,
+  rendimentoExtraCents = 0, despesasExtraCents = 0,
 } = {}) {
   const t = tabela || tabelaDoAno(2026).mensal
-  const rendimento = pos(agregado?.bruto) + pos(agregado?.gorjeta)
+  const rendimentoUber = pos(agregado?.bruto) + pos(agregado?.gorjeta)
+  const rendimento = rendimentoUber + pos(rendimentoExtraCents)
   const deducoesLegais = pos(agregado?.taxa) + pos(agregado?.custos) +
+    pos(despesasExtraCents) +
     pos(outrasDeducoesCents) + pos(dependentes) * t.deducaoDependente
   const descontoSimplificado = pos(t.descontoSimplificado)
   const baseCompleta = Math.max(0, rendimento - deducoesLegais)
@@ -149,7 +175,7 @@ export function calcularCarneLeaoAgregado(agregado, {
   const reducaoSobreImposto = aplicarReducao ? Math.min(calc.imposto, reducaoMensal(rendimento, t)) : 0
   const imposto = Math.max(0, calc.imposto - reducaoSobreImposto)
   return {
-    rendimento, despesas, base, deducoesLegais, descontoSimplificado,
+    rendimento, rendimentoUber, despesas, base, deducoesLegais, descontoSimplificado,
     baseCompleta, baseSimplificada, usarSimplificado,
     impostoTabela: calc.imposto, reducao: reducaoSobreImposto, imposto,
     aliquota: calc.aliquota,
@@ -159,14 +185,16 @@ export function calcularCarneLeaoAgregado(agregado, {
 export function calcularIrAnual({
   rendaClt = 0, irrfClt = 0, previdencia = 0, dependentes = 0, instrucao = 0,
   saude = 0, pensao = 0, outrasDeducoes = 0, uberBruto = 0, uberDespesas = 0,
+  outrasRendasBruto = 0, outrasRendasDespesas = 0,
   carneLeaoPago = 0, tabela, regime = 'auto',
 } = {}) {
   const t = tabela || tabelaDoAno(2026).anual
-  const rendimentos = cent(rendaClt) + cent(uberBruto)
+  const outrasRendas = cent(outrasRendasBruto)
+  const rendimentos = cent(rendaClt) + cent(uberBruto) + outrasRendas
   const dependentesCents = pos(dependentes) * t.deducaoDependente
   const instrucaoAplicavel = Math.min(cent(instrucao), t.limiteEducacao ?? cent(instrucao))
   const deducoesCompletas = cent(previdencia) + dependentesCents + instrucaoAplicavel +
-    cent(saude) + cent(pensao) + cent(outrasDeducoes) + cent(uberDespesas)
+    cent(saude) + cent(pensao) + cent(outrasDeducoes) + cent(uberDespesas) + cent(outrasRendasDespesas)
   const baseCompleta = Math.max(0, rendimentos - deducoesCompletas)
   const descontoSimplificado = Math.min(Math.round(rendimentos * 0.2), t.descontoSimplificado)
   const baseSimplificada = Math.max(0, rendimentos - descontoSimplificado)
@@ -179,7 +207,7 @@ export function calcularIrAnual({
   const jaPago = cent(irrfClt) + cent(carneLeaoPago)
   const saldo = impostoDevido - jaPago
   return {
-    rendimentos, deducoesCompletas, baseCompleta, descontoSimplificado, baseSimplificada,
+    rendimentos, outrasRendas, deducoesCompletas, baseCompleta, descontoSimplificado, baseSimplificada,
     usarSimplificado, base, impostoTabela: calc.imposto, reducao: reducaoSobreImposto,
     impostoDevido, jaPago, saldo,
     aliquota: calc.aliquota,
@@ -218,11 +246,12 @@ export function calcularMei({ faturamentoBruto = 0, dasMensalCents = 0, mesesDas
   }
 }
 
-export function diagnosticarIr({ agregado, meses, anual, tabela, guias = {}, mei = null } = {}) {
+export function diagnosticarIr({ agregado, meses, anual, tabela, guias = {}, mei = null, outrasRendas = 0 } = {}) {
   const achados = []
   const add = (severidade, titulo, detalhe) => achados.push({ severidade, titulo, detalhe })
   const total = agregado?.total || {}
   const corridas = Number(total.corridas) || 0
+  const outrasRendasCents = pos(outrasRendas)
 
   if (mei) {
     const faturamento = Number(mei.faturamento) || 0
@@ -309,6 +338,12 @@ export function diagnosticarIr({ agregado, meses, anual, tabela, guias = {}, mei
       add('info', 'Múltiplas fontes de renda',
         'Salário e Uber entram no mesmo ajuste anual. A redução mensal aplicada em cada fonte isoladamente pode exigir complementação na declaração.')
     }
+  }
+
+  if (outrasRendasCents > 0) {
+    add('info', 'Rendas extras tributáveis',
+      `${centsToBRL(outrasRendasCents)} em receitas fora do Uber (freelance, renda extra e outros). ` +
+      'Elas entram no carnê-leão do mês de recebimento e nos rendimentos tributáveis da declaração anual; guarde os recibos.')
   }
 
   add('info', 'Estimativa, não substitui contador',

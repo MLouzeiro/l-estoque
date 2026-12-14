@@ -39,6 +39,7 @@ describe('autoajudaGuias', () => {
     expect(resolverGuiaDaRota('/notas-fiscais')?.id).toBe('notas-fiscais')
     expect(resolverGuiaDaRota('/saude', '?ambiente=empresarial&aba=dashboard')?.id).toBe('saude')
     expect(resolverGuiaDaRota('/saude', '?ambiente=pessoal&aba=uberir')?.id).toBe('uber-ir')
+    expect(resolverGuiaDaRota('/saude', '?ambiente=pessoal&aba=contador')?.id).toBe('contador')
     expect(resolverGuiaDaRota('/crm/clientes')?.id).toBe('crm')
     expect(resolverGuiaDaRota('/equipe')?.id).toBe('equipe')
     expect(resolverGuiaDaRota('/pedidos')?.id).toBe('pedidos-relatorios')

@@ -14,6 +14,7 @@ import SaudeMetas from './SaudeMetas'
 import SaudeFluxo from './SaudeFluxo'
 import SaudeAlertas from './SaudeAlertas'
 import SaudeUberIR from './SaudeUberIR'
+import SaudeContador from './SaudeContador'
 import { construirAnalise, gerarRecomendacoes } from '../../../utils/saudeInteligencia'
 import { mesclarFinanceiroOficial } from '../../../utils/saudeCalculos'
 import { diaFortaleza } from '../../../utils/data'
@@ -28,6 +29,7 @@ const ABAS = [
   { id: 'consultor', label: 'Consultor' },
   { id: 'metas', label: 'Objetivos' },
   { id: 'uberir', label: 'Uber & IR' },
+  { id: 'contador', label: 'Contador' },
 ]
 const AMBIENTES = [
   { id: 'pessoal', label: 'Pessoal' },
@@ -74,7 +76,7 @@ export default function SaudePage() {
   const pronto = !!status?.pronto
   const espaco = useMemo(() => espacos.find((e) => e.id === espacoId) || null, [espacos, espacoId])
   const abasVisiveis = useMemo(
-    () => (isEmpresa ? ABAS.filter((t) => t.id !== 'dinheiro' && t.id !== 'dividas' && t.id !== 'uberir') : ABAS),
+    () => (isEmpresa ? ABAS.filter((t) => !['dinheiro', 'dividas', 'uberir', 'contador'].includes(t.id)) : ABAS),
     [isEmpresa],
   )
   const abaAtiva = abasVisiveis.some((t) => t.id === aba) ? aba : 'dashboard'
@@ -192,6 +194,7 @@ export default function SaudePage() {
         : abaAtiva === 'consultor' ? <SaudeConsultor {...propsTab} />
         : abaAtiva === 'metas' ? <SaudeMetas {...propsTab} />
         : abaAtiva === 'uberir' ? <SaudeUberIR {...propsTab} />
+        : abaAtiva === 'contador' ? <SaudeContador {...propsTab} />
         : null}
 
       {novoFamiliar && (

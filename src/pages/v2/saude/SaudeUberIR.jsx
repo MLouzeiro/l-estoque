@@ -4,7 +4,7 @@ import { Modal, Field, Badge, toast } from '../../../components/v2/ui'
 import { centsToBRL } from '../../../utils/money'
 import { diaFortaleza } from '../../../utils/data'
 import {
-  agregarCorridas, calcularCarneLeaoAgregado, calcularIrAnual, calcularMei, diagnosticarIr,
+  agregarCorridas, agregarOutrasRendas, calcularCarneLeaoAgregado, calcularIrAnual, calcularMei, diagnosticarIr,
   dataVencimentoCarneLeao, rotuloMes, tabelaDoAno,
 } from '../../../utils/irCalculos'
 import { parseExtrato, ehCorridaUber, plataformaDe } from '../../../utils/extratoImport'
@@ -81,6 +81,10 @@ export default function SaudeUberIR({ espaco, dados, reload, pronto, inteligenci
     [dados.corridas, ano],
   )
   const agregado = useMemo(() => agregarCorridas(corridasAno), [corridasAno])
+  const outrasRendas = useMemo(
+    () => agregarOutrasRendas(dados.transacoes || [], { ano }),
+    [dados.transacoes, ano],
+  )
   const tabela = useMemo(() => tabelaDoAno(ano), [ano])
   const guiasPorMes = useMemo(() => Object.fromEntries(guias.map((g) => [g.mes, g])), [guias])
   const ehMei = config.regime === 'mei'
@@ -93,23 +97,26 @@ export default function SaudeUberIR({ espaco, dados, reload, pronto, inteligenci
   const meses = useMemo(() => {
     const chaves = new Set(agregado.porMes.keys())
     for (const g of guias) chaves.add(`${ano}-${String(g.mes).padStart(2, '0')}`)
+    for (const mes of outrasRendas.porMes.keys()) chaves.add(mes)
     const vazio = { corridas: 0, bruto: 0, gorjeta: 0, taxa: 0, custos: 0, liquido: 0 }
     return [...chaves].sort().map((mes) => {
       const mesNum = Number(mes.slice(5, 7))
       const agg = agregado.porMes.get(mes) || vazio
+      const extraMes = outrasRendas.porMes.get(mes) || 0
       const carneLeao = calcularCarneLeaoAgregado(agg, {
         tabela: tabela.mensal,
         aplicarReducao: config.aplicar_reducao_mensal !== false,
         dependentes: numero(config.dependentes),
         outrasDeducoesCents: reaisEmCents(config.outras_deducoes_mensais),
+        rendimentoExtraCents: extraMes,
       })
       return {
-        mes, mesNum, agg, carneLeao,
+        mes, mesNum, agg, carneLeao, extraMes,
         guia: guiasPorMes[mesNum] || null,
         vencimento: dataVencimentoCarneLeao(mes),
       }
-    }).filter((m) => m.agg.corridas > 0 || m.carneLeao.imposto > 0 || m.guia)
-  }, [agregado, guias, guiasPorMes, ano, tabela, config])
+    }).filter((m) => m.agg.corridas > 0 || m.extraMes > 0 || m.carneLeao.imposto > 0 || m.guia)
+  }, [agregado, outrasRendas, guias, guiasPorMes, ano, tabela, config])
 
   const totalMensal = useMemo(() => meses.reduce((acc, m) => ({
     rendimento: acc.rendimento + m.carneLeao.rendimento,
@@ -132,14 +139,15 @@ export default function SaudeUberIR({ espaco, dados, reload, pronto, inteligenci
       outrasDeducoes: config.outras_deducoes_anual,
       uberBruto: ehMei ? 0 : (t.bruto + t.gorjeta) / 100,
       uberDespesas: ehMei ? 0 : (t.taxa + t.custos) / 100,
+      outrasRendasBruto: outrasRendas.total / 100,
       carneLeaoPago: pago,
       tabela: tabela.anual,
     })
-  }, [agregado, config, guias, tabela, ehMei])
+  }, [agregado, outrasRendas, config, guias, tabela, ehMei])
 
   const diagnosticos = useMemo(
-    () => diagnosticarIr({ agregado, meses, anual, tabela, guias: guiasPorMes, mei: ehMei ? mei : null }),
-    [agregado, meses, anual, tabela, guiasPorMes, mei, ehMei],
+    () => diagnosticarIr({ agregado, meses, anual, tabela, guias: guiasPorMes, mei: ehMei ? mei : null, outrasRendas: outrasRendas.total }),
+    [agregado, meses, anual, tabela, guiasPorMes, mei, ehMei, outrasRendas],
   )
 
   const linhasEfetivas = useMemo(() => {
@@ -278,7 +286,8 @@ export default function SaudeUberIR({ espaco, dados, reload, pronto, inteligenci
       </div>
 
       <div className="kpi-grid" style={{ marginBottom: 14 }}>
-        <Kpi label="Receita bruta" value={fmt(t.bruto + t.gorjeta)} hint={`${t.corridas} corrida(s)`} />
+            <Kpi label="Receita bruta" value={fmt(t.bruto + t.gorjeta)} hint={`${t.corridas} corrida(s)`} />
+            {outrasRendas.total > 0 && <Kpi label="Outras rendas" value={fmt(outrasRendas.total)} hint="freelas e extras tributáveis" />}
         <Kpi label="Taxa + custos" value={fmt(t.taxa + t.custos)} hint="redutores da base" />
         <Kpi label="Receita líquida" value={fmt(liquido)} tone="ok" hint="entra no caixa" />
         {ehMei ? (

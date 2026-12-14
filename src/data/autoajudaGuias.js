@@ -382,7 +382,11 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Registre lançamentos no Fluxo Financeiro',
-        detalhe: 'Adicione receitas e despesas pessoais, contas bancárias e metas de economia.',
+        detalhe: 'Adicione receitas e despesas pessoais, contas bancárias e metas de economia. Em Meu Dinheiro, despesas aceitam foto da nota: o OCR preenche descrição, valor, data e categoria.',
+      },
+      {
+        titulo: 'Anexe a foto da nota nas despesas',
+        detalhe: 'Ao lançar ou editar uma despesa, use "Tirar foto / enviar". O sistema lê o cupom, sugere a categoria e guarda a imagem; depois use "Ver nota" na lista para abrir o comprovante.',
       },
       {
         titulo: 'Consulte Diagnóstico, Alertas e Consultor',
@@ -393,6 +397,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Os dados pessoais misturam com os da empresa?',
         resposta: 'Não. Cada espaço (Pessoal/Familiar) é separado do caixa oficial da empresa.',
+      },
+      {
+        pergunta: 'A foto da nota substitui o comprovante em papel?',
+        resposta: 'A imagem fica anexada ao lançamento e pode ser aberta em "Ver nota". Guarde também os comprovantes exigidos pela Receita por 5 anos.',
       },
     ],
   },
@@ -426,8 +434,16 @@ export const GUIAS_AUTOAJUDA = [
         titulo: 'Acompanhe o lançamento automático e as guias',
         detalhe: 'A receita líquida (bruto + gorjeta − taxa) vai automaticamente para o Fluxo Financeiro Pessoal. No modo Autônomo, marque as guias do Carnê-Leão como pagas para abater do ajuste anual.',
       },
+      {
+        titulo: 'Inclua rendas extras e abra o Contador',
+        detalhe: 'Receitas pessoais fora do Uber (Freelance, Renda extra e Outros) entram automaticamente no Carnê-Leão e no ajuste anual. Na aba Contador você gera o relatório anual em PDF, o checklist de documentos e tira dúvidas com o agente.',
+      },
     ],
     duvidas: [
+      {
+        pergunta: 'Que receitas entram como "outras rendas" no IR?',
+        resposta: 'Receitas lançadas em Meu Dinheiro/Fluxo Pessoal classificadas como Freelance, Renda extra ou Outros. Salário, Dividendos e Presente ficam de fora porque têm tratamento próprio.',
+      },
       {
         pergunta: 'A corrida da Uber entra no Financeiro da Empresa ou no Fluxo Pessoal?',
         resposta: 'Entra automaticamente no Fluxo Financeiro do ambiente Pessoal/Familiar (em Saúde Financeira), sem misturar com o caixa empresarial.',
@@ -435,6 +451,56 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Os custos de combustível e manutenção saem do caixa automaticamente?',
         resposta: 'Não. Na corrida eles reduzem a base do Carnê-Leão e mostram seu lucro real; para abater do saldo de caixa pessoal, lance também como despesa no Fluxo Financeiro.',
+      },
+    ],
+  },
+  {
+    id: 'contador',
+    categoria: 'saude',
+    rota: '/saude?ambiente=pessoal&aba=contador',
+    rotas: ['/saude?aba=contador'],
+    titulo: 'Contador (relatório, checklist e declaração do IR)',
+    subtitulo: 'Relatório anual em PDF, documentos necessários, passo a passo e agente de dúvidas fiscais',
+    resumo:
+      'Disponível em Saúde Financeira → Pessoal/Familiar → aba Contador. Reúne Uber, rendas extras, carnê-leão, MEI e deduções em um relatório explicativo, com checklist de documentos e roteiro para a declaração anual do IRPF.',
+    palavrasChave: ['contador', 'declaracao', 'irpf', 'relatorio', 'documentos', 'darf', 'carne leao', 'mei', 'restituicao', 'deducao', 'pdf'],
+    prints: [
+      {
+        src: '/ajuda/prints/saude-contador.png',
+        titulo: 'Aba Contador',
+        legenda: 'Relatório anual, checklist, passo a passo e agente de dúvidas. A captura mostra o aviso quando a migration 014 ainda não está aplicada no ambiente.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Confira os dados do ano',
+        detalhe: 'Escolha o ano no seletor. Os números vêm de Uber & IR (corridas, regime, deduções e guias) e de Meu Dinheiro/Fluxo Pessoal (rendas extras).',
+      },
+      {
+        titulo: 'Revise o relatório e o checklist',
+        detalhe: 'O agente resume rendimentos, custos, carnê-leão mensal, ajuste anual e MEI, e lista os documentos que você deve separar e guardar por 5 anos.',
+      },
+      {
+        titulo: 'Siga o passo a passo e baixe o PDF',
+        detalhe: 'Use o roteiro para preencher a declaração no programa oficial da Receita e clique em "Baixar PDF" para guardar ou enviar ao seu contador.',
+      },
+      {
+        titulo: 'Tire dúvidas com o agente',
+        detalhe: 'Digite ou clique em uma sugestão (obrigatoriedade, carnê-leão, MEI, deduções, prazo, restituição). As respostas usam os valores lançados como base.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'O agente substitui um contador?',
+        resposta: 'Não. Ele gera orientação educativa a partir dos seus lançamentos e aponta os pontos de atenção. Confirme valores e situação fiscal com a Receita Federal ou um contador.',
+      },
+      {
+        pergunta: 'De onde vêm as rendas extras consideradas?',
+        resposta: 'Das receitas do Meu Dinheiro/Fluxo Pessoal classificadas como Freelance, Renda extra ou Outros, sem vínculo com corrida. Salário, Dividendos e Presente são ignorados nesse total.',
+      },
+      {
+        pergunta: 'Preciso registrar os pagamentos do carnê-leão?',
+        resposta: 'Sim. Ao marcar as guias como pagas na aba Uber & IR, o valor entra como imposto já pago e reduz o saldo do ajuste anual no relatório do Contador.',
       },
     ],
   },
@@ -598,6 +664,9 @@ export function resolverGuiaDaRota(pathname = '/', search = '') {
     const aba = params.get('aba')
     if (aba === 'uberir') {
       return GUIAS_AUTOAJUDA.find((g) => g.id === 'uber-ir') || GUIAS_AUTOAJUDA[0]
+    }
+    if (aba === 'contador') {
+      return GUIAS_AUTOAJUDA.find((g) => g.id === 'contador') || GUIAS_AUTOAJUDA[0]
     }
     return GUIAS_AUTOAJUDA.find((g) => g.id === 'saude') || GUIAS_AUTOAJUDA[0]
   }

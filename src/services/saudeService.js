@@ -7,6 +7,11 @@ import { supabase } from '../lib/supabaseClient'
 const TABELA_AUSENTE = (e) => !e || ['42P01', '42703', 'PGRST204', 'PGRST205'].includes(e.code) ||
   /could not find|does not exist|schema cache|column .* does not exist/i.test(e.message || '')
 
+const COLUNA_AUSENTE = (e) => !!e && (['42703', 'PGRST204'].includes(e.code) ||
+  /comprovante_path|schema cache|column .* does not exist/i.test(e.message || ''))
+
+export const BUCKET_COMPROVANTES = 'saude-comprovantes'
+
 // Verifica se o banco tem o módulo (migration 009) e os recursos da 012.
 // Consultas de recurso são tolerantes: a ausência não bloqueia o módulo base.
 export async function statusModulo() {
@@ -120,15 +125,47 @@ export async function listarTransacoes(espacoId, { de, ate } = {}) {
   return data
 }
 export async function criarTransacao(espacoId, userId, patch) {
-  const { data, error } = await supabase.from('saude_transacoes')
-    .insert({ espaco_id: espacoId, created_by: userId, ...patch }).select().single()
+  const payload = { espaco_id: espacoId, created_by: userId, ...patch }
+  let { data, error } = await supabase.from('saude_transacoes').insert(payload).select().single()
+  if (error && payload.comprovante_path && COLUNA_AUSENTE(error)) {
+    const { comprovante_path: _ignorado, ...semFoto } = payload
+    ;({ data, error } = await supabase.from('saude_transacoes').insert(semFoto).select().single())
+  }
   if (error) throw error
   return data
 }
 export async function atualizarTransacao(id, patch) {
-  const { data, error } = await supabase.from('saude_transacoes').update(patch).eq('id', id).select().single()
+  let { data, error } = await supabase.from('saude_transacoes').update(patch).eq('id', id).select().single()
+  if (error && patch.comprovante_path && COLUNA_AUSENTE(error)) {
+    const { comprovante_path: _ignorado, ...semFoto } = patch
+    ;({ data, error } = await supabase.from('saude_transacoes').update(semFoto).eq('id', id).select().single())
+  }
   if (error) throw error
   return data
+}
+
+// ---- Comprovantes (foto da nota) -------------------------------------------
+export async function enviarComprovante(userId, espacoId, file) {
+  if (!userId || !espacoId) throw new Error('Sessão inválida para enviar o comprovante.')
+  if (!file) throw new Error('Arquivo do comprovante ausente.')
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  const caminho = `${userId}/${espacoId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+  const { error } = await supabase.storage.from(BUCKET_COMPROVANTES)
+    .upload(caminho, file, { contentType: file.type || 'image/jpeg', upsert: false })
+  if (error) {
+    if (/bucket|not found/i.test(error.message || '')) {
+      throw new Error('Bucket de comprovantes indisponível. Aplique a migration 015_saude_comprovantes.sql.')
+    }
+    throw error
+  }
+  return caminho
+}
+
+export async function urlComprovante(caminho, segundos = 3600) {
+  if (!caminho) return null
+  const { data, error } = await supabase.storage.from(BUCKET_COMPROVANTES).createSignedUrl(caminho, segundos)
+  if (error) throw error
+  return data?.signedUrl || null
 }
 export async function excluirTransacao(id) {
   const { error } = await supabase.from('saude_transacoes').delete().eq('id', id)

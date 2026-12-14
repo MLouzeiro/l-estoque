@@ -103,6 +103,7 @@ try {
   await irESalvar('/saude?ambiente=empresarial&aba=dashboard', 'saude-empresa.png')
   await irESalvar('/saude?ambiente=pessoal&aba=fluxo', 'saude-fluxo.png')
   await irESalvar('/saude?ambiente=pessoal&aba=uberir', 'saude-uber-ir.png')
+  await irESalvar('/saude?ambiente=pessoal&aba=contador', 'saude-contador.png')
 
   const btnCorrida = page.locator('button:has-text("+ Corrida")')
   if (await btnCorrida.count()) {

@@ -1,11 +1,12 @@
 // Aba Meu Dinheiro — contas, transações do mês e membros do espaço
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Modal, Field, Badge, toast } from '../../../components/v2/ui'
 import { centsToBRL } from '../../../utils/money'
 import { saldoContas } from '../../../utils/saudeCalculos'
 import * as saudeService from '../../../services/saudeService'
 import { useAuth } from '../../../contexts/AuthContext'
 import { diaFortaleza } from '../../../utils/data'
+import { lerNotaFiscal } from '../../../utils/ocrNota'
 
 const fmt = (c) => centsToBRL(c)
 const TIPO_CONTA = { conta_corrente: 'Conta corrente', carteira: 'Carteira', cartao_credito: 'Cartão de crédito', investimento: 'Investimento', reserva: 'Reserva', emprestimo: 'Empréstimo', financiamento: 'Financiamento' }
@@ -23,6 +24,9 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto, inteligen
   const [form, setForm] = useState({})
   const [membros, setMembros] = useState([])
   const [convite, setConvite] = useState('')
+  const [foto, setFoto] = useState(null)
+  const [lendoNota, setLendoNota] = useState(false)
+  const fotoRef = useRef(null)
   const mesStr = diaFortaleza().slice(0, 7)
   const salvando = Boolean(form._saving)
 
@@ -35,25 +39,65 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto, inteligen
 
   const novoT = (tipo) => {
     setForm({ tipo, data: mesStr + '-01', classificacao: 'variavel', fonte: 'recorrente', efetivada: true, categoria: tipo === 'receita' ? 'Salário' : 'Alimentação' })
-    setEdit(null); setModalT(tipo)
+    setFoto(null); setEdit(null); setModalT(tipo)
   }
   const abrirEdit = (t) => {
     setForm({ ...t, valor: String(t.valor ?? '') })
-    setEdit(t); setModalT(t.tipo)
+    setFoto(null); setEdit(t); setModalT(t.tipo)
+  }
+
+  async function escolherFoto(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setLendoNota(true)
+    try {
+      const nota = await lerNotaFiscal(file)
+      setFoto(nota)
+      setForm((f) => {
+        const categoria = nota.categoria && CATS_DESPESA.includes(nota.categoria) ? nota.categoria : f.categoria
+        return {
+          ...f,
+          descricao: nota.descricao || f.descricao,
+          valor: nota.total > 0 ? String(nota.total) : f.valor,
+          data: nota.data || f.data,
+          categoria,
+        }
+      })
+      if (nota.erro) toast(nota.erro)
+      else if (nota.total > 0) toast(`Nota lida${nota.loja ? ': ' + nota.loja : ''} — confira os dados`)
+      else toast('Foto anexada. Não encontrei o valor; preencha manualmente.')
+    } catch (err) {
+      toast('Erro: ' + err.message)
+    } finally { setLendoNota(false) }
+  }
+
+  async function abrirNota(t) {
+    try {
+      const url = await saudeService.urlComprovante(t.comprovante_path)
+      if (url) window.open(url, '_blank', 'noopener')
+    } catch (e) { toast('Erro: ' + e.message) }
   }
 
   async function salvarT() {
     try {
       setForm((f) => ({ ...f, _saving: true }))
+      let comprovante_path = form.comprovante_path || null
+      if (foto?.arquivo) {
+        try {
+          comprovante_path = await saudeService.enviarComprovante(user.id, espaco.id, foto.arquivo)
+        } catch (e) { toast(e.message) }
+      }
       const patch = {
         tipo: form.tipo, valor: Number(form.valor || 0), categoria: form.categoria || (form.tipo === 'receita' ? 'Outros' : 'Outros'),
         classificacao: form.classificacao, fonte: form.fonte, descricao: form.descricao || '', data: form.data,
         efetivada: form.efetivada !== false, conta_id: form.conta_id || null,
+        comprovante_path,
       }
       if (edit) await saudeService.atualizarTransacao(edit.id, patch)
       else await saudeService.criarTransacao(espaco.id, user.id, patch)
-      setModalT(null); await reload(); toast(edit ? 'Transação atualizada' : 'Transação registrada')
-    } catch (e) { toast('Erro: ' + e.message) }
+      setModalT(null); setFoto(null); await reload(); toast(edit ? 'Transação atualizada' : 'Transação registrada')
+    } catch (e) { toast('Erro: ' + e.message); setForm((f) => ({ ...f, _saving: false })) }
   }
 
   async function excluirT(t) {
@@ -136,6 +180,7 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto, inteligen
                 {t.tipo === 'receita' ? '+' : '−'}{fmt(Math.round(t.valor * 100))}
               </td>
               <td className="row-actions">
+                {t.comprovante_path && <button className="btn btn-ghost btn-sm" onClick={() => abrirNota(t)}>Ver nota</button>}
                 <button className="btn btn-ghost btn-sm" onClick={() => abrirEdit(t)}>Editar</button>
                 {ehDono && <button className="btn btn-ghost btn-sm" onClick={() => excluirT(t)}>Excluir</button>}
               </td>
@@ -151,6 +196,19 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto, inteligen
             <button className="btn btn-ghost" onClick={() => setModalT(null)}>Cancelar</button>
             <button className="btn btn-primary" onClick={salvarT} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
           </>}>
+          {form.tipo === 'despesa' && (
+            <Field label="Foto da nota (opcional)">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => fotoRef.current?.click()} disabled={lendoNota}>
+                  {lendoNota ? 'Lendo nota…' : (foto || form.comprovante_path ? 'Trocar foto' : 'Tirar foto / enviar')}
+                </button>
+                <input ref={fotoRef} type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={escolherFoto} />
+                {foto?.preview && <img src={foto.preview} alt="Prévia da nota" style={{ height: 64, borderRadius: 8, border: '1px solid #d1d5db' }} />}
+                {!foto && form.comprovante_path && <small style={{ opacity: 0.75 }}>Nota já anexada</small>}
+                {foto && <small style={{ opacity: 0.75 }}>{foto.loja || 'Nota anexada'}{foto.total > 0 ? ` · R$ ${foto.total.toFixed(2).replace('.', ',')}` : ''}</small>}
+              </div>
+            </Field>
+          )}
           <Field label="Descrição"><input className="inp" value={form.descricao || ''} onChange={(e) => setForm({ ...form, descricao: e.target.value })} placeholder="Ex.: Mercado" /></Field>
           <Field label="Valor (R$)"><input className="inp" type="number" min="0.01" step="0.01" value={form.valor ?? ''} onChange={(e) => setForm({ ...form, valor: e.target.value })} /></Field>
           <Field label="Categoria"><select className="inp" value={form.categoria || ''} onChange={(e) => setForm({ ...form, categoria: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</select></Field>
