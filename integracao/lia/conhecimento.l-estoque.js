@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-14T18:15:39.349Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-15T20:00:54.305Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -402,8 +402,8 @@ window.LIA_CONHECIMENTO = {
         "/notas-fiscais"
       ],
       "titulo": "Notas Fiscais de Serviço (NFS-e)",
-      "subtitulo": "Emissão avulsa, edição de notas simuladas, PDF, complementar e cancelamento",
-      "resumo": "Central de todas as NFS-e emitidas por Contratos, Financeiro, PDV ou de forma avulsa. Permite baixar o PDF (DANFSe), editar notas simuladas e cancelar.",
+      "subtitulo": "Emissão avulsa, quando emitir, PDF em uma folha A4, complementar e cancelamento",
+      "resumo": "Central de todas as NFS-e emitidas por Contratos, Financeiro, PDV ou de forma avulsa. Mostra quando emitir, permite baixar o PDF (DANFSe) em uma folha A4, editar notas simuladas e cancelar.",
       "palavrasChave": [
         "nota",
         "nfse",
@@ -411,6 +411,11 @@ window.LIA_CONHECIMENTO = {
         "danfse",
         "pdf",
         "emitir",
+        "quando",
+        "prazo",
+        "competencia",
+        "a4",
+        "folha",
         "editar",
         "cancelar",
         "simulada"
@@ -437,11 +442,31 @@ window.LIA_CONHECIMENTO = {
           "detalhe": "Use \"+ Emitir NFS-e\" aqui para notas avulsas ou emita diretamente dentro de um Contrato, Financeiro ou PDV."
         },
         {
+          "titulo": "Escolha o momento e a competência",
+          "detalhe": "Serviço avulso: emita após concluir a prestação, na competência do mês do serviço. Contrato mensal: emita uma nota por mês de competência, no mês do serviço ou após o recebimento. Se o valor pago for diferente, use \"Valor pago\" ou emita uma complementar no mesmo mês."
+        },
+        {
+          "titulo": "Gere o PDF em uma folha A4",
+          "detalhe": "Na Central de Notas Fiscais, clique no ícone de PDF da nota. O DANFSe é gerado em uma única folha A4, com emitente, tomador, discriminação, tributos e informações complementares."
+        },
+        {
           "titulo": "Edite, baixe o PDF ou cancele quando necessário",
           "detalhe": "Notas simuladas podem ser editadas pelo ícone de lápis. Em notas reais já autorizadas na prefeitura, use \"Emitir complementar / nova\" ou cancele para reemitir."
         }
       ],
       "duvidas": [
+        {
+          "pergunta": "Quando devo emitir a NFS-e?",
+          "resposta": "O momento fiscal é o da prestação do serviço, na competência do mês em que ele foi realizado. Em contratos mensais, emita uma nota por mês. O sistema não exige pagamento prévio: você pode emitir no mês do serviço e depois ajustar pelo valor pago ou emitir uma complementar."
+        },
+        {
+          "pergunta": "Como gerar o PDF da nota?",
+          "resposta": "Abra Notas Fiscais, localize a nota e clique no ícone de PDF (ou Visualizar). O arquivo DANFSe é baixado em uma única folha A4, pronto para enviar ao cliente ou arquivar."
+        },
+        {
+          "pergunta": "A nota do contrato usa qual competência?",
+          "resposta": "Cada nota mensal de contrato usa a competência do mês escolhido (AAAA-MM). O sistema controla a duplicidade por contrato e competência, permitindo uma nota ativa por mês e complementares quando necessário."
+        },
         {
           "pergunta": "Por que algumas notas aparecem como SIMULADA?",
           "resposta": "Em ambiente de desenvolvimento ou sem certificado A1 configurado na Vercel, o sistema gera uma nota simulada (sem validade fiscal) para testes e conferência."

@@ -218,26 +218,28 @@ export default function SaudeAlertas({ espaco, dados, analise, reload, pronto, i
         </Card>
       )}
 
-      <Modal
-        id="saude-ignorar-alerta"
-        title="Ignorar recomendação"
-        subtitle={ignorando?.titulo}
-        onClose={() => { setIgnorando(null); setMotivo('') }}
-        footer={(
-          <>
-            <button className="btn btn-ghost btn-sm" onClick={() => { setIgnorando(null); setMotivo('') }}>Cancelar</button>
-            <button className="btn btn-sm" onClick={confirmarIgnorar} disabled={salvandoChave === ignorando?.chave}>
-              {salvandoChave === ignorando?.chave ? 'Salvando…' : 'Confirmar'}
-            </button>
-          </>
-        )}
-      >
-        <p style={{ fontSize: 13, opacity: 0.8 }}>
-          O motivo é opcional e ajuda a evitar que a mesma recomendação incomode novamente.
-        </p>
-        <label className="lbl">Motivo</label>
-        <textarea className="inp" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: decisão consciente, situação temporária, já tratado fora do sistema…" />
-      </Modal>
+      {ignorando && (
+        <Modal
+          id="saude-ignorar-alerta"
+          title="Ignorar recomendação"
+          subtitle={ignorando?.titulo}
+          onClose={() => { setIgnorando(null); setMotivo('') }}
+          footer={(
+            <>
+              <button className="btn btn-ghost btn-sm" onClick={() => { setIgnorando(null); setMotivo('') }}>Cancelar</button>
+              <button className="btn btn-sm" onClick={confirmarIgnorar} disabled={salvandoChave === ignorando?.chave}>
+                {salvandoChave === ignorando?.chave ? 'Salvando…' : 'Confirmar'}
+              </button>
+            </>
+          )}
+        >
+          <p style={{ fontSize: 13, opacity: 0.8 }}>
+            O motivo é opcional e ajuda a evitar que a mesma recomendação incomode novamente.
+          </p>
+          <label className="lbl">Motivo</label>
+          <textarea className="inp" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: decisão consciente, situação temporária, já tratado fora do sistema…" />
+        </Modal>
+      )}
     </div>
   )
 }

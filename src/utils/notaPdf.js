@@ -1,10 +1,9 @@
 import { jsPDF } from "jspdf";
 
-const MARGIN = 10;
+const MARGIN = 8;
 const PAGE_WIDTH = 210;
 const PAGE_HEIGHT = 297;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
-const BOTTOM = PAGE_HEIGHT - 20;
 
 const COLORS = {
   primary: [18, 59, 92],
@@ -66,11 +65,6 @@ function toDate(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function formatDate(value) {
-  const date = toDate(value);
-  return date ? date.toLocaleDateString("pt-BR") : "—";
-}
-
 function formatCompetencia(value) {
   const date = toDate(value);
   return date
@@ -122,23 +116,23 @@ function drawField(doc, x, y, w, h, label, value, options = {}) {
   doc.rect(x, y, w, h, "FD");
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(5.5);
+  doc.setFontSize(4.8);
   doc.setTextColor(...COLORS.label);
-  doc.text(String(label).toUpperCase(), x + 1.5, y + 3);
+  doc.text(String(label).toUpperCase(), x + 1.5, y + 2.6);
 
-  const size = options.size || 8;
-  const maxLines = options.maxLines || Math.max(1, Math.floor((h - 5) / 3.4));
+  const size = options.size || 7.2;
+  const maxLines = options.maxLines || Math.max(1, Math.floor((h - 4.8) / 3));
   doc.setFont("helvetica", options.bold ? "bold" : "normal");
   doc.setFontSize(size);
   doc.setTextColor(...COLORS.text);
   const lines = fitLines(doc, value, w - 3, maxLines);
   lines.forEach((line, index) => {
-    doc.text(line, x + 1.5, y + 6.2 + index * 3.4);
+    doc.text(line, x + 1.5, y + 5.5 + index * 3);
   });
 }
 
-function drawFieldRow(doc, y, fields, h = 10) {
-  const gap = 2;
+function drawFieldRow(doc, y, fields, h = 8.2) {
+  const gap = 1.2;
   const available = CONTENT_WIDTH - gap * (fields.length - 1);
   const totalWeight = fields.reduce((sum, field) => sum + field.w, 0);
   let x = MARGIN;
@@ -156,61 +150,63 @@ function drawSection(doc, y, title) {
   doc.setFillColor(...COLORS.sectionBg);
   doc.setDrawColor(...COLORS.border);
   doc.setLineWidth(0.2);
-  doc.rect(MARGIN, y, CONTENT_WIDTH, 6, "FD");
+  doc.rect(MARGIN, y, CONTENT_WIDTH, 5, "FD");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(7.5);
+  doc.setFontSize(7);
   doc.setTextColor(...COLORS.primaryDark);
-  doc.text(String(title).toUpperCase(), MARGIN + 2, y + 4.1);
-  return y + 6;
+  doc.text(String(title).toUpperCase(), MARGIN + 2, y + 3.5);
+  return y + 5;
 }
 
 function drawHeader(doc, nota, emitente) {
   doc.setFillColor(...COLORS.primary);
-  doc.rect(MARGIN, MARGIN, CONTENT_WIDTH, 26, "F");
+  doc.rect(MARGIN, MARGIN, CONTENT_WIDTH, 21, "F");
 
   doc.setTextColor(...COLORS.white);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(6);
-  doc.text("PREFEITURA MUNICIPAL DE", MARGIN + 4, MARGIN + 6.5);
+  doc.setFontSize(5.5);
+  doc.text("PREFEITURA MUNICIPAL DE", MARGIN + 4, MARGIN + 5);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(9.5);
-  doc.text(safe(emitente.municipio || emitente.municipio_codigo, "MUNICÍPIO").toUpperCase(), MARGIN + 4, MARGIN + 11.5);
+  doc.setFontSize(8.5);
+  doc.text(safe(emitente.municipio || emitente.municipio_codigo, "MUNICÍPIO").toUpperCase(), MARGIN + 4, MARGIN + 9.5);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(6);
-  doc.text("Secretaria Municipal de Finanças", MARGIN + 4, MARGIN + 16);
-  doc.text("NFS-e — Nota Fiscal de Serviços Eletrônica", MARGIN + 4, MARGIN + 20);
-  if (emitente.uf) doc.text(`UF: ${emitente.uf}`, MARGIN + 4, MARGIN + 24);
+  doc.setFontSize(5.5);
+  doc.text("Secretaria Municipal de Finanças", MARGIN + 4, MARGIN + 13.2);
+  doc.text("NFS-e — Nota Fiscal de Serviços Eletrônica", MARGIN + 4, MARGIN + 16.4);
+  if (emitente.uf) doc.text(`UF: ${emitente.uf}`, MARGIN + 4, MARGIN + 19.4);
 
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(13);
-  doc.text("DANFSe", MARGIN + CONTENT_WIDTH - 4, MARGIN + 9, { align: "right" });
+  doc.setFontSize(12);
+  doc.text("DANFSe", MARGIN + CONTENT_WIDTH - 4, MARGIN + 8, { align: "right" });
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(6);
-  doc.text("Documento Auxiliar da", MARGIN + CONTENT_WIDTH - 4, MARGIN + 14, { align: "right" });
-  doc.text("Nota Fiscal de Serviços Eletrônica", MARGIN + CONTENT_WIDTH - 4, MARGIN + 17.5, { align: "right" });
+  doc.setFontSize(5.5);
+  doc.text("Documento Auxiliar da", MARGIN + CONTENT_WIDTH - 4, MARGIN + 11.5, { align: "right" });
+  doc.text("Nota Fiscal de Serviços Eletrônica", MARGIN + CONTENT_WIDTH - 4, MARGIN + 14.6, { align: "right" });
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(7);
-  doc.text(`Nº ${safe(nota.numero)}`, MARGIN + CONTENT_WIDTH - 4, MARGIN + 22, { align: "right" });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(6);
-  doc.text(`Série ${safe(nota.serie, "1")}`, MARGIN + CONTENT_WIDTH - 4, MARGIN + 25, { align: "right" });
+  doc.setFontSize(6.5);
+  doc.text(
+    `Nº ${safe(nota.numero)} · Série ${safe(nota.serie, "1")}`,
+    MARGIN + CONTENT_WIDTH - 4,
+    MARGIN + 18.5,
+    { align: "right" }
+  );
 
-  let y = MARGIN + 26;
+  let y = MARGIN + 21;
   doc.setFillColor(...COLORS.white);
   doc.setDrawColor(...COLORS.border);
-  doc.rect(MARGIN, y, CONTENT_WIDTH, 8, "FD");
+  doc.rect(MARGIN, y, CONTENT_WIDTH, 6, "FD");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(9);
+  doc.setFontSize(8);
   doc.setTextColor(...COLORS.primaryDark);
-  doc.text("NOTA FISCAL DE SERVIÇOS ELETRÔNICA — NFS-e", PAGE_WIDTH / 2, y + 5.2, {
+  doc.text("NOTA FISCAL DE SERVIÇOS ELETRÔNICA — NFS-e", PAGE_WIDTH / 2, y + 4.2, {
     align: "center",
   });
-  y += 8;
+  y += 6;
   return y;
 }
 
 function drawIdentification(doc, y, nota) {
-  y += 2;
+  y += 1.5;
   y = drawFieldRow(doc, y, [
     { label: "Número da NFS-e", value: safe(nota.numero), w: 24, bold: true },
     { label: "Série", value: safe(nota.serie, "1"), w: 10, bold: true },
@@ -218,11 +214,11 @@ function drawIdentification(doc, y, nota) {
     { label: "Data de emissão", value: formatDateTime(nota.data_autorizacao || nota.data_emissao || nota.created_at), w: 24 },
     { label: "Código de verificação", value: safe(nota.codigo_verificacao), w: 24, bold: true },
   ]);
-  y = drawFieldRow(doc, y + 2, [
-    { label: "Chave de acesso", value: safe(nota.chave_acesso), w: 62, size: 7 },
-    { label: "Identificador da DPS", value: safe(nota.identificador_dps), w: 38, size: 7 },
+  y = drawFieldRow(doc, y + 1.2, [
+    { label: "Chave de acesso", value: safe(nota.chave_acesso), w: 62, size: 6.5 },
+    { label: "Identificador da DPS", value: safe(nota.identificador_dps), w: 38, size: 6.5 },
   ]);
-  y = drawFieldRow(doc, y + 2, [
+  y = drawFieldRow(doc, y + 1.2, [
     { label: "Natureza da operação", value: "Prestação de serviços", w: 62 },
     { label: "Status do documento", value: STATUS[nota.status] || safe(nota.status).toUpperCase(), w: 38, bold: true },
   ]);
@@ -235,28 +231,28 @@ function drawEmitente(doc, y, emitente) {
     { label: "Razão social / Nome", value: safe(emitente.razao_social), w: 70, bold: true },
     { label: "CNPJ / CPF", value: formatDocumento(emitente.cnpj || emitente.cpf), w: 30, bold: true },
   ]);
-  y = drawFieldRow(doc, y + 2, [
+  y = drawFieldRow(doc, y + 1.2, [
     { label: "Nome fantasia", value: safe(emitente.nome_fantasia), w: 50 },
     { label: "Inscrição municipal", value: safe(emitente.inscricao_municipal), w: 50 },
   ]);
-  y = drawFieldRow(doc, y + 2, [
+  y = drawFieldRow(doc, y + 1.2, [
     { label: "Regime tributário", value: REGIMES[emitente.regime_tributario] || safe(emitente.regime_tributario), w: 35 },
     { label: "Alíquota ISS", value: `${Number(emitente.aliquota_iss || 0).toFixed(2)}%`, w: 15 },
     { label: "Código do serviço", value: safe(emitente.codigo_servico), w: 25 },
     { label: "Item da lista de serviço", value: safe(emitente.item_lista_servico), w: 25 },
   ]);
-  y = drawFieldRow(doc, y + 2, [
+  y = drawFieldRow(doc, y + 1.2, [
     { label: "Endereço", value: safe(emitente.endereco), w: 70, maxLines: 2 },
     { label: "Número", value: safe(emitente.numero), w: 10 },
     { label: "Complemento", value: safe(emitente.complemento), w: 20 },
-  ]);
-  y = drawFieldRow(doc, y + 2, [
+  ], 9.4);
+  y = drawFieldRow(doc, y + 1.2, [
     { label: "Bairro", value: safe(emitente.bairro), w: 30 },
     { label: "Município", value: safe(emitente.municipio), w: 40 },
     { label: "UF", value: safe(emitente.uf), w: 10 },
     { label: "CEP", value: formatCep(emitente.cep), w: 20 },
   ]);
-  y = drawFieldRow(doc, y + 2, [
+  y = drawFieldRow(doc, y + 1.2, [
     { label: "Telefone", value: safe(emitente.telefone), w: 35 },
     { label: "E-mail", value: safe(emitente.email), w: 65 },
   ]);
@@ -269,16 +265,16 @@ function drawTomador(doc, y, nota, tomador) {
     { label: "Nome / Razão social", value: safe(tomador.nome || nota.tomador_nome), w: 70, bold: true },
     { label: "CPF / CNPJ", value: formatDocumento(tomador.documento || nota.tomador_documento), w: 30, bold: true },
   ]);
-  y = drawFieldRow(doc, y + 2, [
+  y = drawFieldRow(doc, y + 1.2, [
     { label: "Endereço", value: safe(tomador.endereco || nota.tomador_endereco), w: 70, maxLines: 2 },
     { label: "CEP", value: formatCep(tomador.cep || nota.tomador_cep), w: 30 },
-  ]);
-  y = drawFieldRow(doc, y + 2, [
+  ], 9.4);
+  y = drawFieldRow(doc, y + 1.2, [
     { label: "Município / Código IBGE", value: safe(tomador.municipio_codigo || nota.tomador_municipio_codigo), w: 55 },
     { label: "UF", value: safe(tomador.uf || nota.tomador_uf), w: 15 },
     { label: "Tipo de pessoa", value: (tomador.tipo_pessoa || nota.tipo_tomador) === "fisica" ? "Pessoa Física" : "Pessoa Jurídica", w: 30 },
   ]);
-  y = drawFieldRow(doc, y + 2, [
+  y = drawFieldRow(doc, y + 1.2, [
     { label: "E-mail", value: safe(tomador.email || nota.tomador_email), w: 100 },
   ]);
   return y;
@@ -290,27 +286,22 @@ function drawDescricao(doc, y, nota, servico) {
   const codeWidth = 26;
   const valueWidth = 28;
   const descWidth = CONTENT_WIDTH - codeWidth - valueWidth;
-  const lines = doc.splitTextToSize(descricao, descWidth - 4);
-  const bodyHeight = Math.max(12, lines.length * 3.6 + 6);
-
-  if (y + 6 + 6 + bodyHeight > BOTTOM) {
-    doc.addPage();
-    y = 18;
-  }
+  const lines = fitLines(doc, descricao, descWidth - 4, 6);
+  const bodyHeight = Math.max(10, lines.length * 3.1 + 4);
 
   y = drawSection(doc, y, "Discriminação dos Serviços");
 
   doc.setFillColor(...COLORS.tableHead);
   doc.setDrawColor(...COLORS.border);
   doc.setLineWidth(0.2);
-  doc.rect(MARGIN, y, CONTENT_WIDTH, 6, "FD");
+  doc.rect(MARGIN, y, CONTENT_WIDTH, 5, "FD");
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(6);
+  doc.setFontSize(5.5);
   doc.setTextColor(...COLORS.label);
-  doc.text("DESCRIÇÃO DO SERVIÇO", MARGIN + 2, y + 4);
-  doc.text("CÓDIGO", MARGIN + descWidth + 2, y + 4);
-  doc.text("VALOR (R$)", MARGIN + CONTENT_WIDTH - 2, y + 4, { align: "right" });
-  y += 6;
+  doc.text("DESCRIÇÃO DO SERVIÇO", MARGIN + 2, y + 3.5);
+  doc.text("CÓDIGO", MARGIN + descWidth + 2, y + 3.5);
+  doc.text("VALOR (R$)", MARGIN + CONTENT_WIDTH - 2, y + 3.5, { align: "right" });
+  y += 5;
 
   doc.setFillColor(...COLORS.white);
   doc.rect(MARGIN, y, descWidth, bodyHeight, "FD");
@@ -318,16 +309,16 @@ function drawDescricao(doc, y, nota, servico) {
   doc.rect(MARGIN + descWidth + codeWidth, y, valueWidth, bodyHeight, "FD");
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
+  doc.setFontSize(7.2);
   doc.setTextColor(...COLORS.text);
   lines.forEach((line, index) => {
-    doc.text(line, MARGIN + 2, y + 5 + index * 3.6);
+    doc.text(line, MARGIN + 2, y + 4.8 + index * 3.1);
   });
 
-  doc.setFontSize(7);
-  doc.text(codigo, MARGIN + descWidth + 2, y + 5);
+  doc.setFontSize(6.5);
+  doc.text(codigo, MARGIN + descWidth + 2, y + 4.8);
   doc.setFont("helvetica", "bold");
-  doc.text(fmtBRL(nota.valor_servicos), MARGIN + CONTENT_WIDTH - 2, y + 5, {
+  doc.text(fmtBRL(nota.valor_servicos), MARGIN + CONTENT_WIDTH - 2, y + 4.8, {
     align: "right",
   });
 
@@ -342,21 +333,21 @@ function drawTributos(doc, y, nota) {
     { label: "Alíquota ISS", value: `${Number(nota.aliquota_iss || 0).toFixed(2)}%`, w: 16 },
     { label: "Valor do ISS", value: fmtBRL(nota.valor_iss), w: 20, bold: true },
     { label: "Valor líquido", value: fmtBRL(nota.valor_liquido), w: 16, bold: true },
-  ], 11);
+  ], 8.8);
 
-  y += 3;
+  y += 2;
   doc.setFillColor(...COLORS.primary);
-  doc.rect(MARGIN, y, CONTENT_WIDTH, 14, "F");
+  doc.rect(MARGIN, y, CONTENT_WIDTH, 11, "F");
   doc.setTextColor(...COLORS.white);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(6.5);
-  doc.text("VALOR TOTAL DOS SERVIÇOS", MARGIN + 4, y + 5.5);
+  doc.setFontSize(6);
+  doc.text("VALOR TOTAL DOS SERVIÇOS", MARGIN + 4, y + 4.5);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(14);
-  doc.text(fmtBRL(nota.valor_servicos), MARGIN + CONTENT_WIDTH - 4, y + 9.5, {
+  doc.setFontSize(12.5);
+  doc.text(fmtBRL(nota.valor_servicos), MARGIN + CONTENT_WIDTH - 4, y + 8.2, {
     align: "right",
   });
-  return y + 14;
+  return y + 11;
 }
 
 function drawAviso(doc, y, nota) {
@@ -364,45 +355,38 @@ function drawAviso(doc, y, nota) {
     doc.setFillColor(...COLORS.canceledBg);
     doc.setDrawColor(...COLORS.canceled);
     doc.setLineWidth(0.4);
-    doc.rect(MARGIN, y, CONTENT_WIDTH, 10, "FD");
+    doc.rect(MARGIN, y, CONTENT_WIDTH, 8, "FD");
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(7);
+    doc.setFontSize(6.5);
     doc.setTextColor(...COLORS.canceled);
-    doc.text("DOCUMENTO CANCELADO — SEM EFEITOS FISCAIS", PAGE_WIDTH / 2, y + 6.5, {
+    doc.text("DOCUMENTO CANCELADO — SEM EFEITOS FISCAIS", PAGE_WIDTH / 2, y + 5.2, {
       align: "center",
     });
-    return y + 12;
+    return y + 9.5;
   }
 
   if (nota.simulada) {
     doc.setFillColor(...COLORS.simulatedBg);
     doc.setDrawColor(...COLORS.simulated);
     doc.setLineWidth(0.4);
-    doc.rect(MARGIN, y, CONTENT_WIDTH, 10, "FD");
+    doc.rect(MARGIN, y, CONTENT_WIDTH, 8, "FD");
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(7);
+    doc.setFontSize(6.5);
     doc.setTextColor(...COLORS.simulated);
-    doc.text("DOCUMENTO SIMULADO — SEM VALIDADE FISCAL", PAGE_WIDTH / 2, y + 6.5, {
+    doc.text("DOCUMENTO SIMULADO — SEM VALIDADE FISCAL", PAGE_WIDTH / 2, y + 5.2, {
       align: "center",
     });
-    return y + 12;
+    return y + 9.5;
   }
 
   return y;
 }
 
 function drawInformacoes(doc, y, nota) {
-  const payload = obterPayload(nota);
-  const servico = payload.servico || {};
-  const informacoes = [];
+  const informacoes = [
+    `Documento gerado eletronicamente em ${formatDateTime(nota.data_autorizacao || nota.created_at)}.`,
+  ];
 
-  if (nota.codigo_verificacao) informacoes.push(`Código de verificação: ${nota.codigo_verificacao}`);
-  if (nota.chave_acesso) informacoes.push(`Chave de acesso: ${nota.chave_acesso}`);
-  if (nota.identificador_dps) informacoes.push(`Identificador da DPS: ${nota.identificador_dps}`);
-  if (servico.codigo) informacoes.push(`Código do serviço: ${servico.codigo}`);
-  informacoes.push(
-    `Documento gerado eletronicamente em ${formatDateTime(nota.data_autorizacao || nota.created_at)}.`
-  );
   if (nota.status === "cancelada") {
     informacoes.push("Documento cancelado. Os efeitos fiscais foram anulados.");
   } else if (nota.simulada) {
@@ -414,15 +398,10 @@ function drawInformacoes(doc, y, nota) {
   }
 
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(7);
+  doc.setFontSize(6.5);
   const widths = CONTENT_WIDTH - 6;
   const wrapped = informacoes.map((texto) => doc.splitTextToSize(texto, widths));
-  const height = wrapped.reduce((sum, lines) => sum + lines.length * 3.4 + 1.5, 0) + 6;
-
-  if (y + 6 + height > BOTTOM) {
-    doc.addPage();
-    y = 18;
-  }
+  const height = wrapped.reduce((sum, lines) => sum + lines.length * 2.9, 0) + 4;
 
   y = drawSection(doc, y, "Informações Complementares");
 
@@ -431,16 +410,15 @@ function drawInformacoes(doc, y, nota) {
   doc.setLineWidth(0.2);
   doc.rect(MARGIN, y, CONTENT_WIDTH, height, "FD");
 
-  let cursor = y + 4.5;
+  let cursor = y + 3.8;
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(7);
+  doc.setFontSize(6.5);
   doc.setTextColor(...COLORS.text);
   wrapped.forEach((lines) => {
     lines.forEach((line) => {
       doc.text(line, MARGIN + 3, cursor);
-      cursor += 3.4;
+      cursor += 2.9;
     });
-    cursor += 1.5;
   });
 
   return y + height;
@@ -482,8 +460,8 @@ function drawFooter(doc, nota) {
   );
 }
 
-export function gerarPdfNota(nota) {
-  if (!nota) return;
+export function criarPdfNota(nota) {
+  if (!nota) return null;
 
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const payload = obterPayload(nota);
@@ -502,15 +480,21 @@ export function gerarPdfNota(nota) {
 
   let y = drawHeader(doc, nota, emitente);
   y = drawIdentification(doc, y, nota);
-  y = drawEmitente(doc, y + 5, emitente);
-  y = drawTomador(doc, y + 5, nota, tomador);
-  y = drawDescricao(doc, y + 5, nota, servico);
-  y = drawTributos(doc, y + 5, nota);
-  y = drawAviso(doc, y + 4, nota);
-  y = drawInformacoes(doc, y + 4, nota);
+  y = drawEmitente(doc, y + 3, emitente);
+  y = drawTomador(doc, y + 3, nota, tomador);
+  y = drawDescricao(doc, y + 3, nota, servico);
+  y = drawTributos(doc, y + 3, nota);
+  y = drawAviso(doc, y + 2.5, nota);
+  drawInformacoes(doc, y + 2.5, nota);
 
   drawWatermark(doc, nota);
   drawFooter(doc, nota);
 
+  return doc;
+}
+
+export function gerarPdfNota(nota) {
+  const doc = criarPdfNota(nota);
+  if (!doc) return;
   doc.save(`NFSe_${nota.numero || nota.id}.pdf`);
 }
