@@ -87,7 +87,7 @@ function createQueryBuilder(table) {
 
 vi.mock('../../src/lib/supabaseClient', () => ({
   supabase: {
-    auth: { getSession: async () => ({ data: { session: { user: { id: 'user-1' } } } }) },
+    auth: { getSession: async () => ({ data: { session: { access_token: 'tok-teste', user: { id: 'user-1' } } } }) },
     from: (table) => createQueryBuilder(table),
   },
 }))
@@ -129,6 +129,25 @@ describe('notaService', () => {
         data_autorizacao: '2026-12-11T12:00:00Z',
       }),
     })
+  })
+
+  it('envia emitente_id e token da sessão para a API de NFS-e', async () => {
+    globalThis.fetch.mockClear()
+    await emitirNota({
+      organizacaoId: 'org-1',
+      emitente: emitenteBase,
+      tomador: tomadorBase,
+      servico: { descricao: 'Serviço avulso', valor: 200 },
+      origem: 'manual',
+      origemId: 'avulsa-1',
+      competencia: '2026-12-01',
+    })
+    const [url, opcoes] = globalThis.fetch.mock.calls.at(-1)
+    expect(url).toBe('/api/nfse')
+    expect(opcoes.headers.Authorization).toBe('Bearer tok-teste')
+    const corpo = JSON.parse(opcoes.body)
+    expect(corpo.acao).toBe('emitir')
+    expect(corpo.dados.emitente_id).toBe('emit-1')
   })
 
   it('permite emitir nota mensal de contrato mesmo se existir nota antiga do contrato inteiro', async () => {

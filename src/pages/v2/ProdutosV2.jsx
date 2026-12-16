@@ -3,10 +3,17 @@ import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabaseClient'
 import { criarProduto, atualizarProduto, deletarProduto } from '../../services/produtoService'
 import { Modal, PageHead, Badge, Field, toast } from '../../components/v2/ui'
+import EditorCardapioProduto from '../../components/cardapio/EditorCardapioProduto'
+import { normalizarConfigCardapio } from '../../utils/cardapioConfig'
 
 const fmtFull = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-const emptyForm = { nome: '', codigo: '', categoria: 'Geral', marca: '', preco: '', custo: '', estoque: 0, estoque_minimo: 5, unidade: 'UN' }
+const emptyForm = {
+  nome: '', codigo: '', categoria: 'Geral', marca: '', descricao: '',
+  preco: '', custo: '', estoque: 0, estoque_minimo: 5, unidade: 'UN',
+  cardapio_ativo: true, cardapio_controlar_estoque: true,
+  cardapio_config: { grupos: [] },
+}
 
 export default function ProdutosV2() {
   const { empresa } = useAuth()
@@ -46,13 +53,21 @@ export default function ProdutosV2() {
     return true
   }), [produtos, fCategoria, fStatus, busca])
 
-  function abrirNovo() { setEditing(null); setForm(emptyForm); setModalOpen(true) }
+  function abrirNovo() {
+    setEditing(null)
+    setForm({ ...emptyForm, cardapio_config: { grupos: [] } })
+    setModalOpen(true)
+  }
   function abrirEditar(p) {
     setEditing(p)
     setForm({
       nome: p.nome || '', codigo: p.codigo || '', categoria: p.categoria || 'Geral', marca: p.marca || '',
+      descricao: p.descricao || '',
       preco: p.preco ?? '', custo: p.custo ?? '', estoque: p.estoque ?? 0,
       estoque_minimo: p.estoque_minimo ?? 5, unidade: p.unidade || 'UN',
+      cardapio_ativo: p.cardapio_ativo !== false,
+      cardapio_controlar_estoque: p.cardapio_controlar_estoque !== false,
+      cardapio_config: normalizarConfigCardapio(p.cardapio_config),
     })
     setModalOpen(true)
   }
@@ -71,6 +86,10 @@ export default function ProdutosV2() {
         estoque: Number(form.estoque) || 0,
         estoque_minimo: Number(form.estoque_minimo) || 5,
         unidade: form.unidade || 'UN',
+        descricao: form.descricao.trim() || null,
+        cardapio_ativo: form.cardapio_ativo !== false,
+        cardapio_controlar_estoque: form.cardapio_controlar_estoque !== false,
+        cardapio_config: normalizarConfigCardapio(form.cardapio_config),
       }
       if (editing) { await atualizarProduto(editing.id, dados); toast('Produto atualizado ✓') }
       else { await criarProduto(oid, dados); toast('Produto cadastrado ✓') }
@@ -151,7 +170,7 @@ export default function ProdutosV2() {
                       </div>
                       <div>
                         <b>{p.nome}</b>
-                        <span>{p.codigo || 'sem código'} · {p.marca || '—'}</span>
+                        <span>{p.codigo || 'sem código'} · {p.marca || '—'}{p.cardapio_ativo === false ? ' · oculto no cardápio' : ''}</span>
                       </div>
                     </div>
                   </td>
@@ -223,6 +242,48 @@ export default function ProdutosV2() {
             <Field label="Estoque mínimo (alerta)">
               <input type="number" value={form.estoque_minimo} onChange={(e) => setForm({ ...form, estoque_minimo: e.target.value })} />
             </Field>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <Field label="Descrição no cardápio">
+                <textarea
+                  rows={2}
+                  value={form.descricao}
+                  onChange={(e) => setForm({ ...form, descricao: e.target.value })}
+                  placeholder="Ex.: Molho artesanal, muçarela e manjericão fresco"
+                />
+              </Field>
+            </div>
+            <div style={{ gridColumn: '1 / -1' }} className="flex flex-wrap gap-5 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+              <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={form.cardapio_ativo}
+                  onChange={(e) => setForm({ ...form, cardapio_ativo: e.target.checked })}
+                  className="h-4 w-4 accent-emerald-600"
+                />
+                Exibir no cardápio online
+              </label>
+              <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={form.cardapio_controlar_estoque}
+                  onChange={(e) => setForm({ ...form, cardapio_controlar_estoque: e.target.checked })}
+                  className="h-4 w-4 accent-emerald-600"
+                />
+                Controlar estoque no cardápio e no PDV
+              </label>
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <div className="mb-2">
+                <p className="text-sm font-bold text-slate-800 dark:text-white">Opções do cardápio</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Monte tamanhos, sabores, bordas e adicionais. Para preço por tamanho, deixe o preço do produto em 0 e informe o valor em cada tamanho.
+                </p>
+              </div>
+              <EditorCardapioProduto
+                value={form.cardapio_config}
+                onChange={(cardapio_config) => setForm({ ...form, cardapio_config })}
+              />
+            </div>
           </div>
         </Modal>
       )}

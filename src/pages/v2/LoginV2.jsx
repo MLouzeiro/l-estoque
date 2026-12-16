@@ -65,7 +65,7 @@ export default function LoginV2() {
               </div>
             </div>
           </div>
-          <div style={{ position: "relative", zIndex: 2, fontSize: ".7rem", color: "#5b6678" }}>
+          <div style={{ position: "relative", zIndex: 2, fontSize: ".7rem", color: "#8a94a6" }}>
             © 2026 · <MarcaDesenvolvedor tamanho={18} prefixo="Desenvolvido por" />
           </div>
         </div>

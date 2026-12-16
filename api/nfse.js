@@ -1,7 +1,7 @@
 // API NFS-e — Vercel Serverless Function (Node)
 // Modos:
 //   NFSE_MODO=simulado (padrão sem certificado) → emissão simulada (grátis)
-//   NFSE_MODO=real + NFSE_CERT_PFX_BASE64 + NFSE_CERT_PASSWORD →
+//   NFSE_MODO=real + certificado A1 por emitente (ou fallback global) →
 //     emissão REAL na Sefin Nacional (mTLS + XML assinado RSA-SHA1)
 //     Ambiente: NFSE_AMBIENTE=homologacao (padrão, sefin.producaorestrita) | producao (sefin.nfse.gov.br)
 // Segredos somente em env vars da Vercel — nunca no frontend.
@@ -10,10 +10,25 @@
 // e leiaute DPS v1.00 (exemplo real + DpsXmlBuilder oficial).
 
 import { gzipSync, gunzipSync } from "node:zlib";
-import { createHash, createSign } from "node:crypto";
 import https from "node:https";
-import forge from "node-forge";
 import { SignedXml } from "xml-crypto";
+import {
+  materialDoAmbiente,
+  materialDoPfx,
+  lerChaveMestre,
+  criptografar,
+  descriptografar,
+  certificadoVencido,
+} from "../server/nfse/certificado.js";
+import {
+  tokenDoCabecalho,
+  usuarioDoToken,
+  organizacaoDoUsuario,
+  obterEmitente,
+  obterCertificado,
+  salvarCertificado,
+  removerCertificado,
+} from "../server/nfse/supabaseAdmin.js";
 
 const NS_NFSE = "http://www.sped.fazenda.gov.br/nfse";
 const VER_APLIC = "L-ESTOQUE";
@@ -52,43 +67,23 @@ function baseUrl() {
 }
 
 function modoReal() {
-  return (
-    process.env.NFSE_MODO === "real" &&
-    !!process.env.NFSE_CERT_PFX_BASE64 &&
-    !!process.env.NFSE_CERT_PASSWORD
-  );
+  return process.env.NFSE_MODO === "real";
 }
 
-function certificado() {
-  const pfxB64 = process.env.NFSE_CERT_PFX_BASE64;
-  const senha = process.env.NFSE_CERT_PASSWORD;
-  if (!pfxB64 || !senha) {
-    throw new Error(
-      "Certificado A1 não configurado (NFSE_CERT_PFX_BASE64 / NFSE_CERT_PASSWORD)."
+function erroHttp(status, mensagem) {
+  const erro = new Error(mensagem);
+  erro.status = status;
+  return erro;
+}
+
+function certificado(material) {
+  if (!material) {
+    throw erroHttp(
+      400,
+      "Certificado A1 não configurado. Envie o .pfx na configuração do emitente ou configure NFSE_CERT_PFX_BASE64 / NFSE_CERT_PASSWORD."
     );
   }
-  const der = Buffer.from(pfxB64, "base64");
-  const asn1 = forge.asn1.fromDer(der.toString("binary"));
-  const pfx = forge.pkcs12.pkcs12FromAsn1(asn1, senha);
-
-  const keyBags =
-    pfx.getBags({ bagType: forge.oids.pkcs8ShroudedKeyBag })[
-      forge.oids.pkcs8ShroudedKeyBag
-    ] || pfx.getBags({ bagType: forge.oids.keyBag })[forge.oids.keyBag];
-  const certBags = pfx.getBags({ bagType: forge.oids.certBag })[
-    forge.oids.certBag
-  ];
-
-  if (!keyBags?.length || !certBags?.length) {
-    throw new Error("PFX inválido: chave privada ou certificado não encontrado.");
-  }
-
-  return {
-    pfx: der,
-    passphrase: senha,
-    privateKeyPem: forge.pki.privateKeyToPem(keyBags[0].key),
-    certPem: forge.pki.certificateToPem(certBags[0].cert),
-  };
+  return material;
 }
 
 // ---------------------------------------------------------------------------
@@ -318,8 +313,8 @@ function montarDpsXml(dados) {
 // ASSINATURA DIGITAL XMLDSig (RSA-SHA1 + C14N — padrão Sefin Nacional)
 // ---------------------------------------------------------------------------
 
-function assinarXml(xml, nomeTag) {
-  const { privateKeyPem, certPem } = certificado();
+function assinarXml(xml, nomeTag, material) {
+  const { privateKeyPem, certPem } = certificado(material);
 
   const sig = new SignedXml({
     privateKey: privateKeyPem,
@@ -348,8 +343,8 @@ function assinarXml(xml, nomeTag) {
 // HTTP mTLS Sefin Nacional
 // ---------------------------------------------------------------------------
 
-function chamarSefin({ method = "POST", path, body }) {
-  const { pfx, passphrase } = certificado();
+function chamarSefin({ method = "POST", path, body, material }) {
+  const { pfx, passphrase } = certificado(material);
   const url = new URL(path, baseUrl() + "/");
   const payload = body ? JSON.stringify(body) : null;
 
@@ -410,14 +405,15 @@ function erroSefin(resposta) {
 // AÇÕES REAIS
 // ---------------------------------------------------------------------------
 
-async function emitirReal(dados) {
+async function emitirReal(dados, material) {
   const { xml } = montarDpsXml(dados);
-  const assinada = assinarXml(xml, "infDPS");
+  const assinada = assinarXml(xml, "infDPS", material);
 
   const resposta = await chamarSefin({
     method: "POST",
     path: "nfse",
     body: { dpsXmlGZipB64: gzipB64(assinada) },
+    material,
   });
 
   if (resposta.status < 200 || resposta.status >= 300 || !resposta.json) {
@@ -453,7 +449,7 @@ async function emitirReal(dados) {
   };
 }
 
-async function consultarReal(chave) {
+async function consultarReal(chave, material) {
   const ch = soDigitos(chave);
   if (ch.length !== 50) {
     throw new Error("Chave de acesso deve conter 50 dígitos.");
@@ -461,6 +457,7 @@ async function consultarReal(chave) {
   const resposta = await chamarSefin({
     method: "GET",
     path: `nfse/${ch}`,
+    material,
   });
   if (resposta.status < 200 || resposta.status >= 300 || !resposta.json) {
     throw erroSefin(resposta);
@@ -483,7 +480,7 @@ async function consultarReal(chave) {
   };
 }
 
-async function cancelarReal(chave, dadosAutor = {}) {
+async function cancelarReal(chave, dadosAutor = {}, material) {
   const ch = soDigitos(chave);
   if (ch.length !== 50) {
     throw new Error("Chave de acesso deve conter 50 dígitos.");
@@ -517,11 +514,12 @@ async function cancelarReal(chave, dadosAutor = {}) {
     `</infPedReg>` +
     `</pedRegEvento>`;
 
-  const assinada = assinarXml(xml, "infPedReg");
+  const assinada = assinarXml(xml, "infPedReg", material);
   const resposta = await chamarSefin({
     method: "POST",
     path: `nfse/${ch}/eventos`,
     body: { pedidoRegistroEventoXmlGZipB64: gzipB64(assinada) },
+    material,
   });
 
   if (resposta.status < 200 || resposta.status >= 300 || !resposta.json) {
@@ -560,6 +558,201 @@ function gerarSimulacao(dados) {
 }
 
 // ---------------------------------------------------------------------------
+// CERTIFICADO POR ORGANIZAÇÃO / AÇÕES DE APOIO
+// ---------------------------------------------------------------------------
+
+function validarCertificadoDoEmitente(emitenteDb, material) {
+  if (!material) return;
+  if (certificadoVencido(material.validade)) {
+    throw erroHttp(
+      400,
+      `Certificado A1 do emitente vencido em ${material.validade}.`
+    );
+  }
+  const docEmitente = soDigitos(emitenteDb?.cnpj || emitenteDb?.cpf || "");
+  const docCertificado = soDigitos(material.documento || "");
+  if (docEmitente && docCertificado && docEmitente !== docCertificado) {
+    throw erroHttp(
+      400,
+      "O certificado A1 não corresponde ao CPF/CNPJ do emitente."
+    );
+  }
+}
+
+async function resolverContexto(dados, req, { exigirEmitente = false } = {}) {
+  const token = tokenDoCabecalho(req);
+  const emitenteId = dados?.emitente_id || dados?.emitente?.id || null;
+
+  if (!token) throw erroHttp(401, "Autenticação obrigatória.");
+  const usuario = await usuarioDoToken(token);
+  const perfil = await organizacaoDoUsuario(usuario.id, token);
+
+  let emitenteDb = null;
+  if (emitenteId) {
+    emitenteDb = await obterEmitente(emitenteId, token);
+    if (!emitenteDb) throw erroHttp(404, "Emitente não encontrado.");
+    if (emitenteDb.organizacao_id !== perfil.organizacao_id) {
+      throw erroHttp(403, "Emitente não pertence à sua organização.");
+    }
+  } else if (exigirEmitente) {
+    throw erroHttp(
+      400,
+      "emitente_id obrigatório para emissão real com certificado por empresa."
+    );
+  }
+
+  let material = null;
+  if (emitenteId) {
+    const registro = await obterCertificado(emitenteId, token);
+    if (registro) {
+      if (registro.organizacao_id !== perfil.organizacao_id) {
+        throw erroHttp(403, "Certificado não pertence à sua organização.");
+      }
+      const chave = lerChaveMestre();
+      const pfx = descriptografar(registro.pfx_cifrado, chave);
+      const senha = descriptografar(registro.senha_cifrada, chave);
+      material = materialDoPfx(pfx, senha);
+    }
+  }
+
+  if (!material) material = materialDoAmbiente();
+  if (!material) {
+    throw erroHttp(
+      400,
+      "Certificado A1 da empresa não configurado. Envie o .pfx na configuração do emitente ou configure NFSE_CERT_PFX_BASE64 / NFSE_CERT_PASSWORD."
+    );
+  }
+  validarCertificadoDoEmitente(emitenteDb, material);
+  return { material, emitenteDb, perfil };
+}
+
+function dicasConfiguracao() {
+  const dicas = [];
+  if (process.env.NFSE_MODO !== "real") {
+    dicas.push("NFSE_MODO=real não definido: emissões continuam simuladas.");
+  }
+  if (
+    !process.env.NFSE_CERT_PFX_BASE64 ||
+    !process.env.NFSE_CERT_PASSWORD
+  ) {
+    dicas.push(
+      "Certificado global ausente: envie o A1 por emitente (recomendado) ou configure NFSE_CERT_PFX_BASE64/NFSE_CERT_PASSWORD."
+    );
+  }
+  if (
+    !(process.env.SUPABASE_SERVICE_ROLE_KEY ||
+      process.env.SUPABASE_ANON_KEY ||
+      process.env.VITE_SUPABASE_ANON_KEY)
+  ) {
+    dicas.push(
+      "SUPABASE_ANON_KEY/VITE_SUPABASE_ANON_KEY ausente: certificado por organização desabilitado."
+    );
+  }
+  if (!process.env.NFSE_CERT_MASTER_KEY) {
+    dicas.push(
+      "NFSE_CERT_MASTER_KEY ausente: não é possível criptografar certificados por organização."
+    );
+  }
+  return dicas;
+}
+
+function statusConfiguracao() {
+  let certificadoGlobal = { configurado: false };
+  let erroCertificadoGlobal = null;
+  try {
+    if (process.env.NFSE_CERT_PFX_BASE64 && process.env.NFSE_CERT_PASSWORD) {
+      const material = materialDoAmbiente();
+      certificadoGlobal = {
+        configurado: true,
+        titular: material.titular,
+        validade: material.validade,
+        vencido: certificadoVencido(material.validade),
+      };
+    }
+  } catch (erro) {
+    erroCertificadoGlobal = erro.message;
+  }
+  return {
+    ok: true,
+    modo: modoReal() ? "real" : "simulado",
+    ambiente: ambiente(),
+    baseUrl: baseUrl(),
+    certificadoGlobal,
+    erroCertificadoGlobal,
+    porOrganizacao: {
+      serviceRole: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+      anonKey: !!(
+        process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY
+      ),
+      chaveMestre: !!process.env.NFSE_CERT_MASTER_KEY,
+    },
+    dicas: dicasConfiguracao(),
+  };
+}
+
+async function salvarCertificadoHandler(dados, req) {
+  const token = tokenDoCabecalho(req);
+  const usuario = await usuarioDoToken(token);
+  const perfil = await organizacaoDoUsuario(usuario.id, token);
+  const emitenteId = dados?.emitente_id;
+  if (!emitenteId) throw erroHttp(400, "emitente_id obrigatório.");
+
+  const emitenteDb = await obterEmitente(emitenteId, token);
+  if (!emitenteDb || emitenteDb.organizacao_id !== perfil.organizacao_id) {
+    throw erroHttp(403, "Emitente não pertence à sua organização.");
+  }
+
+  const senha = String(dados?.senha || "");
+  if (!senha) throw erroHttp(400, "Informe a senha do certificado.");
+
+  lerChaveMestre();
+  const material = materialDoPfx(dados?.pfx_base64, senha);
+  validarCertificadoDoEmitente(emitenteDb, material);
+
+  const pfxBase64 = Buffer.from(material.pfx).toString("base64");
+  await salvarCertificado({
+    organizacaoId: perfil.organizacao_id,
+    emitenteId,
+    pfxCifrado: criptografar(pfxBase64),
+    senhaCifrada: criptografar(senha),
+    titular: material.titular,
+    validade: material.validade,
+    usuarioId: usuario.id,
+    token,
+  });
+
+  return {
+    ok: true,
+    emitente_id: emitenteId,
+    certificado: {
+      titular: material.titular,
+      documento: material.documento,
+      validade: material.validade,
+    },
+  };
+}
+
+async function removerCertificadoHandler(dados, req) {
+  const token = tokenDoCabecalho(req);
+  const usuario = await usuarioDoToken(token);
+  const perfil = await organizacaoDoUsuario(usuario.id, token);
+  const emitenteId = dados?.emitente_id;
+  if (!emitenteId) throw erroHttp(400, "emitente_id obrigatório.");
+
+  const emitenteDb = await obterEmitente(emitenteId, token);
+  if (!emitenteDb || emitenteDb.organizacao_id !== perfil.organizacao_id) {
+    throw erroHttp(403, "Emitente não pertence à sua organização.");
+  }
+
+  await removerCertificado({
+    organizacaoId: perfil.organizacao_id,
+    emitenteId,
+    token,
+  });
+  return { ok: true, emitente_id: emitenteId };
+}
+
+// ---------------------------------------------------------------------------
 // HANDLER
 // ---------------------------------------------------------------------------
 
@@ -580,6 +773,21 @@ async function handler(req, res) {
   const { acao, dados } = body || {};
 
   try {
+    if (acao === "status") {
+      res.status(200).json(statusConfiguracao());
+      return;
+    }
+
+    if (acao === "certificado_salvar") {
+      res.status(200).json(await salvarCertificadoHandler(dados, req));
+      return;
+    }
+
+    if (acao === "certificado_remover") {
+      res.status(200).json(await removerCertificadoHandler(dados, req));
+      return;
+    }
+
     if (acao === "emitir") {
       if (!dados?.emitente || !dados?.tomador || !dados?.servico) {
         res.status(400).json({
@@ -592,7 +800,10 @@ async function handler(req, res) {
         res.status(200).json(gerarSimulacao(dados));
         return;
       }
-      res.status(200).json(await emitirReal(dados));
+      const { material } = await resolverContexto(dados, req, {
+        exigirEmitente: true,
+      });
+      res.status(200).json(await emitirReal(dados, material));
       return;
     }
 
@@ -605,7 +816,14 @@ async function handler(req, res) {
         });
         return;
       }
-      res.status(200).json(await consultarReal(dados?.chave_acesso || dados?.chave));
+      const { material } = await resolverContexto(dados, req, {
+        exigirEmitente: true,
+      });
+      res
+        .status(200)
+        .json(
+          await consultarReal(dados?.chave_acesso || dados?.chave, material)
+        );
       return;
     }
 
@@ -618,18 +836,34 @@ async function handler(req, res) {
         });
         return;
       }
-      res.status(200).json(
-        await cancelarReal(dados?.chave_acesso || dados?.chave, dados || {})
-      );
+      const { material } = await resolverContexto(dados, req, {
+        exigirEmitente: true,
+      });
+      res
+        .status(200)
+        .json(
+          await cancelarReal(
+            dados?.chave_acesso || dados?.chave,
+            dados || {},
+            material
+          )
+        );
       return;
     }
 
     res.status(400).json({ ok: false, erro: `Ação desconhecida: ${acao}` });
   } catch (erro) {
-    res.status(500).json({ ok: false, erro: erro.message });
+    res.status(erro.status || 500).json({ ok: false, erro: erro.message });
   }
 }
 
 export default handler;
 
-export { montarDpsXml, assinarXml, gerarSimulacao, montarIdDps };
+export {
+  montarDpsXml,
+  assinarXml,
+  gerarSimulacao,
+  montarIdDps,
+  modoReal,
+  validarCertificadoDoEmitente,
+};

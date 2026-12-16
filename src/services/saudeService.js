@@ -148,11 +148,16 @@ export async function atualizarTransacao(id, patch) {
 export async function enviarComprovante(userId, espacoId, file) {
   if (!userId || !espacoId) throw new Error('Sessão inválida para enviar o comprovante.')
   if (!file) throw new Error('Arquivo do comprovante ausente.')
-  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  if (file.size > 10 * 1024 * 1024) throw new Error('O comprovante deve ter até 10 MB.')
+  const tipo = file.type || (/\.pdf$/i.test(file.name || '') ? 'application/pdf' : 'image/jpeg')
+  const ext = tipo === 'application/pdf' ? 'pdf' : tipo === 'image/png' ? 'png' : tipo === 'image/webp' ? 'webp' : 'jpg'
   const caminho = `${userId}/${espacoId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
   const { error } = await supabase.storage.from(BUCKET_COMPROVANTES)
-    .upload(caminho, file, { contentType: file.type || 'image/jpeg', upsert: false })
+    .upload(caminho, file, { contentType: tipo, upsert: false })
   if (error) {
+    if (/mime|not supported/i.test(error.message || '')) {
+      throw new Error('PDF indisponível no armazenamento. Aplique a migration 017_financeiro_comprovantes.sql.')
+    }
     if (/bucket|not found/i.test(error.message || '')) {
       throw new Error('Bucket de comprovantes indisponível. Aplique a migration 015_saude_comprovantes.sql.')
     }

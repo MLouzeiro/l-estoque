@@ -92,13 +92,19 @@ export function calcularTroco(total, valorRecebido) {
   )
 }
 
-export function validarQuantidade(produto, quantidade, jaNoCarrinho = 0) {
+export function validarQuantidade(
+  produto,
+  quantidade,
+  jaNoCarrinho = 0,
+  controlarEstoque = produto?.cardapio_controlar_estoque !== false,
+) {
   const estoque = Number(produto?.estoque || 0)
   const qtd = Math.floor(Number(quantidade))
 
   if (!Number.isFinite(qtd) || qtd < 1) {
     return { ok: false, mensagem: 'Informe uma quantidade válida.' }
   }
+  if (!controlarEstoque) return { ok: true, quantidade: qtd }
   if (estoque <= 0) {
     return { ok: false, mensagem: 'Produto sem estoque.' }
   }
@@ -143,11 +149,16 @@ export function montarItensVenda(carrinho = [], desconto = 0) {
   return linhas.map((linha, index) => {
     const totalLinha = linha.linhaCentavos - descontosPorLinha[index]
     const precoUnitario = totalLinha / 100 / linha.qtd
-
-    return {
+    const item = {
       produto_id: linha.item.id,
       qtd: linha.qtd,
       preco_unitario: Number(precoUnitario.toFixed(6)),
     }
+    if (linha.item.nome) item.nome_produto = linha.item.nome
+    if (linha.item.opcoes !== undefined && linha.item.opcoes !== null) {
+      item.opcoes = linha.item.opcoes
+    }
+    if (linha.item.observacoes) item.observacoes = linha.item.observacoes
+    return item
   })
 }

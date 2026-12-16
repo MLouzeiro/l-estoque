@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-15T20:00:54.305Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-16T20:15:36.693Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -13,6 +13,7 @@ window.LIA_CONHECIMENTO = {
     "Como registrar o pagamento de uma parcela?",
     "Como vender no PDV?",
     "Como cadastrar um produto no estoque?",
+    "Como montar um cardápio de pizzaria?",
     "Onde lanço despesas no financeiro?",
     "Como funciona o Uber e o IR?",
     "Como criar uma ordem de serviço?",
@@ -58,9 +59,17 @@ window.LIA_CONHECIMENTO = {
         {
           "titulo": "Acompanhe o sino de notificações",
           "detalhe": "O ícone de sino no topo avisa sobre estoque baixo, OS aguardando assinatura e contas vencidas."
+        },
+        {
+          "titulo": "Alterne entre modo escuro e claro",
+          "detalhe": "Use o botão de sol/lua no topo direito para alternar o tema na hora; a preferência fica salva no navegador."
         }
       ],
       "duvidas": [
+        {
+          "pergunta": "Não consigo sair do modo escuro. Como faço?",
+          "resposta": "Clique no botão de sol no topo direito para ativar o modo claro, ou no botão de lua para voltar ao modo escuro. O sistema guarda sua escolha para os próximos acessos."
+        },
         {
           "pergunta": "Não vejo algum módulo no menu lateral. Por quê?",
           "resposta": "Os módulos exibidos dependem do plano da empresa e das permissões liberadas em Equipe & Permissões."
@@ -155,7 +164,9 @@ window.LIA_CONHECIMENTO = {
         "desconto",
         "f2",
         "recibo",
-        "pix"
+        "pix",
+        "opcoes",
+        "observacao"
       ],
       "prints": [
         {
@@ -171,7 +182,11 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Adicione os itens ao carrinho",
-          "detalhe": "Pesquise pelo nome ou código de barras do produto, ajuste a quantidade e, se precisar, aplique desconto."
+          "detalhe": "Pesquise pelo nome ou código de barras do produto, ajuste a quantidade e, se precisar, aplique desconto. Produtos com opções (tamanho, sabor, borda ou adicionais) abrem a janela de escolha antes de entrar no carrinho; produtos simples entram direto."
+        },
+        {
+          "titulo": "Confira variações e observações no carrinho",
+          "detalhe": "Cada combinação de opções fica separada no carrinho com o resumo e a observação do item. Produtos marcados como sem controle de estoque continuam disponíveis mesmo com saldo zero."
         },
         {
           "titulo": "Finalize o pagamento e emita nota se desejar",
@@ -181,7 +196,11 @@ window.LIA_CONHECIMENTO = {
       "duvidas": [
         {
           "pergunta": "A venda do PDV dá baixa no estoque e entra no financeiro?",
-          "resposta": "Sim. Ao concluir a venda, o sistema registra a movimentação do estoque e o título correspondente no financeiro."
+          "resposta": "Sim. Ao concluir a venda, o sistema registra a movimentação do estoque e o título correspondente no financeiro. Produtos sem controle de estoque não têm baixa automática."
+        },
+        {
+          "pergunta": "Como vendo uma pizza meio a meio ou com borda recheada?",
+          "resposta": "Ao clicar no produto com opções, escolha os sabores e a borda na janela aberta. O PDV calcula o preço pelas regras configuradas no cadastro do produto e guarda a observação do item."
         }
       ]
     },
@@ -193,8 +212,8 @@ window.LIA_CONHECIMENTO = {
         "/produtos"
       ],
       "titulo": "Produtos & Estoque",
-      "subtitulo": "Cadastro de itens, preços, estoque mínimo e movimentações",
-      "resumo": "Controle tudo que entra e sai do estoque, cadastre preços de custo e venda, defina estoque mínimo e evite ficar sem mercadoria.",
+      "subtitulo": "Cadastro de itens, preços, estoque mínimo e opções do cardápio online",
+      "resumo": "Controle tudo que entra e sai do estoque, cadastre preços de custo e venda, defina estoque mínimo e monte opções de cardápio como tamanhos, sabores, bordas e adicionais.",
       "palavrasChave": [
         "produto",
         "estoque",
@@ -202,7 +221,15 @@ window.LIA_CONHECIMENTO = {
         "preco",
         "codigo",
         "etiqueta",
-        "minimo"
+        "minimo",
+        "cardapio",
+        "pizzaria",
+        "tamanho",
+        "sabor",
+        "borda",
+        "adicional",
+        "opcional",
+        "obrigatorio"
       ],
       "prints": [
         {
@@ -217,6 +244,14 @@ window.LIA_CONHECIMENTO = {
           "detalhe": "Informe nome, código, preço de venda, custo, quantidade atual e estoque mínimo para alerta."
         },
         {
+          "titulo": "Preencha descrição e disponibilidade no cardápio",
+          "detalhe": "A descrição aparece no catálogo online. Use \"Exibir no cardápio online\" para ocultar itens sem excluir o cadastro e \"Controlar estoque\" para definir se a venda baixa o saldo."
+        },
+        {
+          "titulo": "Monte as opções do cardápio",
+          "detalhe": "Na seção \"Opções do cardápio\", adicione grupos prontos de Tamanho, Sabores, Borda ou Adicionais. Defina se o grupo é obrigatório, a quantidade mínima e máxima, e se o preço soma as escolhas ou cobra o maior valor. Para preço por tamanho, deixe o preço do produto em 0 e informe o valor em cada opção."
+        },
+        {
           "titulo": "Filtre itens com estoque crítico",
           "detalhe": "Use os filtros no topo da tabela para ver rapidamente o que precisa de reposição."
         },
@@ -229,6 +264,14 @@ window.LIA_CONHECIMENTO = {
         {
           "pergunta": "Como funciona o alerta de estoque baixo?",
           "resposta": "Sempre que a quantidade ficar igual ou menor que o estoque mínimo configurado, o item aparece destacado e no sino de notificações."
+        },
+        {
+          "pergunta": "Como montar um cardápio de pizzaria com tamanhos, sabores e bordas?",
+          "resposta": "Edite o produto, ative \"Exibir no cardápio online\" e adicione grupos como Tamanho (escolha única obrigatória, regra de maior valor), Sabores (múltiplo com limite de escolhas), Borda e Adicionais. O catálogo e o PDV passam a pedir as opções antes de adicionar o item."
+        },
+        {
+          "pergunta": "Preciso controlar estoque de produtos feitos na hora?",
+          "resposta": "Não. Desmarque \"Controlar estoque no cardápio e no PDV\" no cadastro do produto para vender mesmo com saldo zero e não gerar baixa automática."
         }
       ]
     },
@@ -288,7 +331,7 @@ window.LIA_CONHECIMENTO = {
       ],
       "titulo": "Financeiro (Caixa, Contas e Baixas)",
       "subtitulo": "Entradas, saídas, baixas parciais e controle de contas atrasadas",
-      "resumo": "Acompanhe o saldo real das contas, o que há para receber dos contratos, contas a pagar do mês e contas vencidas com baixa rápida.",
+      "resumo": "Acompanhe o saldo real das contas, o que há para receber dos contratos, contas a pagar do mês, contas vencidas com baixa rápida e comprovantes dos lançamentos.",
       "palavrasChave": [
         "caixa",
         "despesa",
@@ -298,7 +341,10 @@ window.LIA_CONHECIMENTO = {
         "receber",
         "baixa",
         "atraso",
-        "saldo"
+        "saldo",
+        "categoria",
+        "comprovante",
+        "recibo"
       ],
       "prints": [
         {
@@ -310,7 +356,11 @@ window.LIA_CONHECIMENTO = {
       "passos": [
         {
           "titulo": "Lance entradas e saídas em \"+ Novo Lançamento\"",
-          "detalhe": "Informe descrição, tipo (entrada ou saída), valor, categoria, vencimento e se já está pago."
+          "detalhe": "Informe descrição, tipo (entrada ou saída), valor, categoria, vencimento e se já está pago. O campo Categoria lista as categorias cadastradas na empresa e as sugestões padrão conforme o tipo (extra, corrida, vendas, serviços ou despesas do caixa). Escolha \"+ Outra categoria...\" para digitar uma categoria personalizada."
+        },
+        {
+          "titulo": "Anexe o comprovante ou a nota",
+          "detalhe": "No lançamento, clique em \"Anexar comprovante\" para guardar uma foto (JPG, PNG ou WebP) ou PDF de até 10 MB. Depois use \"Ver comprovante\" na lista ou no formulário para abrir o arquivo."
         },
         {
           "titulo": "Registre pagamentos parciais ou totais",
@@ -325,6 +375,10 @@ window.LIA_CONHECIMENTO = {
         {
           "pergunta": "Qual a diferença entre o Financeiro e a aba Saúde Financeira?",
           "resposta": "O Financeiro controla o caixa oficial da empresa. A Saúde Financeira lê esses dados no modo Empresarial e também oferece os ambientes Pessoal, Familiar e Uber & IR."
+        },
+        {
+          "pergunta": "Onde ficam guardados os comprovantes e recibos?",
+          "resposta": "Cada comprovante fica anexado ao lançamento no armazenamento privado da organização. Use \"Anexar comprovante\" para enviar foto ou PDF e \"Ver comprovante\" para abrir. O Financeiro não substitui os documentos fiscais exigidos pela Receita."
         }
       ]
     },
@@ -403,7 +457,7 @@ window.LIA_CONHECIMENTO = {
       ],
       "titulo": "Notas Fiscais de Serviço (NFS-e)",
       "subtitulo": "Emissão avulsa, quando emitir, PDF em uma folha A4, complementar e cancelamento",
-      "resumo": "Central de todas as NFS-e emitidas por Contratos, Financeiro, PDV ou de forma avulsa. Mostra quando emitir, permite baixar o PDF (DANFSe) em uma folha A4, editar notas simuladas e cancelar.",
+      "resumo": "Central de todas as NFS-e emitidas por Contratos, Financeiro, PDV ou de forma avulsa. Emissão automática gratuita na Sefin Nacional (gov.br) com certificado A1 por emitente (e-CPF para PF ou e-CNPJ para MEI/PJ). Pessoa física autônoma também pode emitir manualmente de graça pelo Emissor Nacional do gov.br com conta Prata/Ouro, conforme a legislação municipal. Inclui PDF (DANFSe) em uma folha A4, edição de notas simuladas e cancelamento.",
       "palavrasChave": [
         "nota",
         "nfse",
@@ -418,7 +472,24 @@ window.LIA_CONHECIMENTO = {
         "folha",
         "editar",
         "cancelar",
-        "simulada"
+        "simulada",
+        "certificado",
+        "a1",
+        "pfx",
+        "sefinnacional",
+        "valida",
+        "gratis",
+        "gratuito",
+        "graca",
+        "homologacao",
+        "govbr",
+        "gov.br",
+        "emissor nacional",
+        "pessoa fisica",
+        "autonomo",
+        "manual",
+        "ecpf",
+        "ecnpj"
       ],
       "prints": [
         {
@@ -429,13 +500,21 @@ window.LIA_CONHECIMENTO = {
         {
           "src": "/ajuda/prints/modal-nfse.png",
           "titulo": "Modal de Emissão de NFS-e",
-          "legenda": "Configuração de emitente (MEI, PJ ou PF), dados do tomador, descrição e valor editável com cálculo automático do ISS."
+          "legenda": "Configuração do emitente (MEI, PJ ou PF), orientação para emissão gratuita no gov.br, certificado A1 opcional, dados do tomador, descrição e valor editável com cálculo automático do ISS."
         }
       ],
       "passos": [
         {
           "titulo": "Configure seu emitente na primeira emissão",
           "detalhe": "Informe se é MEI, PJ ou PF, município/IBGE, código de serviço (NBS) e alíquota de ISS."
+        },
+        {
+          "titulo": "Escolha entre emissão manual gratuita no gov.br ou automática",
+          "detalhe": "Para emitir sem comprar certificado, use o Emissor Nacional da NFS-e em nfse.gov.br/EmissorNacional com conta gov.br Prata/Ouro, conforme a legislação municipal. Pessoas físicas autônomas podem usar o serviço gratuitamente. O modal de emissão e a Central de Notas têm o botão \"Abrir Emissor Nacional\"; a nota emitida manualmente lá não é enviada nem registrada automaticamente no L-Sistema."
+        },
+        {
+          "titulo": "Ative a emissão automática com certificado A1 (opcional)",
+          "detalhe": "Edite o emitente (ícone de engrenagem), envie o arquivo .pfx e a senha do certificado digital A1 e salve. Use e-CPF A1 para emitente Pessoa Física ou e-CNPJ A1 para MEI/PJ. O certificado de cada emitente fica criptografado e permite emitir automaticamente na Sefin Nacional sem custo por nota. A emissão automática é opcional: exige certificado A1 válido e modo real habilitado no servidor (NFSE_MODO=real); sem isso, a nota gerada fica SIMULADA e sem validade fiscal. O certificado A1 é pago anualmente e não é vendido pelo L-Sistema."
         },
         {
           "titulo": "Emita notas avulsas ou pelas telas de origem",
@@ -468,8 +547,16 @@ window.LIA_CONHECIMENTO = {
           "resposta": "Cada nota mensal de contrato usa a competência do mês escolhido (AAAA-MM). O sistema controla a duplicidade por contrato e competência, permitindo uma nota ativa por mês e complementares quando necessário."
         },
         {
+          "pergunta": "Sou pessoa física e quero emitir NFS-e de graça. Como faço?",
+          "resposta": "Se você é profissional autônomo, pode emitir manualmente no Emissor Nacional da NFS-e (nfse.gov.br/EmissorNacional) usando sua conta gov.br nível Prata ou Ouro, conforme a legislação do seu município. O L-Sistema oferece o botão \"Abrir Emissor Nacional\" na Central de Notas e no modal de emissão, mas a nota emitida manualmente lá não é registrada automaticamente aqui. Para o L-Sistema emitir sozinho, é necessário um certificado e-CPF A1 salvo no emitente e o modo real (NFSE_MODO=real) habilitado no servidor."
+        },
+        {
+          "pergunta": "A NFS-e emitida tem validade fiscal? Tem custo?",
+          "resposta": "Sim. A emissão manual pelo Emissor Nacional do gov.br é gratuita com conta gov.br Prata/Ouro, conforme a legislação municipal, e tem validade fiscal. A emissão automática pelo L-Sistema usa a API pública da Sefin Nacional, também sem custo por nota, mas exige certificado A1 válido (e-CPF para PF ou e-CNPJ para MEI/PJ) e modo real (NFSE_MODO=real) habilitado no servidor; o certificado A1 é pago anualmente e não é vendido pelo sistema. Sem certificado válido ou em modo simulado, a nota gerada aqui é apenas uma prévia sem validade fiscal."
+        },
+        {
           "pergunta": "Por que algumas notas aparecem como SIMULADA?",
-          "resposta": "Em ambiente de desenvolvimento ou sem certificado A1 configurado na Vercel, o sistema gera uma nota simulada (sem validade fiscal) para testes e conferência."
+          "resposta": "Quando o sistema está em modo simulado (sem NFSE_MODO=real) ou quando o emitente não tem certificado A1 válido e não há certificado global configurado no servidor. Nesse estado a nota é apenas uma prévia sem validade fiscal. Para emitir automaticamente de verdade, cadastre o certificado A1 no emitente e mantenha o modo real na Vercel. Para emitir de graça manualmente, use o Emissor Nacional do gov.br com conta Prata/Ouro e registre os dados no L-Sistema apenas para controle interno."
         }
       ]
     },
@@ -492,7 +579,11 @@ window.LIA_CONHECIMENTO = {
         "metas",
         "dividas",
         "diagnostico",
-        "consultor"
+        "consultor",
+        "comprovante",
+        "recibo",
+        "extra",
+        "corrida"
       ],
       "prints": [
         {
@@ -513,11 +604,11 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Registre lançamentos no Fluxo Financeiro",
-          "detalhe": "Adicione receitas e despesas pessoais, contas bancárias e metas de economia. Em Meu Dinheiro, despesas aceitam foto da nota: o OCR preenche descrição, valor, data e categoria."
+          "detalhe": "Adicione receitas e despesas pessoais, contas bancárias e metas de economia. Nas receitas há categorias como Extra e Corrida. Em Meu Dinheiro, lançamentos aceitam foto ou PDF do comprovante: nas imagens o OCR preenche descrição, valor, data e categoria."
         },
         {
-          "titulo": "Anexe a foto da nota nas despesas",
-          "detalhe": "Ao lançar ou editar uma despesa, use \"Tirar foto / enviar\". O sistema lê o cupom, sugere a categoria e guarda a imagem; depois use \"Ver nota\" na lista para abrir o comprovante."
+          "titulo": "Anexe foto ou PDF do comprovante",
+          "detalhe": "Ao lançar ou editar receitas e despesas, use \"Tirar foto / enviar\" para anexar imagem (JPG, PNG ou WebP) ou PDF de até 10 MB. Em imagens o sistema lê o cupom, sugere a categoria e guarda o arquivo; PDFs são anexados sem OCR. Depois use \"Ver nota\" na lista para abrir o comprovante."
         },
         {
           "titulo": "Consulte Diagnóstico, Alertas e Consultor",
@@ -530,8 +621,8 @@ window.LIA_CONHECIMENTO = {
           "resposta": "Não. Cada espaço (Pessoal/Familiar) é separado do caixa oficial da empresa."
         },
         {
-          "pergunta": "A foto da nota substitui o comprovante em papel?",
-          "resposta": "A imagem fica anexada ao lançamento e pode ser aberta em \"Ver nota\". Guarde também os comprovantes exigidos pela Receita por 5 anos."
+          "pergunta": "A foto ou PDF da nota substitui o comprovante em papel?",
+          "resposta": "O arquivo fica anexado ao lançamento e pode ser aberto em \"Ver nota\". Guarde também os comprovantes exigidos pela Receita por 5 anos."
         }
       ]
     },
@@ -760,14 +851,18 @@ window.LIA_CONHECIMENTO = {
       "rota": "/pedidos",
       "rotas": [
         "/pedidos",
+        "/catalogo",
         "/relatorios",
         "/relatorioscontratos"
       ],
       "titulo": "Catálogo Online, Pedidos e Relatórios",
-      "subtitulo": "Pedidos recebidos pelo catálogo público e exportação de relatórios",
-      "resumo": "Receba pedidos enviados pelo link do seu catálogo online e consulte relatórios consolidados de vendas, estoque e contratos.",
+      "subtitulo": "Pedidos recebidos pelo catálogo público, opções do cardápio e exportação de relatórios",
+      "resumo": "Receba pedidos enviados pelo link do seu catálogo online, com opções e observações de cada item, e consulte relatórios consolidados de vendas, estoque e contratos.",
       "palavrasChave": [
         "catalogo",
+        "cardapio",
+        "pizzaria",
+        "opcoes",
         "pedido",
         "relatorio",
         "exportar",
@@ -788,7 +883,11 @@ window.LIA_CONHECIMENTO = {
       "passos": [
         {
           "titulo": "Acompanhe pedidos em Catálogo & Pedidos",
-          "detalhe": "Veja novos pedidos, confira itens solicitados e atualize o status do atendimento."
+          "detalhe": "Veja novos pedidos, confira itens solicitados, opções escolhidas, observações e atualize o status do atendimento."
+        },
+        {
+          "titulo": "Publique seu cardápio no catálogo online",
+          "detalhe": "Produtos marcados para exibir no cardápio aparecem no link público. Itens com opções mostram o preço inicial e abrem a escolha de tamanhos, sabores, bordas ou adicionais antes de entrar no carrinho."
         },
         {
           "titulo": "Analise resultados em Relatórios",
@@ -799,6 +898,10 @@ window.LIA_CONHECIMENTO = {
         {
           "pergunta": "Como compartilho meu catálogo com clientes?",
           "resposta": "Use o link `/catalogo/seu-slug` configurado no perfil da organização."
+        },
+        {
+          "pergunta": "Os pedidos do cardápio chegam com as opções escolhidas?",
+          "resposta": "Sim. O pedido enviado pelo cliente chega em Pedidos Online com o resumo das opções e as observações de cada item, e pode ser aceito no PDV."
         }
       ]
     },

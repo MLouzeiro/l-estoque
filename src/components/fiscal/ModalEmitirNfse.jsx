@@ -10,6 +10,8 @@ import {
   Download,
   Ban,
   Plus,
+  ExternalLink,
+  ShieldCheck,
 } from "lucide-react";
 import {
   listarEmitentes,
@@ -18,6 +20,8 @@ import {
   buscarNotaPorOrigem,
   buscarNotasContratoMes,
   cancelarNota,
+  salvarCertificadoEmitente,
+  removerCertificadoEmitente,
 } from "../../services/notaService";
 import {
   competenciaParaData,
@@ -28,6 +32,36 @@ import { gerarPdfNota } from "../../utils/notaPdf";
 
 const inputClass =
   "w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500";
+
+const EMISSOR_NACIONAL_URL = "https://www.nfse.gov.br/EmissorNacional";
+
+function AvisoEmissorNacional({ className = "" }) {
+  return (
+    <div
+      className={`bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-xl p-3 space-y-2 ${className}`}
+    >
+      <div className="flex items-start gap-2">
+        <ShieldCheck className="text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" size={16} />
+        <div className="space-y-0.5">
+          <p className="text-xs font-bold text-sky-900 dark:text-sky-200">
+            Emitir de graça pelo gov.br (manual, sem certificado)
+          </p>
+          <p className="text-[11px] text-sky-800 dark:text-sky-300">
+            Pessoa física autônoma pode emitir no Emissor Nacional com conta gov.br Prata/Ouro, conforme a legislação municipal. A emissão automática pelo L-Sistema é opcional e exige certificado A1 válido e modo real habilitado no servidor; sem isso, a nota gerada aqui é apenas uma prévia simulada, sem validade fiscal.
+          </p>
+        </div>
+      </div>
+      <a
+        href={EMISSOR_NACIONAL_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600 text-white font-bold text-xs hover:bg-sky-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+      >
+        Abrir Emissor Nacional <ExternalLink size={13} />
+      </a>
+    </div>
+  );
+}
 
 export default function ModalEmitirNfse({
   organizacaoId,
@@ -69,6 +103,11 @@ export default function ModalEmitirNfse({
     inscricao_municipal: "",
     regime_tributario: "mei",
   });
+  const [certPfxBase64, setCertPfxBase64] = useState("");
+  const [certSenha, setCertSenha] = useState("");
+  const [certEnviando, setCertEnviando] = useState(false);
+  const [certErro, setCertErro] = useState(null);
+  const [certOk, setCertOk] = useState(null);
 
   const [formTomador, setFormTomador] = useState({
     nome: tomadorInicial.nome || "",
@@ -223,6 +262,10 @@ export default function ModalEmitirNfse({
   }, [competencia, temCompetencias, grupoAtual, emitirAdicional, formTomador.nome, tomadorInicial.nome]);
 
   function abrirFormEmitente() {
+    setCertPfxBase64("");
+    setCertSenha("");
+    setCertErro(null);
+    setCertOk(null);
     if (emitente) {
       setFormEmitente({
         tipo_pessoa: emitente.tipo_pessoa || "MEI",
@@ -264,6 +307,96 @@ export default function ModalEmitirNfse({
       setErro(e2.message);
     } finally {
       setSalvando(false);
+    }
+  }
+
+  function selecionarArquivoPfx(e) {
+    const arquivo = e.target.files?.[0];
+    setCertErro(null);
+    setCertOk(null);
+    if (!arquivo) {
+      setCertPfxBase64("");
+      return;
+    }
+    if (arquivo.size > 512 * 1024) {
+      setCertPfxBase64("");
+      setCertErro("Arquivo .pfx muito grande (máx. 512 KB).");
+      return;
+    }
+    const leitor = new FileReader();
+    leitor.onload = () => {
+      const resultado = String(leitor.result || "");
+      setCertPfxBase64(
+        resultado.includes(",") ? resultado.split(",").pop() : resultado
+      );
+    };
+    leitor.onerror = () => setCertErro("Não foi possível ler o arquivo .pfx.");
+    leitor.readAsDataURL(arquivo);
+  }
+
+  async function enviarCertificado() {
+    if (!emitente?.id) return;
+    if (!certPfxBase64 || !certSenha) {
+      setCertErro("Selecione o arquivo .pfx e informe a senha.");
+      return;
+    }
+    setCertEnviando(true);
+    setCertErro(null);
+    setCertOk(null);
+    try {
+      const resultado = await salvarCertificadoEmitente({
+        emitenteId: emitente.id,
+        pfxBase64: certPfxBase64,
+        senha: certSenha,
+      });
+      const cert = resultado.certificado || {};
+      const atualizado = {
+        ...emitente,
+        certificado_ativo: true,
+        certificado_titular: cert.titular || null,
+        certificado_validade: cert.validade || null,
+      };
+      setEmitente(atualizado);
+      setEmitentes((lista) =>
+        lista.map((x) => (x.id === emitente.id ? atualizado : x))
+      );
+      setCertPfxBase64("");
+      setCertSenha("");
+      setCertOk(
+        `Certificado salvo${cert.titular ? ` (${cert.titular})` : ""}${
+          cert.validade ? ` — válido até ${cert.validade}` : ""
+        }.`
+      );
+    } catch (e2) {
+      setCertErro(e2.message);
+    } finally {
+      setCertEnviando(false);
+    }
+  }
+
+  async function removerCertificado() {
+    if (!emitente?.id) return;
+    if (!window.confirm("Remover o certificado A1 deste emitente?")) return;
+    setCertEnviando(true);
+    setCertErro(null);
+    setCertOk(null);
+    try {
+      await removerCertificadoEmitente(emitente.id);
+      const atualizado = {
+        ...emitente,
+        certificado_ativo: false,
+        certificado_titular: null,
+        certificado_validade: null,
+      };
+      setEmitente(atualizado);
+      setEmitentes((lista) =>
+        lista.map((x) => (x.id === emitente.id ? atualizado : x))
+      );
+      setCertOk("Certificado removido.");
+    } catch (e2) {
+      setCertErro(e2.message);
+    } finally {
+      setCertEnviando(false);
     }
   }
 
@@ -388,7 +521,7 @@ export default function ModalEmitirNfse({
         {carregando && (
           <div className="p-8 flex flex-col items-center gap-3">
             <Loader2 className="w-8 h-8 animate-spin text-emerald-600" />
-            <p className="text-sm text-slate-500">Carregando configuração fiscal...</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Carregando configuração fiscal...</p>
           </div>
         )}
 
@@ -479,7 +612,7 @@ export default function ModalEmitirNfse({
             </div>
 
             {erro && (
-              <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg flex gap-2">
+              <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg flex gap-2">
                 <AlertTriangle size={14} className="shrink-0 mt-0.5" /> {erro}
               </p>
             )}
@@ -513,6 +646,8 @@ export default function ModalEmitirNfse({
                 {emitente ? "Editando o emitente fiscal." : "Configure o emitente fiscal (quem emite a nota) antes de continuar."} Suporta <b>MEI</b>, <b>PJ</b> e <b>Pessoa Física</b>.
               </p>
             </div>
+
+            <AvisoEmissorNacional />
 
             <div>
               <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tipo de Pessoa</label>
@@ -647,8 +782,80 @@ export default function ModalEmitirNfse({
               </div>
             </div>
 
+            {emitente?.id && (
+              <div className="border border-slate-200 dark:border-slate-700 rounded-xl p-3 space-y-2">
+                <p className="text-xs font-bold text-slate-600 dark:text-slate-400">
+                  Certificado digital A1 (opcional — emissão automática)
+                </p>
+                {emitente.certificado_ativo ? (
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                    Ativo
+                    {emitente.certificado_titular
+                      ? ` — ${emitente.certificado_titular}`
+                      : ""}
+                    {emitente.certificado_validade
+                      ? ` — válido até ${emitente.certificado_validade}`
+                      : ""}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Nenhum certificado cadastrado. Use um <b>e-CPF A1</b> para emitente Pessoa Física ou <b>e-CNPJ A1</b> para MEI/PJ. Sem ele, a emissão automática fica simulada ou indisponível; a emissão manual gratuita continua disponível no Emissor Nacional do gov.br.
+                  </p>
+                )}
+                <input
+                  type="file"
+                  accept=".pfx,.p12"
+                  onChange={selecionarArquivoPfx}
+                  className="w-full text-xs text-slate-600 dark:text-slate-300"
+                />
+                <input
+                  type="password"
+                  className={inputClass}
+                  value={certSenha}
+                  onChange={(e) => setCertSenha(e.target.value)}
+                  placeholder="Senha do certificado"
+                  autoComplete="off"
+                />
+                {certErro && (
+                  <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg">
+                    {certErro}
+                  </p>
+                )}
+                {certOk && (
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-900/20 p-2 rounded-lg">
+                    {certOk}
+                  </p>
+                )}
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={certEnviando}
+                    onClick={enviarCertificado}
+                    className="flex-1 py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 disabled:opacity-60 flex items-center justify-center gap-1.5"
+                  >
+                    {certEnviando ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 size={14} />
+                    )}
+                    Enviar certificado
+                  </button>
+                  {emitente.certificado_ativo && (
+                    <button
+                      type="button"
+                      disabled={certEnviando}
+                      onClick={removerCertificado}
+                      className="px-3 py-2 rounded-lg bg-red-50 text-red-600 dark:text-red-400 font-bold text-xs hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/40 disabled:opacity-60"
+                    >
+                      Remover
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
             {erro && (
-              <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg">{erro}</p>
+              <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg">{erro}</p>
             )}
 
             <button
@@ -698,7 +905,7 @@ export default function ModalEmitirNfse({
                 )}
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-[10px] font-black bg-emerald-100 text-emerald-700 px-2 py-1 rounded">
+                <span className="text-[10px] font-black bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 px-2 py-1 rounded">
                   {emitente.tipo_pessoa}
                 </span>
                 <button
@@ -711,6 +918,8 @@ export default function ModalEmitirNfse({
                 </button>
               </div>
             </div>
+
+            <AvisoEmissorNacional />
 
             <div>
               <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Tomador (cliente)</label>
@@ -846,7 +1055,7 @@ export default function ModalEmitirNfse({
             </div>
 
             {erro && (
-              <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg flex gap-2">
+              <p className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 p-2 rounded-lg flex gap-2">
                 <AlertTriangle size={14} className="shrink-0 mt-0.5" /> {erro}
               </p>
             )}
@@ -883,7 +1092,7 @@ export default function ModalEmitirNfse({
                 <p className="font-black text-slate-900 dark:text-white text-lg">
                   NFS-e {notaEmitida.simulada ? "Simulada" : "Emitida"}!
                 </p>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
                   Nº <b>{notaEmitida.numero || "—"}</b>
                   {notaEmitida.codigo_verificacao && (
                     <> • Código: <b className="font-mono">{notaEmitida.codigo_verificacao}</b></>
@@ -891,10 +1100,19 @@ export default function ModalEmitirNfse({
                 </p>
               </div>
               {notaEmitida.simulada && (
-                <p className="text-[11px] text-amber-700 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 max-w-sm">
-                  Documento <b>não fiscal</b> em modo de homologação/simulado. Para emissão real, configure
-                  certificado A1 e credenciamento gov.br.
-                </p>
+                <div className="space-y-2 flex flex-col items-center">
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 max-w-sm">
+                    Documento <b>não fiscal</b> em modo de homologação/simulado. Para emissão real automática, configure certificado A1 válido e modo real no servidor. Para emitir de graça agora, use o Emissor Nacional do gov.br com conta Prata/Ouro.
+                  </p>
+                  <a
+                    href={EMISSOR_NACIONAL_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600 text-white font-bold text-xs hover:bg-sky-700 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"
+                  >
+                    Abrir Emissor Nacional (grátis) <ExternalLink size={13} />
+                  </a>
+                </div>
               )}
             </div>
             <div className="flex gap-2">

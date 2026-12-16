@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { criarDespesa, atualizarDespesa, deletarDespesa, listarDespesas, registrarBaixaTitulo } from '../../services/financeiroService'
+import { criarDespesa, atualizarDespesa, deletarDespesa, listarDespesas, registrarBaixaTitulo, garantirCategoriaFinanceira, enviarComprovanteFinanceiro, urlComprovanteFinanceiro } from '../../services/financeiroService'
 import { resumoCompleto, hojeStr, centsToBRL } from '../../services/financeiroResumo'
 import { indicadoresEmpresa } from '../../services/financeiroIndicadores'
 import { Modal, PageHead, Badge, Field, KV, toast } from '../../components/v2/ui'
@@ -9,7 +9,8 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 const fmtFull = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const fmtFullC = (centavos) => centsToBRL(Number(centavos) || 0)
 
-const CATEGORIAS = ['geral', 'aluguel', 'energia', 'agua', 'internet', 'telefone', 'marketing', 'salarios', 'insumos', 'impostos', 'transporte', 'ferramentas', 'outros']
+const CATEGORIAS_SAIDA = ['geral', 'aluguel', 'energia', 'agua', 'internet', 'telefone', 'marketing', 'salarios', 'insumos', 'impostos', 'transporte', 'ferramentas', 'outros']
+const CATEGORIAS_ENTRADA = ['extra', 'corrida', 'vendas', 'servicos', 'aluguel', 'juros', 'reembolso', 'outros']
 const FORMAS = ['pix', 'dinheiro', 'debito', 'credito', 'boleto', 'transferencia']
 
 const emptyForm = { descricao: '', valor: '', tipo: 'saida', categoria: 'geral', data_vencimento: hojeStr(), forma_pagamento: 'pix', pago: false }
@@ -27,6 +28,7 @@ export default function FinanceiroV2() {
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
+  const [categoriaCustom, setCategoriaCustom] = useState(false)
   const [saving, setSaving] = useState(false)
   const [pagModal, setPagModal] = useState(null)
   const [valorPagamento, setValorPagamento] = useState('')
@@ -34,6 +36,8 @@ export default function FinanceiroV2() {
   const [baixaModal, setBaixaModal] = useState(null)
   const [baixaForm, setBaixaForm] = useState({ valor: '', data: hojeStr(), conta_id: '', forma_pagamento: 'pix' })
   const [baixando, setBaixando] = useState(false)
+  const [anexo, setAnexo] = useState(null)
+  const anexoRef = useRef(null)
 
   async function carregar() {
     if (!oid) return
@@ -131,26 +135,95 @@ export default function FinanceiroV2() {
     setAtrasadosOpen(true)
   }
 
-  function abrirNovo() { setEditing(null); setForm(emptyForm); setModalOpen(true) }
+  const categoriasDisponiveis = useMemo(() => {
+    const porChave = new Map()
+    const registrar = (chave, valor) => {
+      const k = String(chave || '').trim().toLowerCase()
+      const v = String(valor || '').trim()
+      if (!k || !v || porChave.has(k)) return
+      porChave.set(k, v)
+    }
+    for (const c of fin?.categorias || []) {
+      if (form.tipo === 'entrada' && c.grupo_dre && c.grupo_dre !== 'receita_bruta') continue
+      if (form.tipo === 'saida' && c.grupo_dre === 'receita_bruta') continue
+      if (c.nome) registrar(c.nome, c.nome)
+      if (c.slug && c.nome) registrar(c.slug, c.nome)
+    }
+    const padrao = form.tipo === 'entrada' ? CATEGORIAS_ENTRADA : CATEGORIAS_SAIDA
+    padrao.forEach((c) => registrar(c, c))
+    if (form.categoria) registrar(form.categoria, form.categoria)
+    return [...new Set(porChave.values())]
+  }, [fin, form.tipo, form.categoria])
+
+  const categoriaAtual = useMemo(() => {
+    const atual = String(form.categoria || '').trim()
+    if (!atual) return ''
+    const chave = atual.toLowerCase()
+    const cat = (fin?.categorias || []).find(
+      (c) => String(c.nome || '').toLowerCase() === chave || String(c.slug || '').toLowerCase() === chave,
+    )
+    return cat?.nome || atual
+  }, [fin, form.categoria])
+
+  function limparAnexo() {
+    setAnexo((atual) => {
+      if (atual?.previewUrl) URL.revokeObjectURL(atual.previewUrl)
+      return null
+    })
+  }
+  function fecharModal() { limparAnexo(); setModalOpen(false) }
+  function abrirNovo() { setEditing(null); setForm(emptyForm); setCategoriaCustom(false); limparAnexo(); setModalOpen(true) }
   function abrirEditar(d) {
     setEditing(d)
     setForm({
       descricao: d.descricao || '', valor: d.valor ?? '', tipo: d.tipo || 'saida',
-      categoria: d.categoria || 'geral', data_vencimento: d.data_vencimento || hojeStr(),
+      categoria: d.categoria || (d.tipo === 'entrada' ? 'extra' : 'geral'), data_vencimento: d.data_vencimento || hojeStr(),
       forma_pagamento: d.forma_pagamento || 'pix', pago: !!d.pago,
     })
+    setCategoriaCustom(false)
+    limparAnexo()
     setModalOpen(true)
+  }
+  function mudarTipo(tipo) {
+    setCategoriaCustom(false)
+    setForm((f) => ({ ...f, tipo, categoria: tipo === 'entrada' ? 'extra' : 'geral' }))
+  }
+  function escolherAnexo(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const tipo = file.type || (/\.pdf$/i.test(file.name || '') ? 'application/pdf' : 'image/jpeg')
+    if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(tipo)) {
+      toast('Envie uma imagem JPG/PNG/WebP ou um PDF.')
+      return
+    }
+    if (file.size > 10 * 1024 * 1024) { toast('O comprovante deve ter até 10 MB.'); return }
+    limparAnexo()
+    setAnexo({ file, nome: file.name, pdf: tipo === 'application/pdf', previewUrl: tipo === 'application/pdf' ? null : URL.createObjectURL(file) })
+  }
+  async function abrirComprovante(caminho) {
+    const janela = window.open('', '_blank')
+    try {
+      const url = await urlComprovanteFinanceiro(caminho)
+      if (!url) { janela?.close(); return }
+      if (janela) janela.location.href = url
+      else window.open(url, '_blank', 'noopener,noreferrer')
+    } catch (e) { janela?.close(); toast('Erro: ' + e.message) }
   }
 
   async function salvar() {
     if (!form.descricao?.trim() || !form.valor) { toast('Preencha descrição e valor.'); return }
     setSaving(true)
     try {
+      const categoria = String(form.categoria || (form.tipo === 'entrada' ? 'extra' : 'geral')).trim().toLowerCase()
+      let comprovante_path = editing?.comprovante_path || null
+      if (anexo?.file) comprovante_path = await enviarComprovanteFinanceiro(oid, anexo.file)
+      await garantirCategoriaFinanceira(oid, categoria, form.tipo)
       const dados = {
         descricao: form.descricao.trim(),
         valor: Number(form.valor) || 0,
         tipo: form.tipo,
-        categoria: form.categoria,
+        categoria: categoria || 'outros',
         data_vencimento: form.data_vencimento,
         forma_pagamento: form.forma_pagamento,
         pago: form.pago,
@@ -161,9 +234,10 @@ export default function FinanceiroV2() {
             : 0,
         data_pagamento: form.pago ? hojeStr() : (editing?.pago ? null : editing?.data_pagamento || null),
       }
+      if (comprovante_path) dados.comprovante_path = comprovante_path
       if (editing) { await atualizarDespesa(editing.id, dados); toast('Lançamento atualizado ✓') }
       else { await criarDespesa(oid, dados); toast('Lançamento criado ✓') }
-      setModalOpen(false)
+      fecharModal()
       carregar()
     } catch (e) { toast('Erro: ' + e.message) } finally { setSaving(false) }
   }
@@ -423,6 +497,11 @@ export default function FinanceiroV2() {
                       {l.forma_pagamento || '—'}
                       {parcial && <span> · pago {fmtFull(l.valor_pago)}</span>}
                     </div>
+                    {l.comprovante_path && (
+                      <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 4, padding: '2px 7px', fontSize: '.6rem' }} onClick={() => abrirComprovante(l.comprovante_path)}>
+                        Ver comprovante
+                      </button>
+                    )}
                   </td>
                   <td><Badge color={l.tipo === 'entrada' ? 'green' : 'red'}>{l.tipo === 'entrada' ? 'Entrada' : 'Saída'}</Badge></td>
                   <td style={{ fontSize: '.74rem', color: 'var(--text-dim)' }}>{l.categoria || 'geral'}</td>
@@ -460,10 +539,10 @@ export default function FinanceiroV2() {
         <Modal
           title={editing ? 'Editar Lançamento' : 'Novo Lançamento'}
           subtitle="Entradas e saídas do caixa"
-          onClose={() => setModalOpen(false)}
+          onClose={fecharModal}
           footer={
             <>
-              <button className="btn btn-ghost" onClick={() => setModalOpen(false)}>Cancelar</button>
+              <button className="btn btn-ghost" onClick={fecharModal}>Cancelar</button>
               <button className="btn btn-primary" onClick={salvar} disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</button>
             </>
           }
@@ -475,7 +554,7 @@ export default function FinanceiroV2() {
               </Field>
             </div>
             <Field label="Tipo">
-              <select value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
+              <select value={form.tipo} onChange={(e) => mudarTipo(e.target.value)}>
                 <option value="saida">Saída (despesa)</option>
                 <option value="entrada">Entrada (receita)</option>
               </select>
@@ -484,9 +563,31 @@ export default function FinanceiroV2() {
               <input type="number" step="0.01" min="0" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} />
             </Field>
             <Field label="Categoria">
-              <select value={form.categoria} onChange={(e) => setForm({ ...form, categoria: e.target.value })}>
-                {CATEGORIAS.map((c) => <option key={c} value={c}>{c}</option>)}
+              <select
+                value={categoriaCustom ? '__outra__' : categoriaAtual}
+                onChange={(e) => {
+                  const valor = e.target.value
+                  if (valor === '__outra__') {
+                    setCategoriaCustom(true)
+                    setForm((f) => ({ ...f, categoria: '' }))
+                  } else {
+                    setCategoriaCustom(false)
+                    setForm((f) => ({ ...f, categoria: valor }))
+                  }
+                }}
+              >
+                {categoriasDisponiveis.map((c) => <option key={c} value={c}>{c}</option>)}
+                <option value="__outra__">+ Outra categoria...</option>
               </select>
+              {categoriaCustom && (
+                <input
+                  autoFocus
+                  value={form.categoria || ''}
+                  onChange={(e) => setForm((f) => ({ ...f, categoria: e.target.value }))}
+                  placeholder={form.tipo === 'entrada' ? 'Ex.: parceria' : 'Ex.: manutenção'}
+                  style={{ marginTop: 8 }}
+                />
+              )}
             </Field>
             <Field label="Data de vencimento">
               <input type="date" value={form.data_vencimento} onChange={(e) => setForm({ ...form, data_vencimento: e.target.value })} />
@@ -496,6 +597,24 @@ export default function FinanceiroV2() {
                 {FORMAS.map((f) => <option key={f} value={f}>{f}</option>)}
               </select>
             </Field>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <Field label="Comprovante / nota (foto ou PDF)">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => anexoRef.current?.click()}>
+                    {anexo || editing?.comprovante_path ? 'Trocar comprovante' : 'Anexar comprovante'}
+                  </button>
+                  <input ref={anexoRef} type="file" accept="image/*,application/pdf" style={{ display: 'none' }} onChange={escolherAnexo} />
+                  {anexo?.previewUrl && <img src={anexo.previewUrl} alt="Prévia do comprovante" style={{ height: 56, borderRadius: 8, border: '1px solid var(--border)' }} />}
+                  {anexo && !anexo.previewUrl && <small style={{ color: 'var(--text-dim)' }}>{anexo.nome}</small>}
+                  {!anexo && editing?.comprovante_path && (
+                    <>
+                      <small style={{ color: 'var(--text-dim)' }}>Comprovante já anexado</small>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => abrirComprovante(editing.comprovante_path)}>Ver comprovante</button>
+                    </>
+                  )}
+                </div>
+              </Field>
+            </div>
             <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: '.78rem', color: 'var(--text-dim)', cursor: 'pointer', paddingBottom: 8 }}>
               <input type="checkbox" checked={form.pago} onChange={(e) => setForm({ ...form, pago: e.target.checked })} style={{ accentColor: 'var(--accent)' }} />
               Já está pago

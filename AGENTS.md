@@ -71,6 +71,12 @@ scripts/instalar-lia.mjs   # instala o widget em outro projeto
 - O valor da NFS-e é editável: pode seguir o valor do serviço, o valor pago ou um complemento.
 - Duplicidade deve ser validada no service (`src/services/notaService.js`), não apenas no modal.
 - `src/utils/notaContrato.js` normaliza competências e agrupa parcelas; `src/utils/notaPdf.js` gera o PDF.
+- NFS-e real usa `api/nfse.js` + helpers em `server/nfse/` (fora de `api/` para não virar função). Modos: `NFSE_MODO=simulado|real` e `NFSE_AMBIENTE=homologacao|producao`.
+- Certificado A1 por emitente fica em `emitente_certificados` (PFX/senha em AES-256-GCM com `NFSE_CERT_MASTER_KEY`, só no servidor; RLS por `perfil.organizacao_id`). Metadados ficam em `emitentes_fiscais` (`certificado_ativo/titular/validade`).
+- A API `/api/nfse` exige Bearer token do Supabase para `emitir`/`consultar`/`cancelar`/`certificado_*` no modo real; `src/services/notaService.js` envia o token e `emitente_id`. Ações `status` e `certificado_salvar`/`certificado_remover` ficam no handler.
+- `NFSE_CERT_MASTER_KEY` (32 bytes base64) é obrigatória para certificado por organização; `SUPABASE_SERVICE_ROLE_KEY` é opcional (fallback: anon key + JWT do usuário com RLS). `NFSE_CERT_PFX_BASE64`/`NFSE_CERT_PASSWORD` seguem como fallback global de emitente único.
+- UI de upload/remoção do A1 fica em `src/components/fiscal/ModalEmitirNfse.jsx` (seção do emitente fiscal); o upload valida validade e vínculo do CPF/CNPJ do certificado com o emitente.
+- Emissão manual gratuita para PF autônoma pelo Emissor Nacional (`https://www.nfse.gov.br/EmissorNacional`, conta gov.br Prata/Ouro) é oferecida por botão na Central de Notas (`NotasV2.jsx`) e no modal, sem sincronização automática. A emissão automática é opcional: `modoReal()` depende só de `NFSE_MODO=real` e o certificado vem do emitente (ou do fallback global).
 
 ## Autoajuda (obrigatório)
 
@@ -95,8 +101,16 @@ Sempre que criar, alterar ou remover tela, fluxo, botão, regra de negócio ou f
 - Após mudanças relevantes, executar `npm test`, `npm run build` e, quando aplicável, `npm run lint`.
 - Registrar aprendizados duráveis neste arquivo ou na Autoajuda, não em comentários temporários.
 
+## Tema e contraste (v2)
+
+- O tema padrão é escuro (`ThemeContext`), mas o botão sol/lua da topbar (`AppShell.jsx`) alterna `dark`/`light` e salva em `localStorage.theme`; o visual v2 é sempre `.lsys-v2`.
+- `src/styles/mockup-v2.css` define tokens claros em `:root` e escuros em `:root.dark`; sidebar e painel de marca do login mantêm fundo escuro com tokens locais. Utilitários Tailwind `text-slate-*` sem `dark:` têm fallback em `.lsys-v2`.
+- Modal NFS-e e páginas v2 devem usar `dark:` nos textos/estados (erro, aviso, sucesso). Validar contraste dos dois temas nas rotas principais e no modal de emissão com Playwright antes de deploy.
+
 ## Pendências conhecidas
 
+- `supabase/migrations/016_emitente_certificados.sql` já aplicada na produção (16/12/2026); falta subir o A1 no emitente e trocar `NFSE_MODO=real` na Vercel.
+- `supabase/migrations/017_financeiro_comprovantes.sql` aplicada na produção (16/12/2026): `despesas.comprovante_path`, bucket privado `financeiro-comprovantes` e PDF/10 MB em `saude-comprovantes`.
 - `supabase/migrations/014_saude_uber_ir.sql` ainda pode não estar aplicada no ambiente de QA.
 - `public/ajuda/prints/modal-corrida-uber.png` só pode ser capturado após a migration 014.
 - O guia Uber/IR atualmente não referencia esse print enquanto a tela estiver indisponível.

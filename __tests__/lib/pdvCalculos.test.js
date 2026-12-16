@@ -86,6 +86,13 @@ describe('estoque do PDV', () => {
     })
     expect(validarQuantidade(produtos[2], 1).ok).toBe(false)
   })
+
+  it('libera produtos sem controle de estoque mesmo com saldo zero', () => {
+    const produto = { ...produtos[2], cardapio_controlar_estoque: false }
+    expect(validarQuantidade(produto, 3)).toEqual({ ok: true, quantidade: 3 })
+    expect(validarQuantidade(produto, 3, 4).ok).toBe(true)
+    expect(validarQuantidade(produto, 0).ok).toBe(false)
+  })
 })
 
 describe('payload da venda', () => {
@@ -116,5 +123,19 @@ describe('payload da venda', () => {
 
   it('devolve lista vazia para carrinho vazio', () => {
     expect(montarItensVenda([], 10)).toEqual([])
+  })
+
+  it('inclui opções, nome e observações quando existirem', () => {
+    const opcoes = [{ grupo_id: 'g1', grupo: 'Tamanho', opcoes: [{ id: 'o1', nome: 'Grande', preco: 0 }] }]
+    const carrinho = [
+      { id: '1', nome: 'Pizza', preco: 39.9, qtd: 1, opcoes, observacoes: 'Sem cebola' },
+      { id: '2', nome: 'Refrigerante', preco: 5, qtd: 2 },
+    ]
+    const itens = montarItensVenda(carrinho, 0)
+    expect(itens[0]).toMatchObject({
+      produto_id: '1', nome_produto: 'Pizza', qtd: 1, preco_unitario: 39.9, opcoes, observacoes: 'Sem cebola',
+    })
+    expect(itens[1]).not.toHaveProperty('opcoes')
+    expect(itens[1]).not.toHaveProperty('observacoes')
   })
 })

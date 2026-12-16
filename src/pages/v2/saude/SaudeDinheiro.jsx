@@ -13,7 +13,7 @@ const TIPO_CONTA = { conta_corrente: 'Conta corrente', carteira: 'Carteira', car
 const CLASSE_INV = { renda_fixa: 'Renda fixa', renda_variavel: 'Renda variável' }
 
 const CATS_DESPESA = ['Alimentação', 'Moradia', 'Transporte', 'Saúde', 'Educação', 'Lazer', 'Assinaturas', 'Vestuário', 'Impostos', 'Outros']
-const CATS_RECEITA = ['Salário', 'Freelance', 'Renda extra', 'Dividendos', 'Presente', 'Outros']
+const CATS_RECEITA = ['Salário', 'Freelance', 'Renda extra', 'Extra', 'Corrida', 'Dividendos', 'Presente', 'Outros']
 
 export default function SaudeDinheiro({ espaco, dados, reload, pronto, inteligencia }) {
   const { user } = useAuth()
@@ -50,6 +50,17 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto, inteligen
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
+    const tipo = file.type || (/\.pdf$/i.test(file.name || '') ? 'application/pdf' : 'image/jpeg')
+    if (!['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(tipo)) {
+      toast('Envie uma imagem JPG/PNG/WebP ou um PDF.')
+      return
+    }
+    if (file.size > 10 * 1024 * 1024) { toast('O comprovante deve ter até 10 MB.'); return }
+    if (tipo === 'application/pdf') {
+      setFoto({ arquivo: file, preview: null, pdf: true, nome: file.name })
+      toast('PDF anexado. Confira os dados manualmente.')
+      return
+    }
     setLendoNota(true)
     try {
       const nota = await lerNotaFiscal(file)
@@ -73,10 +84,18 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto, inteligen
   }
 
   async function abrirNota(t) {
+    const janela = window.open('', '_blank')
     try {
       const url = await saudeService.urlComprovante(t.comprovante_path)
-      if (url) window.open(url, '_blank', 'noopener')
-    } catch (e) { toast('Erro: ' + e.message) }
+      if (!url) { janela?.close(); return }
+      if (janela) janela.location.href = url
+      else window.open(url, '_blank', 'noopener,noreferrer')
+    } catch (e) { janela?.close(); toast('Erro: ' + e.message) }
+  }
+
+  const fecharModalT = () => {
+    if (foto?.preview) URL.revokeObjectURL(foto.preview)
+    setFoto(null); setModalT(null)
   }
 
   async function salvarT() {
@@ -86,7 +105,7 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto, inteligen
       if (foto?.arquivo) {
         try {
           comprovante_path = await saudeService.enviarComprovante(user.id, espaco.id, foto.arquivo)
-        } catch (e) { toast(e.message) }
+        } catch (e) { toast(e.message); setForm((f) => ({ ...f, _saving: false })); return }
       }
       const patch = {
         tipo: form.tipo, valor: Number(form.valor || 0), categoria: form.categoria || (form.tipo === 'receita' ? 'Outros' : 'Outros'),
@@ -191,24 +210,23 @@ export default function SaudeDinheiro({ espaco, dados, reload, pronto, inteligen
 
       {modalT && (
         <Modal id="saude-transacao" title={(edit ? 'Editar' : 'Nova') + (form.tipo === 'receita' ? ' receita' : ' despesa')}
-          onClose={() => setModalT(null)}
+          onClose={fecharModalT}
           footer={<>
-            <button className="btn btn-ghost" onClick={() => setModalT(null)}>Cancelar</button>
+            <button className="btn btn-ghost" onClick={fecharModalT}>Cancelar</button>
             <button className="btn btn-primary" onClick={salvarT} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</button>
           </>}>
-          {form.tipo === 'despesa' && (
-            <Field label="Foto da nota (opcional)">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => fotoRef.current?.click()} disabled={lendoNota}>
-                  {lendoNota ? 'Lendo nota…' : (foto || form.comprovante_path ? 'Trocar foto' : 'Tirar foto / enviar')}
-                </button>
-                <input ref={fotoRef} type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={escolherFoto} />
-                {foto?.preview && <img src={foto.preview} alt="Prévia da nota" style={{ height: 64, borderRadius: 8, border: '1px solid #d1d5db' }} />}
-                {!foto && form.comprovante_path && <small style={{ opacity: 0.75 }}>Nota já anexada</small>}
-                {foto && <small style={{ opacity: 0.75 }}>{foto.loja || 'Nota anexada'}{foto.total > 0 ? ` · R$ ${foto.total.toFixed(2).replace('.', ',')}` : ''}</small>}
-              </div>
-            </Field>
-          )}
+          <Field label="Comprovante / nota (foto ou PDF, opcional)">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => fotoRef.current?.click()} disabled={lendoNota}>
+                {lendoNota ? 'Lendo nota…' : (foto || form.comprovante_path ? 'Trocar comprovante' : 'Tirar foto / enviar')}
+              </button>
+              <input ref={fotoRef} type="file" accept="image/*,application/pdf" style={{ display: 'none' }} onChange={escolherFoto} />
+              {foto?.preview && <img src={foto.preview} alt="Prévia da nota" style={{ height: 64, borderRadius: 8, border: '1px solid #d1d5db' }} />}
+              {foto?.pdf && <small style={{ opacity: 0.75 }}>{foto.nome || 'Comprovante PDF'}</small>}
+              {!foto && form.comprovante_path && <small style={{ opacity: 0.75 }}>Comprovante já anexado</small>}
+              {foto && !foto.pdf && <small style={{ opacity: 0.75 }}>{foto.loja || 'Nota anexada'}{foto.total > 0 ? ` · R$ ${foto.total.toFixed(2).replace('.', ',')}` : ''}</small>}
+            </div>
+          </Field>
           <Field label="Descrição"><input className="inp" value={form.descricao || ''} onChange={(e) => setForm({ ...form, descricao: e.target.value })} placeholder="Ex.: Mercado" /></Field>
           <Field label="Valor (R$)"><input className="inp" type="number" min="0.01" step="0.01" value={form.valor ?? ''} onChange={(e) => setForm({ ...form, valor: e.target.value })} /></Field>
           <Field label="Categoria"><select className="inp" value={form.categoria || ''} onChange={(e) => setForm({ ...form, categoria: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</select></Field>

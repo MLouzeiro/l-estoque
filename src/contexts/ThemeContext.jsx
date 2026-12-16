@@ -3,18 +3,28 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
-  // MUDANÇA: Agora o padrão é 'dark' se não tiver nada salvo
-  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
+  const [theme, setTheme] = useState(() => {
+    try {
+      const salvo = localStorage.getItem('theme');
+      if (salvo === 'dark' || salvo === 'light') return salvo;
+    } catch {
+      /* storage indisponível */
+    }
+    return 'dark';
+  });
 
   useEffect(() => {
     const root = window.document.documentElement;
-    
-    // Remove as classes e adiciona a nova
+
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
-    
-    // Salva no navegador
-    localStorage.setItem('theme', theme);
+    root.style.colorScheme = theme;
+
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      /* storage indisponível */
+    }
   }, [theme]);
 
   const toggleTheme = () => {

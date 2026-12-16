@@ -43,6 +43,7 @@ describe('autoajudaGuias', () => {
     expect(resolverGuiaDaRota('/crm/clientes')?.id).toBe('crm')
     expect(resolverGuiaDaRota('/equipe')?.id).toBe('equipe')
     expect(resolverGuiaDaRota('/pedidos')?.id).toBe('pedidos-relatorios')
+    expect(resolverGuiaDaRota('/catalogo/minha-loja')?.id).toBe('pedidos-relatorios')
     expect(resolverGuiaDaRota('/perfil')?.id).toBe('perfil-assinatura')
     expect(resolverGuiaDaRota('/ajuda')?.id).toBe('assistente')
   })
@@ -50,6 +51,7 @@ describe('autoajudaGuias', () => {
   it('filtra guias por palavra-chave e categoria', () => {
     expect(buscarGuias('uber', 'todas').some((g) => g.id === 'uber-ir')).toBe(true)
     expect(buscarGuias('nfse', 'financeiro').some((g) => g.id === 'notas-fiscais')).toBe(true)
+    expect(buscarGuias('pizzaria', 'todas').some((g) => g.id === 'produtos')).toBe(true)
     expect(buscarGuias('termo-inexistente-xyz', 'todas')).toHaveLength(0)
   })
 })

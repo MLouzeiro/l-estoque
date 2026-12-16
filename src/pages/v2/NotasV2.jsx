@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ExternalLink } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { listarNotas, cancelarNota, atualizarNota } from '../../services/notaService'
 import { PageHead, Badge, toast, Modal, KV, Field } from '../../components/v2/ui'
@@ -12,6 +13,7 @@ import {
 } from '../../utils/notaContrato'
 
 const fmtFull = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+const EMISSOR_NACIONAL_URL = 'https://www.nfse.gov.br/EmissorNacional'
 const fmtData = (v) => {
   if (!v) return '—'
   const data = new Date(`${String(v).slice(0, 10)}T12:00:00`)
@@ -167,6 +169,36 @@ export default function NotasV2() {
         }
       />
 
+      <div
+        className="card"
+        style={{
+          padding: '14px 16px',
+          marginBottom: 14,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 12,
+        }}
+      >
+        <div style={{ flex: '1 1 380px', minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+            <span className="badge b-green">GRÁTIS</span>
+            <b style={{ fontSize: '.8rem' }}>Emitir manualmente pelo gov.br</b>
+          </div>
+          <p style={{ margin: 0, fontSize: '.72rem', color: 'var(--muted)', lineHeight: 1.45 }}>
+            Pessoa física autônoma pode emitir no Emissor Nacional com conta gov.br Prata/Ouro, conforme a legislação municipal, sem comprar certificado. A emissão automática pelo L-Sistema é opcional e exige certificado A1 válido e modo real habilitado; sem isso, a nota gerada aqui é apenas uma prévia simulada, sem validade fiscal.
+          </p>
+        </div>
+        <a
+          href={EMISSOR_NACIONAL_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-ghost"
+        >
+          Abrir Emissor Nacional <ExternalLink size={14} />
+        </a>
+      </div>
+
       <div className="filter-bar">
         <div className="search-mini">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
@@ -276,7 +308,7 @@ export default function NotasV2() {
             {detalhe.codigo_verificacao && <KV k="Código de verificação" v={detalhe.codigo_verificacao} />}
             {detalhe.chave_acesso && <KV k="Chave de acesso" v={detalhe.chave_acesso} />}
             {detalhe.simulada && (
-              <p style={{ fontSize: '.72rem', color: '#d97706', background: 'rgba(217,119,6,.1)', border: '1px solid rgba(217,119,6,.3)', borderRadius: 10, padding: 10 }}>
+              <p style={{ fontSize: '.72rem', color: 'var(--amber)', background: 'var(--amber-soft)', border: '1px solid rgba(217,119,6,.3)', borderRadius: 10, padding: 10 }}>
                 Documento simulado — não possui validade fiscal. Você pode editar os valores ou cancelar.
               </p>
             )}

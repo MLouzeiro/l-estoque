@@ -12,6 +12,7 @@ describe('assistenteConhecimento', () => {
     expect(responderPergunta('Como cadastrar um produto no estoque?').guia?.id).toBe('produtos')
     expect(responderPergunta('Como funciona o Uber e o IR?').guia?.id).toBe('uber-ir')
     expect(responderPergunta('Como criar uma ordem de servico?').guia?.id).toBe('ordens-servico')
+    expect(responderPergunta('Como montar um cardápio de pizzaria com sabores e bordas?').guia?.id).toBe('produtos')
   })
 
   it('encontra respostas mesmo sem acentos e com NFS-e escrito de formas diferentes', () => {
@@ -19,6 +20,15 @@ describe('assistenteConhecimento', () => {
     expect(responderPergunta('como emitir nfse').encontrado).toBe(true)
     expect(responderPergunta('como emitir nfs e').encontrado).toBe(true)
     expect(responderPergunta('onde ficam as despesas do financeiro').guia?.id).toBe('financeiro')
+  })
+
+  it("explica emissão gratuita de NFS-e para pessoa física pelo gov.br", () => {
+    const resposta = responderPergunta(
+      'Sou pessoa física e quero emitir NFS-e de graça pelo gov.br'
+    )
+    expect(resposta.encontrado).toBe(true)
+    expect(resposta.guia?.id).toBe('notas-fiscais')
+    expect(resposta.resposta).toMatch(/Emissor Nacional/i)
   })
 
   it('devolve o guia completo, passo e resposta pronta', () => {

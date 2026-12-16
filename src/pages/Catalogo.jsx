@@ -3,6 +3,14 @@ import { useParams } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { ShoppingCart, Package, X, MapPin, Phone, User, MessageSquare, CheckCircle, Loader, ExternalLink } from "lucide-react";
 import QRCode from "react-qr-code";
+import ModalOpcoesProduto from "../components/cardapio/ModalOpcoesProduto";
+import {
+  chaveItemCarrinho,
+  precoMinimoProduto,
+  produtoControlaEstoque,
+  produtoTemOpcoes,
+  resumirOpcoesSalvas,
+} from "../utils/cardapioConfig";
 
 export default function Catalogo() {
   const { organizacaoSlug } = useParams(); // URL: /catalogo/:organizacaoSlug
@@ -11,6 +19,7 @@ export default function Catalogo() {
   const [produtos, setProdutos] = useState([]);
   const [carrinho, setCarrinho] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [produtoOpcoes, setProdutoOpcoes] = useState(null);
   
   // Dados do cliente
   const [nome, setNome] = useState("");
@@ -56,10 +65,12 @@ export default function Catalogo() {
         .from('produtos')
         .select('*')
         .eq('organizacao_id', emp.id)
-        .gt('estoque', 0)
         .order('nome');
       
-      setProdutos(prods || []);
+      setProdutos((prods || []).filter((produto) =>
+        produto.cardapio_ativo !== false &&
+        (!produtoControlaEstoque(produto) || Number(produto.estoque) > 0)
+      ));
     } catch (error) {
       alert(error.message);
     } finally {
@@ -127,6 +138,8 @@ export default function Catalogo() {
         qtd: item.qtd,
         preco_unitario: item.preco,
         subtotal: item.preco * item.qtd,
+        opcoes: item.opcoes || null,
+        observacoes: item.observacoes || null,
         organizacao_id: empresa.id
       }));
       
@@ -137,7 +150,11 @@ export default function Catalogo() {
       const pixData = await gerarPix(venda, total);
       
       // 4. Prepara Link do WhatsApp para notificação
-      const resumoItens = carrinho.map(i => `${i.qtd}x ${i.nome}`).join('\n');
+      const resumoItens = carrinho.map(i => {
+        const detalhes = i.resumo || resumirOpcoesSalvas(i.opcoes);
+        const obs = i.observacoes ? ` (Obs: ${i.observacoes})` : '';
+        return `${i.qtd}x ${i.nome}${detalhes ? ` [${detalhes}]` : ''}${obs}`;
+      }).join('\n');
       const msgZap = `*NOVO PEDIDO ONLINE!* 🛍️\nPedido: #${venda.id.slice(0, 6)}\n\n*Cliente:* ${nome}\n*Telefone:* ${telefone}\n*Endereço:* ${formaEntrega === 'entrega' ? endereco : 'Retirada no balcão'}\n\n*Itens:*\n${resumoItens}\n\n*Total:* R$ ${total.toFixed(2)}\n*Pagamento:* PIX (Aguardando)\n\n_Enviado pelo Catálogo Online_`;
       
       const numeroLoja = empresa.whatsapp || empresa.telefone; // Pega o número da loja
@@ -217,6 +234,37 @@ export default function Catalogo() {
   }
 
   const totalCarrinho = carrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
+  const totalItens = carrinho.reduce((acc, item) => acc + Number(item.qtd || 0), 0);
+
+  function adicionarAoCarrinho(produto, payload = null) {
+    const preco = Number(payload ? payload.preco : produto.preco);
+    const observacao = payload?.observacao || "";
+    const cartKey = payload?.chave || chaveItemCarrinho(produto.id, payload?.selecao, observacao);
+    setCarrinho(prev => {
+      const existente = prev.find(item => item.cartKey === cartKey);
+      if (existente) {
+        return prev.map(item => item.cartKey === cartKey ? { ...item, qtd: item.qtd + 1 } : item);
+      }
+      return [...prev, {
+        ...produto,
+        preco,
+        cartKey,
+        qtd: 1,
+        selecao: payload?.selecao || null,
+        opcoes: payload?.opcoes || null,
+        resumo: payload?.resumo || "",
+        observacoes: observacao,
+      }];
+    });
+  }
+
+  function escolherProduto(produto) {
+    if (produtoTemOpcoes(produto)) {
+      setProdutoOpcoes(produto);
+      return;
+    }
+    adicionarAoCarrinho(produto);
+  }
 
   if (loading) {
     return (
@@ -259,28 +307,31 @@ export default function Catalogo() {
         {etapa === 'catalogo' && (
           <>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-20">
-              {produtos.map(prod => (
+              {produtos.map(prod => {
+                const imagem = prod.imagemurl || prod.img_url;
+                const comOpcoes = produtoTemOpcoes(prod);
+                const precoExibido = comOpcoes ? precoMinimoProduto(prod) : Number(prod.preco);
+                return (
                 <div key={prod.id} className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow overflow-hidden">
                   <div className="aspect-square bg-slate-100 flex items-center justify-center">
-                    {prod.img_url ? (
-                      <img src={prod.img_url} alt={prod.nome} className="w-full h-full object-cover" />
+                    {imagem ? (
+                      <img src={imagem} alt={prod.nome} className="w-full h-full object-cover" />
                     ) : (
                       <Package className="text-slate-300" size={48} />
                     )}
                   </div>
                   <div className="p-3">
                     <h3 className="font-bold text-sm text-slate-800 mb-1 line-clamp-2">{prod.nome}</h3>
+                    {prod.descricao && (
+                      <p className="mb-1 line-clamp-2 text-xs text-slate-500">{prod.descricao}</p>
+                    )}
                     <div className="flex justify-between items-center">
-                      <span className="text-emerald-600 font-black text-lg">R$ {Number(prod.preco).toFixed(2)}</span>
+                      <div>
+                        {comOpcoes && <p className="text-[10px] font-bold uppercase text-slate-400">A partir de</p>}
+                        <span className="text-emerald-600 font-black text-lg">R$ {Number(precoExibido).toFixed(2)}</span>
+                      </div>
                       <button
-                        onClick={() => {
-                          const item = carrinho.find(i => i.id === prod.id);
-                          if (item) {
-                            setCarrinho(carrinho.map(i => i.id === prod.id ? {...i, qtd: i.qtd + 1} : i));
-                          } else {
-                            setCarrinho([...carrinho, {...prod, qtd: 1}]);
-                          }
-                        }}
+                        onClick={() => escolherProduto(prod)}
                         className="bg-emerald-600 text-white px-3 py-1 rounded-full text-xs font-bold hover:bg-emerald-700"
                       >
                         Adicionar
@@ -288,7 +339,8 @@ export default function Catalogo() {
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* CARRINHO FIXO */}
@@ -296,7 +348,7 @@ export default function Catalogo() {
               <div className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-2xl p-4">
                 <div className="max-w-4xl mx-auto flex justify-between items-center gap-4">
                   <div className="flex-1">
-                    <p className="text-xs text-slate-500">{carrinho.length} item(s)</p>
+                    <p className="text-xs text-slate-500">{totalItens} item(ns)</p>
                     <p className="text-2xl font-black text-slate-800">R$ {totalCarrinho.toFixed(2)}</p>
                   </div>
                   <button
@@ -323,10 +375,16 @@ export default function Catalogo() {
 
             <div className="space-y-4 mb-6">
               {carrinho.map(item => (
-                <div key={item.id} className="flex justify-between items-center pb-3 border-b">
+                <div key={item.cartKey || item.id} className="flex justify-between items-center pb-3 border-b">
                   <div className="flex-1">
                     <p className="font-bold text-sm">{item.nome}</p>
                     <p className="text-xs text-slate-500">{item.qtd}x R$ {item.preco.toFixed(2)}</p>
+                    {(item.resumo || resumirOpcoesSalvas(item.opcoes)) && (
+                      <p className="mt-0.5 text-xs text-slate-500">{item.resumo || resumirOpcoesSalvas(item.opcoes)}</p>
+                    )}
+                    {item.observacoes && (
+                      <p className="mt-0.5 text-xs text-amber-700">Obs.: {item.observacoes}</p>
+                    )}
                   </div>
                   <span className="font-bold">R$ {(item.qtd * item.preco).toFixed(2)}</span>
                 </div>
@@ -503,6 +561,18 @@ export default function Catalogo() {
           </div>
         )}
       </div>
+
+      {produtoOpcoes && (
+        <ModalOpcoesProduto
+          key={produtoOpcoes.id}
+          produto={produtoOpcoes}
+          onClose={() => setProdutoOpcoes(null)}
+          onConfirm={(payload) => {
+            adicionarAoCarrinho(payload.produto, payload);
+            setProdutoOpcoes(null);
+          }}
+        />
+      )}
     </div>
   );
 }

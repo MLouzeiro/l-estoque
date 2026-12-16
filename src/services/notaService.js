@@ -169,13 +169,24 @@ async function usuarioAtualId() {
   }
 }
 
+async function cabecalhoAutorizacao() {
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data?.session?.access_token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch {
+    return {};
+  }
+}
+
 async function chamarApiNfse(payload) {
   const simularNoDev = import.meta.env.DEV && payload.acao === "emitir";
+  const autorizacao = await cabecalhoAutorizacao();
   let resposta;
   try {
     resposta = await fetch("/api/nfse", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...autorizacao },
       body: JSON.stringify(payload),
     });
   } catch (erro) {
@@ -280,6 +291,7 @@ export async function emitirNota({
   });
 
   const payloadDados = {
+    emitente_id: emitente.id || null,
     serie: "1",
     competencia: competencia || new Date().toISOString().split("T")[0],
     emitente: {
@@ -484,6 +496,7 @@ export async function cancelarNota(nota) {
     resultado = await chamarApiNfse({
       acao: "cancelar",
       dados: {
+        emitente_id: nota.emitente_id || null,
         chave_acesso: nota.chave_acesso,
         numero: nota.numero,
         // Autor do evento: CNPJ/CPF do emitente guardado no payload da emissão
@@ -507,4 +520,28 @@ export async function cancelarNota(nota) {
     .single();
   if (error) throw error;
   return data;
+}
+
+export async function salvarCertificadoEmitente({ emitenteId, pfxBase64, senha }) {
+  if (!emitenteId) throw new Error("Salve o emitente antes de enviar o certificado.");
+  return chamarApiNfse({
+    acao: "certificado_salvar",
+    dados: { emitente_id: emitenteId, pfx_base64: pfxBase64, senha },
+  });
+}
+
+export async function removerCertificadoEmitente(emitenteId) {
+  if (!emitenteId) throw new Error("Emitente inválido.");
+  return chamarApiNfse({
+    acao: "certificado_remover",
+    dados: { emitente_id: emitenteId },
+  });
+}
+
+export async function consultarStatusNfse() {
+  try {
+    return await chamarApiNfse({ acao: "status", dados: {} });
+  } catch (erro) {
+    return { ok: false, erro: erro.message };
+  }
 }

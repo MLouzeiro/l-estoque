@@ -13,6 +13,14 @@ import {
   Tag, Loader2, ShoppingBag, ChevronRight
 } from "lucide-react";
 import ModalEmitirNfse from "../components/fiscal/ModalEmitirNfse";
+import ModalOpcoesProduto from "../components/cardapio/ModalOpcoesProduto";
+import {
+  chaveItemCarrinho,
+  precoMinimoProduto,
+  produtoControlaEstoque,
+  produtoTemOpcoes,
+  resumirOpcoesSalvas,
+} from "../utils/cardapioConfig";
 import {
   calcularTotais,
   calcularTroco,
@@ -126,6 +134,7 @@ export default function Sistema() {
   const [modalProdutoOpen, setModalProdutoOpen] = useState(false);
   const [produtoEditando, setProdutoEditando] = useState(null);
   const [notaParaEmitir, setNotaParaEmitir] = useState(null);
+  const [produtoOpcoesPendente, setProdutoOpcoesPendente] = useState(null);
 
   useEffect(() => { if (user) carregarDados(); }, [user]);
 
@@ -147,7 +156,9 @@ export default function Sistema() {
                         nome_produto,
                         qtd,
                         preco_unitario,
-                        subtotal
+                        subtotal,
+                        opcoes,
+                        observacoes
                     )
                 `)
                 .eq('organizacao_id', empresa.id)
@@ -210,7 +221,9 @@ export default function Sistema() {
                 nome_produto,
                 qtd,
                 preco_unitario,
-                subtotal
+                subtotal,
+                opcoes,
+                observacoes
             )
         `)
         .eq('organizacao_id', oid)
@@ -258,32 +271,46 @@ export default function Sistema() {
     return () => clearTimeout(timer);
   }, [feedback]);
 
-  const adicionarAoCarrinho = (produto, quantidade = qtdInput) => {
-    const itemExistente = carrinho.find(item => item.id === produto.id);
-    const validacao = validarQuantidade(produto, quantidade, itemExistente?.qtd || 0);
+  const adicionarAoCarrinho = (produto, quantidade = qtdInput, opcoesPayload = null) => {
+    if (!produto) return;
+    const controlarEstoque = produtoControlaEstoque(produto);
+    const quantidadeNoCarrinho = carrinho
+      .filter(item => item.id === produto.id)
+      .reduce((acc, item) => acc + Number(item.qtd || 0), 0);
+    const validacao = validarQuantidade(produto, quantidade, quantidadeNoCarrinho, controlarEstoque);
     if (!validacao.ok) {
       notificar("erro", validacao.mensagem);
       return;
     }
-    const preco = Number(produto.preco);
+    const preco = Number(opcoesPayload ? opcoesPayload.preco : produto.preco);
     if (!Number.isFinite(preco) || preco < 0) {
       notificar("erro", "Produto com preço inválido. Revise o cadastro.");
       return;
     }
 
+    const observacao = opcoesPayload?.observacao || "";
+    const cartKey = opcoesPayload?.chave || chaveItemCarrinho(produto.id, opcoesPayload?.selecao, observacao);
+    const itemExistente = carrinho.find(item => (item.cartKey || item.id) === cartKey);
+
     if (itemExistente) {
       setCarrinho(prev => prev.map(item =>
-        item.id === produto.id ? { ...item, qtd: item.qtd + validacao.quantidade } : item
+        (item.cartKey || item.id) === cartKey ? { ...item, qtd: item.qtd + validacao.quantidade } : item
       ));
     } else {
       setCarrinho(prev => [...prev, {
         id: produto.id,
+        cartKey,
         nome: produto.nome,
         codigo: produto.codigo,
-        img_url: produto.img_url,
+        img_url: produto.imagemurl || produto.img_url,
         preco,
         estoque: Number(produto.estoque || 0),
+        controlarEstoque,
         qtd: validacao.quantidade,
+        selecao: opcoesPayload?.selecao || null,
+        opcoes: opcoesPayload?.opcoes || null,
+        resumo: opcoesPayload?.resumo || "",
+        observacoes: observacao,
       }]);
     }
     setBusca("");
@@ -291,23 +318,38 @@ export default function Sistema() {
     searchInputRef.current?.focus();
   };
 
-  const removerDoCarrinho = (id) => {
-    setCarrinho(prev => prev.filter(item => item.id !== id));
+  const adicionarProduto = (produto) => {
+    if (!produto) return;
+    if (produtoTemOpcoes(produto)) {
+      setProdutoOpcoesPendente(produto);
+      return;
+    }
+    adicionarAoCarrinho(produto);
   };
 
-  const alterarQuantidade = (id, novaQtd) => {
-    const item = carrinho.find(i => i.id === id);
+  const removerDoCarrinho = (cartKey) => {
+    setCarrinho(prev => prev.filter(item => (item.cartKey || item.id) !== cartKey));
+  };
+
+  const alterarQuantidade = (cartKey, novaQtd) => {
+    const item = carrinho.find(i => (i.cartKey || i.id) === cartKey);
     if (!item) return;
     const qtd = Math.floor(Number(novaQtd));
     if (!Number.isFinite(qtd) || qtd < 1) {
       notificar("erro", "Informe uma quantidade válida.");
       return;
     }
-    if (qtd > Number(item.estoque || 0)) {
-      notificar("erro", `Estoque insuficiente. Disponível: ${item.estoque} un.`);
-      return;
+    if (item.controlarEstoque !== false) {
+      const outrasQuantidades = carrinho
+        .filter(i => i.id === item.id && (i.cartKey || i.id) !== cartKey)
+        .reduce((acc, i) => acc + Number(i.qtd || 0), 0);
+      const estoque = Number(item.estoque || 0);
+      if (outrasQuantidades + qtd > estoque) {
+        notificar("erro", `Estoque insuficiente. Disponível: ${Math.max(0, estoque - outrasQuantidades)} un.`);
+        return;
+      }
     }
-    setCarrinho(prev => prev.map(i => i.id === id ? { ...i, qtd } : i));
+    setCarrinho(prev => prev.map(i => (i.cartKey || i.id) === cartKey ? { ...i, qtd } : i));
   };
 
   const limparCarrinho = () => {
@@ -333,11 +375,11 @@ export default function Sistema() {
     }
     const porCodigo = encontrarProdutoPorCodigo(produtos, busca);
     if (porCodigo) {
-      adicionarAoCarrinho(porCodigo);
+      adicionarProduto(porCodigo);
       return;
     }
     if (produtosFiltrados.length === 1) {
-      adicionarAoCarrinho(produtosFiltrados[0]);
+      adicionarProduto(produtosFiltrados[0]);
       return;
     }
     if (produtosFiltrados.length === 0) {
@@ -357,6 +399,7 @@ export default function Sistema() {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (produtoOpcoesPendente) return;
       if (e.key === 'Escape') {
         if (confirmarVendaOpen) setConfirmarVendaOpen(false);
         else if (carrinhoAberto) setCarrinhoAberto(false);
@@ -380,7 +423,7 @@ export default function Sistema() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [tela, confirmarVendaOpen, carrinhoAberto, processando, carrinho, totalCarrinho, metodoPagamento, valorRecebido, totais.desconto]);
+  }, [tela, confirmarVendaOpen, carrinhoAberto, processando, carrinho, totalCarrinho, metodoPagamento, valorRecebido, totais.desconto, produtoOpcoesPendente]);
 
   function abrirConfirmacao() {
     if (carrinho.length === 0) {
@@ -443,8 +486,8 @@ export default function Sistema() {
       try {
           const { data: itens } = await supabase.from('venda_itens').select('produto_id, qtd').eq('venda_id', pedido.id);
           for (const item of itens) {
-              const { data: prod } = await supabase.from('produtos').select('estoque').eq('id', item.produto_id).single();
-              if(prod) {
+              const { data: prod } = await supabase.from('produtos').select('estoque, cardapio_controlar_estoque').eq('id', item.produto_id).single();
+              if(prod && prod.cardapio_controlar_estoque !== false) {
                   await supabase.from('produtos').update({ estoque: prod.estoque - item.qtd }).eq('id', item.produto_id);
               }
           }
@@ -675,12 +718,15 @@ export default function Sistema() {
                          </div>
                      ) : (
                          <div className="grid grid-cols-2 content-start gap-3 md:grid-cols-3 xl:grid-cols-4">
-                             {produtosFiltrados.map(prod => {
-                                 const semEstoque = Number(prod.estoque) <= 0;
-                                 return (
-                                     <div
-                                         key={prod.id}
-                                         onClick={() => !semEstoque && adicionarAoCarrinho(prod)}
+                            {produtosFiltrados.map(prod => {
+                                const controlarEstoque = produtoControlaEstoque(prod);
+                                const semEstoque = controlarEstoque && Number(prod.estoque) <= 0;
+                                const precoExibido = produtoTemOpcoes(prod) ? precoMinimoProduto(prod) : Number(prod.preco);
+                                const imagemProduto = prod.imagemurl || prod.img_url;
+                                return (
+                                    <div
+                                        key={prod.id}
+                                        onClick={() => !semEstoque && adicionarProduto(prod)}
                                          className={`group relative flex h-48 flex-col overflow-hidden rounded-2xl border bg-white transition-all dark:bg-[#0d1522] ${
                                              semEstoque
                                                  ? "cursor-not-allowed border-slate-200 opacity-55 dark:border-slate-800/70"
@@ -688,34 +734,39 @@ export default function Sistema() {
                                          }`}
                                      >
                                          <div className="relative flex h-24 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 to-slate-50 p-3 dark:from-slate-800/70 dark:to-slate-900/50">
-                                             {prod.img_url ? (
-                                                 <img src={prod.img_url} alt={prod.nome} className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" />
-                                             ) : (
-                                                 <Package size={34} className="text-slate-300 dark:text-slate-600" />
-                                             )}
-                                             <span className={`absolute left-2 top-2 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide ${
-                                                 semEstoque
-                                                     ? "bg-red-500/90 text-white"
-                                                     : Number(prod.estoque) <= Number(prod.estoque_minimo || 5)
-                                                         ? "bg-amber-400/95 text-amber-950"
-                                                         : "bg-slate-900/75 text-white dark:bg-black/60"
-                                             }`}>
-                                                 {semEstoque ? "Sem estoque" : `${prod.estoque} un.`}
-                                             </span>
+                                            {imagemProduto ? (
+                                                <img src={imagemProduto} alt={prod.nome} className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" />
+                                            ) : (
+                                                <Package size={34} className="text-slate-300 dark:text-slate-600" />
+                                            )}
+                                            <span className={`absolute left-2 top-2 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide ${
+                                                semEstoque
+                                                    ? "bg-red-500/90 text-white"
+                                                    : controlarEstoque && Number(prod.estoque) <= Number(prod.estoque_minimo || 5)
+                                                        ? "bg-amber-400/95 text-amber-950"
+                                                        : "bg-slate-900/75 text-white dark:bg-black/60"
+                                            }`}>
+                                                {semEstoque ? "Sem estoque" : controlarEstoque ? `${prod.estoque} un.` : "Disponível"}
+                                            </span>
                                          </div>
                                          <div className="flex flex-1 flex-col justify-between p-2.5">
                                              <div>
                                                  <h3 className="line-clamp-2 text-xs font-bold leading-tight text-slate-800 dark:text-slate-100">{prod.nome}</h3>
                                                  <p className="mt-0.5 truncate font-mono text-[9px] text-slate-400">{prod.codigo || "sem código"}</p>
                                              </div>
-                                             <div className="mt-1 flex items-end justify-between gap-2">
-                                                 <span className="text-sm font-black text-emerald-600 dark:text-emerald-400">{fmtBRL(prod.preco)}</span>
-                                                 <button
-                                                     type="button"
-                                                     onClick={e => {
-                                                         e.stopPropagation();
-                                                         if (!semEstoque) adicionarAoCarrinho(prod);
-                                                     }}
+                                                <div className="mt-1 flex items-end justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        {produtoTemOpcoes(prod) && (
+                                                            <p className="text-[9px] font-bold uppercase text-slate-400">A partir de</p>
+                                                        )}
+                                                        <span className="text-sm font-black text-emerald-600 dark:text-emerald-400">{fmtBRL(precoExibido)}</span>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={e => {
+                                                            e.stopPropagation();
+                                                            if (!semEstoque) adicionarProduto(prod);
+                                                        }}
                                                      disabled={semEstoque}
                                                      className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-white shadow-sm transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-800"
                                                      aria-label={`Adicionar ${prod.nome}`}
@@ -773,50 +824,63 @@ export default function Sistema() {
                          </div>
                      ) : (
                          <div className="space-y-2">
-                             {carrinho.map(item => {
-                                 const limite = Number(item.estoque || 0);
-                                 return (
-                                     <div key={item.id} className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm dark:border-slate-800/80 dark:bg-[#0d1522]">
-                                         <div className="flex items-start gap-2.5">
-                                             <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
-                                                 {item.img_url ? <img src={item.img_url} alt="" className="h-full w-full object-contain" /> : <Package size={18} className="text-slate-400" />}
-                                             </div>
-                                             <div className="min-w-0 flex-1">
-                                                 <div className="flex items-start justify-between gap-2">
-                                                     <div className="min-w-0">
-                                                         <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">{item.nome}</p>
-                                                         <p className="mt-0.5 text-[10px] text-slate-400">{fmtBRL(item.preco)} / un.</p>
-                                                     </div>
-                                                     <button type="button" onClick={() => removerDoCarrinho(item.id)} className="shrink-0 rounded-md p-1 text-slate-300 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10" aria-label={`Remover ${item.nome}`}>
-                                                         <Trash2 size={14} />
-                                                     </button>
-                                                 </div>
-                                                 <div className="mt-2 flex items-center justify-between gap-2">
-                                                     <div className="flex items-center overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
-                                                         <button type="button" onClick={() => alterarQuantidade(item.id, item.qtd - 1)} disabled={item.qtd <= 1} className="flex h-7 w-7 items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800" aria-label={`Diminuir ${item.nome}`}>
-                                                             <Minus size={12} strokeWidth={3} />
-                                                         </button>
-                                                         <input
-                                                             type="number"
-                                                             min="1"
-                                                             max={limite}
-                                                             value={item.qtd}
-                                                             onChange={e => alterarQuantidade(item.id, e.target.value)}
-                                                             onFocus={e => e.target.select()}
-                                                             className="h-7 w-10 bg-transparent text-center text-xs font-black text-slate-800 outline-none dark:text-white"
-                                                             aria-label={`Quantidade de ${item.nome}`}
-                                                         />
-                                                         <button type="button" onClick={() => alterarQuantidade(item.id, item.qtd + 1)} disabled={item.qtd >= limite} className="flex h-7 w-7 items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800" aria-label={`Aumentar ${item.nome}`}>
-                                                             <Plus size={12} strokeWidth={3} />
-                                                         </button>
-                                                     </div>
-                                                     <span className="text-sm font-black text-slate-900 dark:text-white">{fmtBRL(Number(item.preco) * item.qtd)}</span>
-                                                 </div>
-                                             </div>
-                                         </div>
-                                     </div>
-                                 );
-                             })}
+                            {carrinho.map(item => {
+                                const itemKey = item.cartKey || item.id;
+                                const outrasQuantidades = carrinho
+                                    .filter(i => i.id === item.id && (i.cartKey || i.id) !== itemKey)
+                                    .reduce((acc, i) => acc + Number(i.qtd || 0), 0);
+                                const limite = item.controlarEstoque === false
+                                    ? Infinity
+                                    : Math.max(0, Number(item.estoque || 0) - outrasQuantidades);
+                                const detalhes = item.resumo || resumirOpcoesSalvas(item.opcoes);
+                                return (
+                                    <div key={itemKey} className="rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm dark:border-slate-800/80 dark:bg-[#0d1522]">
+                                        <div className="flex items-start gap-2.5">
+                                            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+                                                {item.img_url ? <img src={item.img_url} alt="" className="h-full w-full object-contain" /> : <Package size={18} className="text-slate-400" />}
+                                            </div>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">{item.nome}</p>
+                                                        <p className="mt-0.5 text-[10px] text-slate-400">{fmtBRL(item.preco)} / un.</p>
+                                                    </div>
+                                                    <button type="button" onClick={() => removerDoCarrinho(itemKey)} className="shrink-0 rounded-md p-1 text-slate-300 transition-colors hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-500/10" aria-label={`Remover ${item.nome}`}>
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
+                                                {detalhes && (
+                                                    <p className="mt-1 text-[10px] leading-snug text-slate-500 dark:text-slate-400">{detalhes}</p>
+                                                )}
+                                                {item.observacoes && (
+                                                    <p className="mt-0.5 text-[10px] leading-snug text-amber-700 dark:text-amber-400">Obs.: {item.observacoes}</p>
+                                                )}
+                                                <div className="mt-2 flex items-center justify-between gap-2">
+                                                    <div className="flex items-center overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
+                                                        <button type="button" onClick={() => alterarQuantidade(itemKey, item.qtd - 1)} disabled={item.qtd <= 1} className="flex h-7 w-7 items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800" aria-label={`Diminuir ${item.nome}`}>
+                                                            <Minus size={12} strokeWidth={3} />
+                                                        </button>
+                                                        <input
+                                                            type="number"
+                                                            min="1"
+                                                            max={Number.isFinite(limite) ? limite : undefined}
+                                                            value={item.qtd}
+                                                            onChange={e => alterarQuantidade(itemKey, e.target.value)}
+                                                            onFocus={e => e.target.select()}
+                                                            className="h-7 w-10 bg-transparent text-center text-xs font-black text-slate-800 outline-none dark:text-white"
+                                                            aria-label={`Quantidade de ${item.nome}`}
+                                                        />
+                                                        <button type="button" onClick={() => alterarQuantidade(itemKey, item.qtd + 1)} disabled={item.qtd >= limite} className="flex h-7 w-7 items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800" aria-label={`Aumentar ${item.nome}`}>
+                                                            <Plus size={12} strokeWidth={3} />
+                                                        </button>
+                                                    </div>
+                                                    <span className="text-sm font-black text-slate-900 dark:text-white">{fmtBRL(Number(item.preco) * item.qtd)}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
                          </div>
                      )}
                  </div>
@@ -972,12 +1036,19 @@ export default function Sistema() {
                               <div className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-3 mb-4">
                                   {pedido.venda_itens && pedido.venda_itens.length > 0 ? (
                                       <ul className="space-y-1">
-                                          {pedido.venda_itens.map(item => (
-                                              <li key={item.id} className="flex justify-between text-sm">
-                                                  <span className="text-slate-700 dark:text-slate-200 font-medium">{item.qtd}x {item.nome_produto}</span>
-                                                  <span className="text-slate-500 dark:text-slate-400 dark:text-slate-500 font-bold">R$ {Number(item.subtotal).toFixed(2)}</span>
+                                          {pedido.venda_itens.map(item => {
+                                              const detalhesItem = resumirOpcoesSalvas(item.opcoes);
+                                              return (
+                                              <li key={item.id} className="flex justify-between gap-3 text-sm">
+                                                  <div className="min-w-0">
+                                                      <span className="text-slate-700 dark:text-slate-200 font-medium">{item.qtd}x {item.nome_produto}</span>
+                                                      {detalhesItem && <p className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">{detalhesItem}</p>}
+                                                      {item.observacoes && <p className="text-[10px] leading-snug text-amber-700 dark:text-amber-400">Obs.: {item.observacoes}</p>}
+                                                  </div>
+                                                  <span className="shrink-0 text-slate-500 dark:text-slate-400 dark:text-slate-500 font-bold">R$ {Number(item.subtotal).toFixed(2)}</span>
                                               </li>
-                                          ))}
+                                              );
+                                          })}
                                       </ul>
                                   ) : (
                                       <p className="text-xs text-slate-400 dark:text-slate-500 italic">Detalhes dos itens não carregados.</p>
@@ -1015,7 +1086,7 @@ export default function Sistema() {
                           {produtos.map(p => (
                               <tr key={p.id} className="border-b hover:bg-slate-50 dark:bg-slate-800/50">
                                   <td className="p-4 font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
-                                      {p.img_url && <img src={p.img_url} className="w-8 h-8 rounded object-cover"/>}
+                                      {(p.imagemurl || p.img_url) && <img src={p.imagemurl || p.img_url} className="w-8 h-8 rounded object-cover"/>}
                                       {p.nome}
                                   </td>
                                   <td className="p-4 text-right text-slate-600 dark:text-slate-300">R$ {Number(p.preco).toFixed(2)}</td>
@@ -1065,8 +1136,18 @@ export default function Sistema() {
             <div className="max-h-[42vh] overflow-y-auto px-5 py-4">
               <ul className="space-y-2">
                 {carrinho.map(item => (
-                  <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
-                    <span className="min-w-0 truncate text-slate-600 dark:text-slate-300">{item.qtd}x {item.nome}</span>
+                  <li key={item.cartKey || item.id} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="min-w-0 truncate text-slate-600 dark:text-slate-300">
+                      {item.qtd}x {item.nome}
+                      {(item.resumo || resumirOpcoesSalvas(item.opcoes)) && (
+                        <span className="block text-[10px] font-normal text-slate-400">
+                          {item.resumo || resumirOpcoesSalvas(item.opcoes)}
+                        </span>
+                      )}
+                      {item.observacoes && (
+                        <span className="block text-[10px] font-normal text-amber-700 dark:text-amber-400">Obs.: {item.observacoes}</span>
+                      )}
+                    </span>
                     <span className="shrink-0 font-bold text-slate-800 dark:text-slate-100">{fmtBRL(Number(item.preco) * Number(item.qtd))}</span>
                   </li>
                 ))}
@@ -1253,6 +1334,21 @@ export default function Sistema() {
           servicoInicial={{ descricao: `Venda PDV #${notaParaEmitir.id.toString().slice(-4)}`, valor: notaParaEmitir.total }}
           onEmitido={() => carregarDados()}
           onClose={() => setNotaParaEmitir(null)}
+        />
+      )}
+
+      {produtoOpcoesPendente && (
+        <ModalOpcoesProduto
+          key={produtoOpcoesPendente.id}
+          produto={produtoOpcoesPendente}
+          onClose={() => {
+            setProdutoOpcoesPendente(null);
+            searchInputRef.current?.focus();
+          }}
+          onConfirm={(payload) => {
+            adicionarAoCarrinho(payload.produto, qtdInput, payload);
+            setProdutoOpcoesPendente(null);
+          }}
         />
       )}
     </div>

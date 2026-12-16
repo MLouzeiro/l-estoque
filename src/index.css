@@ -2,6 +2,14 @@
 @config "../tailwind.config.js"; /* <--- ADICIONE ISSO */
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  :root.dark {
+    color-scheme: dark;
+  }
+
   body {
     margin: 0;
     padding: 0;
