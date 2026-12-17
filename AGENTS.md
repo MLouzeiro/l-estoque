@@ -105,6 +105,7 @@ Sempre que criar, alterar ou remover tela, fluxo, botão, regra de negócio ou f
 
 - O tema padrão é escuro (`ThemeContext`), mas o botão sol/lua da topbar (`AppShell.jsx`) alterna `dark`/`light` e salva em `localStorage.theme`; o visual v2 é sempre `.lsys-v2`.
 - `src/styles/mockup-v2.css` define tokens claros em `:root` e escuros em `:root.dark`; sidebar e painel de marca do login mantêm fundo escuro com tokens locais. Utilitários Tailwind `text-slate-*` sem `dark:` têm fallback em `.lsys-v2`.
+- Não sobrescrever globalmente `.hidden` com `!important`: isso quebra variantes responsivas do Tailwind (`hidden lg:flex`, `hidden md:block`) e esconde menus no desktop. Preferir utilitários responsivos ou regras escopadas.
 - Modal NFS-e e páginas v2 devem usar `dark:` nos textos/estados (erro, aviso, sucesso). Validar contraste dos dois temas nas rotas principais e no modal de emissão com Playwright antes de deploy.
 
 ## Pendências conhecidas

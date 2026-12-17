@@ -40,7 +40,6 @@
 }
 .lsys-v2, .lsys-v2 *, .lsys-v2 *::before, .lsys-v2 *::after { box-sizing:border-box; }
 .lsys-v2 { font-family:var(--font-ui); background:var(--bg); color:var(--text); -webkit-font-smoothing:antialiased; font-size:14px; min-height:100vh; min-height:100dvh; }
-.hidden { display:none !important; }
 .lsys-v2 button { font-family:inherit; cursor:pointer; color:inherit; }
 .lsys-v2 input, .lsys-v2 select, .lsys-v2 textarea { font-family:var(--font-ui); font-size:.85rem; color:var(--text) !important; -webkit-text-fill-color:var(--text); caret-color:var(--text); }
 .lsys-v2 select option { background:var(--surface); color:var(--text); }

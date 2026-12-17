@@ -143,6 +143,7 @@ export const SUGESTOES_ASSISTENTE = [
   'Como emitir NFS-e de um contrato?',
   'Como registrar o pagamento de uma parcela?',
   'Como vender no PDV?',
+  'Como voltar ao menu depois do PDV?',
   'Como cadastrar um produto no estoque?',
   'Como montar um cardápio de pizzaria?',
   'Onde lanço despesas no financeiro?',

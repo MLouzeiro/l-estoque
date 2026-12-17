@@ -120,7 +120,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Vendas rápidas no balcão, carrinho, desconto e emissão de NFS-e',
     resumo:
       'Tela pensada para agilidade no caixa. Você busca produtos por nome ou código, aplica desconto, escolhe a forma de pagamento e conclui a venda em segundos.',
-    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao'],
+    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao', 'menu', 'voltar', 'navegacao'],
     prints: [
       {
         src: '/ajuda/prints/pdv.png',
@@ -145,8 +145,16 @@ export const GUIAS_AUTOAJUDA = [
         titulo: 'Finalize o pagamento e emita nota se desejar',
         detalhe: 'Escolha a forma de pagamento (Pix, dinheiro, cartão) e finalize. Na lista de vendas concluídas você pode clicar no ícone de NFS-e.',
       },
+      {
+        titulo: 'Volte ao menu principal quando precisar',
+        detalhe: 'No computador, use os links da barra superior (Dashboard, Financeiro, Estoque etc.). No celular, toque no ícone de menu no canto superior esquerdo. O item Dashboard do menu interno do PDV volta apenas para a visão geral do caixa.',
+      },
     ],
     duvidas: [
+      {
+        pergunta: 'Como volto ao menu principal depois de entrar no PDV?',
+        resposta: 'Use a barra superior no computador ou o ícone de menu no celular para abrir o menu principal e escolher outra área. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV.',
+      },
       {
         pergunta: 'A venda do PDV dá baixa no estoque e entra no financeiro?',
         resposta: 'Sim. Ao concluir a venda, o sistema registra a movimentação do estoque e o título correspondente no financeiro. Produtos sem controle de estoque não têm baixa automática.',
