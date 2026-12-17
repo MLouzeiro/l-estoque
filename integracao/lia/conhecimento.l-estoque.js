@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-17T14:28:56.038Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-17T16:02:27.621Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -170,7 +170,9 @@ window.LIA_CONHECIMENTO = {
         "observacao",
         "menu",
         "voltar",
-        "navegacao"
+        "navegacao",
+        "responsivo",
+        "notebook"
       ],
       "prints": [
         {
@@ -198,13 +200,13 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Volte ao menu principal quando precisar",
-          "detalhe": "No computador, use os links da barra superior (Dashboard, Financeiro, Estoque etc.). No celular, toque no ícone de menu no canto superior esquerdo. O item Dashboard do menu interno do PDV volta apenas para a visão geral do caixa."
+          "detalhe": "Em monitores largos, use os links da barra superior (Dashboard, Financeiro, Estoque etc.). Em notebooks, tablets e celulares, toque no ícone de menu ☰ no canto superior esquerdo. O item Dashboard do menu interno do PDV volta apenas para a visão geral do caixa."
         }
       ],
       "duvidas": [
         {
           "pergunta": "Como volto ao menu principal depois de entrar no PDV?",
-          "resposta": "Use a barra superior no computador ou o ícone de menu no celular para abrir o menu principal e escolher outra área. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV."
+          "resposta": "Em monitores largos, use a barra superior. Em notebooks, tablets e celulares, toque no ícone ☰ no canto superior esquerdo para abrir o menu principal e escolher outra área. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV."
         },
         {
           "pergunta": "A venda do PDV dá baixa no estoque e entra no financeiro?",

@@ -210,10 +210,12 @@ export default function Header() {
       >
         <div className="max-w-[1400px] mx-auto px-3 h-full flex items-center justify-between gap-3">
           {/* --- ESQUERDA: Logo e Menu Mobile --- */}
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               onClick={() => setMenuAberto(!menuAberto)}
-              className="lg:hidden p-1.5 -ml-1.5 text-white/90 hover:text-white hover:bg-white/10 rounded-lg transition-all"
+              className="2xl:hidden p-1.5 -ml-1.5 text-white/90 hover:text-white hover:bg-white/10 rounded-lg transition-all shrink-0"
+              aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}
+              aria-expanded={menuAberto}
             >
               {menuAberto ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -224,9 +226,9 @@ export default function Header() {
               {nomeEmpresa.charAt(0)}
             </div>
 
-            <div className="flex flex-col">
-              <span className="font-bold text-xs leading-tight tracking-wide">{nomeEmpresa}</span>
-              <span className="text-[9px] text-white/70 font-medium">{NOME_SISTEMA}</span>
+            <div className="flex min-w-0 flex-col">
+              <span className="max-w-[130px] truncate whitespace-nowrap font-bold text-xs leading-tight tracking-wide sm:max-w-[190px] 2xl:max-w-[220px]">{nomeEmpresa}</span>
+              <span className="max-w-[130px] truncate whitespace-nowrap text-[9px] text-white/70 font-medium sm:max-w-[190px] 2xl:max-w-[220px]">{NOME_SISTEMA}</span>
             </div>
 
             {/* Seletor de Empresa (Super Admin) */}
@@ -315,7 +317,7 @@ export default function Header() {
           </div>
 
           {/* --- CENTRO: Menu Desktop --- */}
-          <nav className="hidden lg:flex items-center gap-0.5 bg-black/10 p-0.5 rounded-lg">
+          <nav className="hidden 2xl:flex shrink-0 items-center gap-0.5 bg-black/10 p-0.5 rounded-lg" aria-label="Menu principal">
             {menuItemsFiltrados.map(
               (item) => (
                 <Link
@@ -335,7 +337,7 @@ export default function Header() {
           </nav>
 
           {/* --- DIREITA: Ações e Perfil --- */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             
             {/* Botão PDV (apenas se módulo ativo) */}
             {temModulo(empresa, "pdv") && (
@@ -447,13 +449,13 @@ export default function Header() {
       {/* --- MENU MOBILE (OVERLAY) --- */}
       {menuAberto && (
         <div
-          className="fixed inset-0 bg-black/60 z-40 lg:hidden animate-in fade-in backdrop-blur-sm"
+          className="fixed inset-0 bg-black/60 z-[60] 2xl:hidden animate-in fade-in backdrop-blur-sm"
           onClick={() => setMenuAberto(false)}
         ></div>
       )}
 
       <div
-        className={`fixed top-0 left-0 bottom-0 w-72 bg-white dark:bg-slate-900 shadow-2xl z-50 transform transition-transform duration-300 lg:hidden flex flex-col border-r dark:border-slate-800 ${
+        className={`fixed top-0 left-0 bottom-0 w-72 max-w-[85vw] bg-white dark:bg-slate-900 shadow-2xl z-[70] transform transition-transform duration-300 2xl:hidden flex flex-col border-r dark:border-slate-800 ${
           menuAberto ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -461,7 +463,7 @@ export default function Header() {
         <div className={`${cores.primary} p-5 text-white`}>
           <div className="flex justify-between items-center mb-4">
             <div className="bg-white text-slate-800 p-2 rounded-lg font-bold shadow-sm">{nomeEmpresa.charAt(0)}</div>
-            <button onClick={() => setMenuAberto(false)} className="p-1 hover:bg-white/20 rounded">
+            <button onClick={() => setMenuAberto(false)} className="p-1 hover:bg-white/20 rounded" aria-label="Fechar menu">
               <X size={24} />
             </button>
           </div>
@@ -479,6 +481,7 @@ export default function Header() {
               <Link
                 key={item.path}
                 to={item.path}
+                onClick={() => setMenuAberto(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-colors ${
                   isActive(item.path)
                     ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white"
@@ -494,10 +497,27 @@ export default function Header() {
             )
           )}
 
+          {/* Link PDV no Mobile */}
+          {temModulo(empresa, "pdv") && (
+            <Link
+              to="/pdv"
+              onClick={() => setMenuAberto(false)}
+              className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-colors ${
+                isActive("/pdv")
+                  ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400"
+                  : "text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
+              }`}
+            >
+              <ShoppingCart size={20} className={isActive("/pdv") ? "text-emerald-600" : "text-slate-400"} />
+              PDV (Ponto de Venda)
+            </Link>
+          )}
+
           {/* Link Equipe no Mobile */}
           {canManageTeam && (
             <Link
               to="/equipe"
+              onClick={() => setMenuAberto(false)}
               className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-colors ${
                 isActive("/equipe")
                   ? "bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white"
@@ -537,6 +557,7 @@ export default function Header() {
               ))}
               <Link
                 to="/assinatura"
+                onClick={() => setMenuAberto(false)}
                 className="flex items-center justify-center gap-2 mx-4 mt-2 px-4 py-2 bg-gradient-to-r from-purple-500 to-blue-500 text-white rounded-lg font-bold text-xs"
               >
                 <Crown size={14} /> Ver Planos
