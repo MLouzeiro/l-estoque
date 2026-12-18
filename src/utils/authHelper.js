@@ -16,6 +16,12 @@ export function getOrganizacaoID(perfil) {
   return null;
 }
 
+export function perfilAdministraOrganizacao(perfil) {
+  if (!perfil) return false;
+  return perfil.is_admin === true
+    || ['super_admin', 'admin', 'dono', 'gestor'].includes(perfil.cargo);
+}
+
 // ✅ Função que estava faltando!
 // Verifica se a empresa ativa tem acesso a um módulo específico (ex: 'pdv', 'financeiro')
 export function temPermissaoModulo(modulo) {

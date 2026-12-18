@@ -136,46 +136,23 @@ export async function gerarTokenAssinatura(osId) {
 }
 
 export async function getOrdemServicoPorToken(token) {
-  const { data, error } = await supabase
-    .from("ordens_servico")
-    .select("*, ordem_servico_itens(*)")
-    .eq("signature_token", token)
-    .single();
+  const { data, error } = await supabase.rpc("obter_ordem_servico_publica", {
+    p_token: token,
+  });
   if (error) throw error;
-
   if (!data) throw new Error("Link invalido ou OS nao encontrada");
-  if (new Date(data.signature_token_expires_at) < new Date())
-    throw new Error("Link de assinatura expirado");
-  if (data.status !== "aguardando_assinatura")
-    throw new Error("OS ja foi assinada ou esta em outro status");
-
   return data;
 }
 
 export async function assinarOS(token, dados) {
-  const { data: os, error: err1 } = await supabase
-    .from("ordens_servico")
-    .select("id, organizacao_id")
-    .eq("signature_token", token)
-    .single();
-  if (err1) throw err1;
-
-  const { data, error } = await supabase
-    .from("ordens_servico")
-    .update({
-      status: "assinada",
-      assinante_nome: dados.nome,
-      assinante_cpf: dados.cpf,
-      assinante_cargo: dados.cargo,
-      responsavel_assinatura: dados.assinatura,
-      assinante_ip: dados.ip,
-      assinado_em: new Date().toISOString(),
-      data_conclusao: new Date().toISOString(),
-    })
-    .eq("id", os.id)
-    .eq("signature_token", token)
-    .select()
-    .single();
+  const { data, error } = await supabase.rpc("assinar_ordem_servico_publica", {
+    p_token: token,
+    p_nome: dados.nome,
+    p_cpf: dados.cpf,
+    p_cargo: dados.cargo,
+    p_assinatura: dados.assinatura,
+    p_ip: dados.ip,
+  });
   if (error) throw error;
   return data;
 }

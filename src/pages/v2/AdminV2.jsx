@@ -38,7 +38,13 @@ export default function AdminV2() {
 
   async function mudarStatus(id, novoStatus) {
     try {
-      await supabase.from('organizacoes').update({ status_assinatura: novoStatus }).eq('id', id)
+      const { data, error } = await supabase
+        .from('organizacoes')
+        .update({ status_assinatura: novoStatus })
+        .eq('id', id)
+        .select('id')
+      if (error) throw error
+      if (!data?.length) throw new Error('Empresa não encontrada ou sem permissão para alterar.')
       setEmpresas((prev) => prev.map((e) => (e.id === id ? { ...e, status_assinatura: novoStatus } : e)))
       toast('Status atualizado ✓')
     } catch (e) { toast('Erro: ' + e.message) }

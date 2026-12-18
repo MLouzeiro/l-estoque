@@ -7,7 +7,8 @@ import {
   Users, Trash2, Search, UserPlus, DollarSign, Package, FileText, Eye,
   Crown, AlertCircle, Building2, Plus, X
 } from 'lucide-react';
-import { listarUsuariosDaEmpresa, vincularUsuarioEmpresa, desvincularUsuarioEmpresa, buscarPerfilPorEmail } from '../services/usuarioEmpresaService';
+import { listarUsuariosDaEmpresa, vincularUsuarioEmpresa, desvincularUsuarioEmpresa, buscarPerfilPorEmail, definirOrganizacaoPerfil, criarConvite, removerConvite } from '../services/usuarioEmpresaService';
+import { permissoesParaMapa } from '../utils/permissoes';
 
 export default function GerenciarEquipe() {
   const { user } = useAuth();
@@ -70,7 +71,7 @@ export default function GerenciarEquipe() {
   const togglePermissao = async (usuarioId, permissaoKey, valorAtual) => {
     try {
       const usuario = usuarios.find(u => u.id === usuarioId);
-      const novasPermissoes = { ...(usuario.permissoes || {}) };
+      const novasPermissoes = permissoesParaMapa(usuario?.permissoes);
 
       if (novasPermissoes[permissaoKey]) {
         delete novasPermissoes[permissaoKey];
@@ -78,37 +79,41 @@ export default function GerenciarEquipe() {
         novasPermissoes[permissaoKey] = true;
       }
 
-      const { error } = await supabase
+      const { data: atualizadas, error } = await supabase
         .from('perfis')
         .update({ permissoes: novasPermissoes })
-        .eq('id', usuarioId);
+        .eq('id', usuarioId)
+        .select('id');
 
       if (error) throw error;
+      if (!atualizadas?.length) throw new Error('Sem permissão para alterar permissões.');
 
-      setUsuarios(usuarios.map(u =>
+      setUsuarios(prev => prev.map(u =>
         u.id === usuarioId ? { ...u, permissoes: novasPermissoes } : u
       ));
     } catch (error) {
       console.error("Erro ao atualizar permissão:", error);
-      alert("Erro ao atualizar permissão.");
+      alert("Erro ao atualizar permissão: " + error.message);
     }
   };
 
   const toggleAdmin = async (usuarioId, novoValor) => {
     try {
-      const { error } = await supabase
+      const { data: atualizados, error } = await supabase
         .from('perfis')
         .update({ is_admin: novoValor, cargo: novoValor ? 'admin' : 'vendedor' })
-        .eq('id', usuarioId);
+        .eq('id', usuarioId)
+        .select('id');
 
       if (error) throw error;
+      if (!atualizados?.length) throw new Error('Sem permissão para alterar o cargo.');
 
-      setUsuarios(usuarios.map(u =>
+      setUsuarios(prev => prev.map(u =>
         u.id === usuarioId ? { ...u, is_admin: novoValor, cargo: novoValor ? 'admin' : 'vendedor' } : u
       ));
     } catch (error) {
       console.error("Erro ao alterar cargo:", error);
-      alert("Erro ao alterar cargo.");
+      alert("Erro ao alterar cargo: " + error.message);
     }
   };
 
@@ -116,10 +121,22 @@ export default function GerenciarEquipe() {
     e.preventDefault();
     if (!empresaSelecionada) return alert("Selecione uma empresa primeiro.");
 
+    let convitePendente = null;
     try {
       const existente = await buscarPerfilPorEmail(novoUsuario.email);
 
       if (existente) {
+        const empresaNome = listaEmpresas.find(e => e.id === empresaSelecionada)?.nome || 'empresa selecionada';
+        if (existente.organizacao_id !== empresaSelecionada) {
+          if (existente.organizacao_id && !isSuperAdmin) {
+            alert("Este e-mail já pertence a outra empresa.");
+            return;
+          }
+          if (existente.organizacao_id && !window.confirm(`Este usuário já pertence a outra empresa. Deseja movê-lo para ${empresaNome}?`)) {
+            return;
+          }
+          await definirOrganizacaoPerfil(existente.id, empresaSelecionada);
+        }
         await vincularUsuarioEmpresa(existente.id, empresaSelecionada);
         alert(`Usuário ${existente.nome || existente.email} vinculado à ${empresaNome}!`);
         fecharModal();
@@ -140,7 +157,7 @@ export default function GerenciarEquipe() {
           cargo: novoUsuario.is_admin ? 'admin' : 'vendedor',
           is_admin: novoUsuario.is_admin,
           organizacao_id: empresaSelecionada,
-          permissoes: {},
+          permissoes: { editar: true, excluir: false },
         });
         if (perfilError) throw perfilError;
         await vincularUsuarioEmpresa(novoUsuario.uuid, empresaSelecionada);
@@ -150,13 +167,33 @@ export default function GerenciarEquipe() {
         return;
       }
 
+      const emailNormalizado = novoUsuario.email.trim().toLowerCase();
+      const cargoConvite = novoUsuario.is_admin ? 'admin' : 'vendedor';
+      await criarConvite({
+        email: emailNormalizado,
+        nome: novoUsuario.nome || emailNormalizado,
+        organizacaoId: empresaSelecionada,
+        cargo: cargoConvite,
+      });
+      convitePendente = emailNormalizado;
+
       const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: novoUsuario.email,
+        email: emailNormalizado,
         password: novoUsuario.senha,
-        options: { data: { nome: novoUsuario.nome, role: novoUsuario.is_admin ? 'admin' : 'vendedor' } }
+        options: { data: { nome: novoUsuario.nome } }
       });
 
+      if (token && refresh) await supabase.auth.setSession({ access_token: token, refresh_token: refresh });
+
+      if (authData?.user && Array.isArray(authData.user.identities) && authData.user.identities.length === 0) {
+        await removerConvite(emailNormalizado).catch(() => {});
+        convitePendente = null;
+        return alert("Este e-mail já existe no Auth. Só o super admin pode vincular manualmente pelo UUID.");
+      }
+
       if (authError) {
+        await removerConvite(emailNormalizado).catch(() => {});
+        convitePendente = null;
         if (token) await supabase.auth.setSession({ access_token: token, refresh_token: refresh });
         if (authError.message?.includes("already registered")) {
           if (isSuperAdmin) {
@@ -166,51 +203,17 @@ export default function GerenciarEquipe() {
         }
         throw authError;
       }
+      convitePendente = null;
 
       if (authData?.user) {
-        const { error: perfilError } = await supabase
-          .from('perfis')
-          .insert({
-            id: authData.user.id,
-            nome: novoUsuario.nome,
-            email: novoUsuario.email,
-            cargo: novoUsuario.is_admin ? 'admin' : 'vendedor',
-            is_admin: novoUsuario.is_admin,
-            organizacao_id: empresaSelecionada,
-            permissoes: {},
-          });
-
-        if (perfilError) {
-          if (token) await supabase.auth.setSession({ access_token: token, refresh_token: refresh });
-          if (perfilError.code === "23505" || perfilError.message?.includes("perfis_pkey")) {
-            await vincularUsuarioEmpresa(authData.user.id, empresaSelecionada);
-            alert(`Usuário vinculado à ${empresaNome}!`);
-          } else if (perfilError.message?.includes("usuario_empresas")) {
-            alert("A tabela 'usuario_empresas' ainda nao foi criada no banco. Execute o SQL em sql_crm_os_completo.sql no Supabase Dashboard.");
-            return;
-          } else {
-            throw perfilError;
-          }
-        } else {
-          try {
-            await vincularUsuarioEmpresa(authData.user.id, empresaSelecionada);
-          } catch (linkErr) {
-            if (token) await supabase.auth.setSession({ access_token: token, refresh_token: refresh });
-            if (linkErr.message?.includes("usuario_empresas")) {
-              alert("A tabela 'usuario_empresas' ainda nao foi criada no banco. Execute o SQL em sql_crm_os_completo.sql no Supabase Dashboard.");
-              return;
-            }
-            throw linkErr;
-          }
-          alert(`Usuário ${novoUsuario.nome} criado e vinculado à ${empresaNome}!`);
-        }
-
-        if (token) await supabase.auth.setSession({ access_token: token, refresh_token: refresh });
+        await vincularUsuarioEmpresa(authData.user.id, empresaSelecionada);
+        alert(`Usuário ${novoUsuario.nome || novoUsuario.email} criado e vinculado à ${empresaNome}!`);
         fecharModal();
         carregarEquipe();
         window.location.reload();
       }
     } catch (error) {
+      if (convitePendente) await removerConvite(convitePendente).catch(() => {});
       console.error("Erro:", error);
       alert("Erro: " + error.message);
       window.location.reload();
@@ -328,7 +331,7 @@ export default function GerenciarEquipe() {
                       </div>
 
                       {permissoesDisponiveis.map(perm => {
-                        const ativo = usuario.permissoes?.[perm.key] === true;
+                        const ativo = permissoesParaMapa(usuario.permissoes)[perm.key] === true;
                         return (
                           <div key={perm.key} className="flex flex-col items-center gap-2 cursor-pointer" onClick={() => togglePermissao(usuario.id, perm.key)}>
                             <div className={`w-12 h-7 rounded-full p-1 transition-colors duration-300 ${ativo ? 'bg-emerald-500' : 'bg-slate-200'}`}>

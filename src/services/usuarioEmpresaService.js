@@ -38,12 +38,33 @@ export async function vincularUsuarioEmpresa(usuarioId, organizacaoId) {
   return data;
 }
 
-export async function desvincularUsuarioEmpresa(usuarioId, organizacaoId) {
+export async function criarConvite({ email, nome, organizacaoId, cargo }) {
+  const emailNormalizado = String(email || "").trim().toLowerCase();
+  const { error } = await supabase.from("convites").upsert([
+    {
+      email: emailNormalizado,
+      nome: nome || emailNormalizado,
+      organizacao_id: organizacaoId,
+      cargo,
+    },
+  ]);
+  if (error) throw error;
+}
+
+export async function removerConvite(email) {
+  const emailNormalizado = String(email || "").trim().toLowerCase();
   const { error } = await supabase
-    .from("usuario_empresas")
+    .from("convites")
     .delete()
-    .eq("usuario_id", usuarioId)
-    .eq("organizacao_id", organizacaoId);
+    .eq("email", emailNormalizado);
+  if (error) throw error;
+}
+
+export async function desvincularUsuarioEmpresa(usuarioId, organizacaoId) {
+  const { error } = await supabase.rpc("remover_usuario_da_organizacao", {
+    p_usuario_id: usuarioId,
+    p_organizacao_id: organizacaoId,
+  });
 
   if (error) throw error;
 }
@@ -51,10 +72,23 @@ export async function desvincularUsuarioEmpresa(usuarioId, organizacaoId) {
 export async function buscarPerfilPorEmail(email) {
   const { data, error } = await supabase
     .from("perfis")
-    .select("id, nome, email")
+    .select("id, nome, email, organizacao_id, cargo")
     .ilike("email", email)
     .maybeSingle();
 
   if (error) throw error;
   return data;
+}
+
+export async function definirOrganizacaoPerfil(perfilId, organizacaoId) {
+  const { data, error } = await supabase
+    .from("perfis")
+    .update({ organizacao_id: organizacaoId })
+    .eq("id", perfilId)
+    .select("id");
+
+  if (error) throw error;
+  if (!data?.length) {
+    throw new Error("Sem permissão para alterar a empresa deste usuário.");
+  }
 }

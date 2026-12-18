@@ -3,6 +3,7 @@ import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import Header from "../components/Header";
 import { getOrganizacaoID } from "../utils/authHelper";
+import { permissoesParaMapa } from "../utils/permissoes";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -308,7 +309,10 @@ function ModalMinhaEquipe({ empresaId, onClose, currentUser }) {
         .eq("organizacao_id", empresaId)
         .neq("id", currentUser.id)
         .order("nome", { ascending: true });
-      setMembros(profiles || []);
+      setMembros((profiles || []).map((p) => ({
+        ...p,
+        permissoes: permissoesParaMapa(p.permissoes),
+      })));
     } catch (error) {
       console.error("Erro ao carregar equipe:", error);
     } finally {
@@ -320,7 +324,7 @@ function ModalMinhaEquipe({ empresaId, onClose, currentUser }) {
       const membro = membros.find(m => m.id === id);
       if(!membro) return;
 
-      const novasPermissoes = { ...(membro.permissoes || {}) };
+      const novasPermissoes = permissoesParaMapa(membro.permissoes);
       if (novasPermissoes[tipoPermissao]) {
           delete novasPermissoes[tipoPermissao];
       } else {
@@ -329,22 +333,43 @@ function ModalMinhaEquipe({ empresaId, onClose, currentUser }) {
 
       setMembros((prev) => prev.map((m) => (m.id === id ? { ...m, permissoes: novasPermissoes } : m)));
       
-      const { error } = await supabase.from("perfis").update({ permissoes: novasPermissoes }).eq("id", id);
-      if (error) {
-          alert("Erro: " + error.message);
+      const { data: atualizadas, error } = await supabase
+        .from("perfis")
+        .update({ permissoes: novasPermissoes })
+        .eq("id", id)
+        .select("id");
+      if (error || !atualizadas?.length) {
+          alert(error ? "Erro: " + error.message : "Sem permissão para alterar este usuário.");
           carregarDados();
       }
   }
 
   async function atualizarAdmin(id, isAdmin) {
+    const anterior = membros.find((m) => m.id === id)?.is_admin;
     setMembros((prev) => prev.map((m) => (m.id === id ? { ...m, is_admin: isAdmin } : m)));
-    const { error } = await supabase.from("perfis").update({ is_admin: isAdmin }).eq("id", id);
-    if(error) alert("Erro ao atualizar admin");
+    const { data, error } = await supabase
+      .from("perfis")
+      .update({ is_admin: isAdmin })
+      .eq("id", id)
+      .select("id");
+    if (error || !data?.length) {
+      setMembros((prev) => prev.map((m) => (m.id === id ? { ...m, is_admin: anterior } : m)));
+      alert(error?.message || "Sem permissão para alterar este usuário.");
+    }
   }
 
   async function atualizarUnidade(id, unidadeId) {
-     setMembros((prev) => prev.map((m) => (m.id === id ? { ...m, unidade_id: unidadeId } : m)));
-     await supabase.from("perfis").update({ unidade_id: unidadeId }).eq("id", id);
+    const anterior = membros.find((m) => m.id === id)?.unidade_id ?? null;
+    setMembros((prev) => prev.map((m) => (m.id === id ? { ...m, unidade_id: unidadeId } : m)));
+    const { data, error } = await supabase
+      .from("perfis")
+      .update({ unidade_id: unidadeId })
+      .eq("id", id)
+      .select("id");
+    if (error || !data?.length) {
+      setMembros((prev) => prev.map((m) => (m.id === id ? { ...m, unidade_id: anterior } : m)));
+      alert(error?.message || "Sem permissão para alterar a unidade deste usuário.");
+    }
   }
 
   return (
@@ -1302,7 +1327,7 @@ export default function Produtos() {
     try {
       const { data: p } = await supabase.from("perfis").select("*").eq("id", usuario.id).single();
       setPerfil(p || null);
-      setPermissoesUser(p?.permissoes || {});
+      setPermissoesUser(permissoesParaMapa(p?.permissoes));
 
       const admin = isAdminFromPerfil(p);
       setIsAdmin(admin);

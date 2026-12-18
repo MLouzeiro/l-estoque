@@ -20,28 +20,28 @@ export async function criarEmpresa(dados) {
   if (error) throw error;
 }
 
-export async function atualizarEmpresa(id, dados) {
-  const { error } = await supabase
+async function atualizarOrganizacao(id, dados) {
+  const { data, error } = await supabase
     .from("organizacoes")
     .update(dados)
-    .eq("id", id);
+    .eq("id", id)
+    .select("id");
   if (error) throw error;
+  if (!data?.length) {
+    throw new Error("Empresa não encontrada ou sem permissão para alterar.");
+  }
+}
+
+export async function atualizarEmpresa(id, dados) {
+  await atualizarOrganizacao(id, dados);
 }
 
 export async function atualizarStatusEmpresa(id, status) {
-  const { error } = await supabase
-    .from("organizacoes")
-    .update({ status_assinatura: status })
-    .eq("id", id);
-  if (error) throw error;
+  await atualizarOrganizacao(id, { status_assinatura: status });
 }
 
 export async function atualizarModulosEmpresa(id, modulos) {
-  const { error } = await supabase
-    .from("organizacoes")
-    .update({ modulos })
-    .eq("id", id);
-  if (error) throw error;
+  await atualizarOrganizacao(id, { modulos });
 }
 
 export async function uploadLogo(empresaId, file) {
@@ -55,7 +55,7 @@ export async function uploadLogo(empresaId, file) {
 
   const { data: urlData } = supabase.storage.from("logos").getPublicUrl(fileName);
 
-  await supabase.from("organizacoes").update({ logo_url: urlData.publicUrl }).eq("id", empresaId);
+  await atualizarOrganizacao(empresaId, { logo_url: urlData.publicUrl });
 
   return urlData.publicUrl;
 }

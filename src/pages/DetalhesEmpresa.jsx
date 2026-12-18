@@ -7,6 +7,8 @@ import {
   QrCode, Wallet, Phone
 } from "lucide-react";
 import Header from "../components/Header";
+import { permissoesParaMapa } from "../utils/permissoes";
+import { desvincularUsuarioEmpresa } from "../services/usuarioEmpresaService";
 
 export default function DetalhesEmpresa() {
   const { id } = useParams(); 
@@ -69,13 +71,9 @@ export default function DetalhesEmpresa() {
 
   // --- LÓGICA DE PERMISSÃO ---
   async function togglePermissaoUsuario(usuarioId, permissoesAtuais, modulo) {
-    let novasPermissoes = Array.isArray(permissoesAtuais) ? [...permissoesAtuais] : [];
-
-    if (novasPermissoes.includes(modulo)) {
-        novasPermissoes = novasPermissoes.filter(p => p !== modulo);
-    } else {
-        novasPermissoes.push(modulo);
-    }
+    const novasPermissoes = permissoesParaMapa(permissoesAtuais);
+    if (novasPermissoes[modulo]) delete novasPermissoes[modulo];
+    else novasPermissoes[modulo] = true;
 
     setUsuarios(prev => prev.map(u => 
         u.id === usuarioId ? { ...u, permissoes: novasPermissoes } : u
@@ -119,13 +117,19 @@ export default function DetalhesEmpresa() {
     // updateData.telefone = empresaEdit.telefone;
 
     // Salva no banco
-    const { error } = await supabase.from('organizacoes')
+    const { data: atualizadas, error } = await supabase.from('organizacoes')
         .update(updateData)
-        .eq('id', id);
+        .eq('id', id)
+        .select('id');
 
     if (error) {
         alert("Erro: " + error.message);
-    } else {
+        return;
+    }
+    if (!atualizadas?.length) {
+        alert("Empresa não encontrada ou sem permissão para alterar.");
+        return;
+    }
       // Salva WhatsApp no localStorage como fallback (já que não tem coluna no banco ainda)
       if (empresaEdit.telefone) {
           localStorage.setItem(`whatsapp_loja_${id}`, empresaEdit.telefone);
@@ -134,7 +138,6 @@ export default function DetalhesEmpresa() {
       alert("✅ Empresa atualizada!");
       setModalEmpresaOpen(false);
       carregarDados();
-    }
   }
 
   const toggleModulo = (mod) => {
@@ -153,8 +156,12 @@ export default function DetalhesEmpresa() {
 
   async function removerUsuario(userId) {
      if(confirm("Remover acesso deste usuário?")) {
-        await supabase.from('perfis').update({ organizacao_id: null }).eq('id', userId);
-        carregarDados();
+        try {
+          await desvincularUsuarioEmpresa(userId, id);
+          carregarDados();
+        } catch (error) {
+          alert("Erro ao remover usuário: " + error.message);
+        }
      }
   }
   
@@ -255,12 +262,12 @@ export default function DetalhesEmpresa() {
                             </select>
                         </td>
                         {['dashboard', 'financeiro', 'estoque', 'contratos', 'relatorios', 'pdv'].map(mod => {
-                            const permsSeguras = Array.isArray(user.permissoes) ? user.permissoes : [];
+                            const permsSeguras = permissoesParaMapa(user.permissoes);
                             return (
                                 <td key={mod} className="p-4 text-center">
                                     <input 
                                         type="checkbox" 
-                                        checked={permsSeguras.includes(mod)}
+                                        checked={permsSeguras[mod] === true}
                                         onChange={() => togglePermissaoUsuario(user.id, permsSeguras, mod)}
                                         className="w-5 h-5 accent-purple-600 cursor-pointer rounded border-slate-300 focus:ring-purple-200"
                                         title={`Liberar acesso ao ${mod}`}

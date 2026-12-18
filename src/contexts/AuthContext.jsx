@@ -1,6 +1,11 @@
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { getPlano, temModulo } from "../core/featureFlags";
+import {
+  PERMISSOES_PADRAO,
+  PERMISSOES_SUPER_ADMIN,
+  permissoesParaArray,
+} from "../utils/permissoes";
 
 const AuthContext = createContext();
 
@@ -172,21 +177,11 @@ export function AuthProvider({ children }) {
       
       if (error) throw error;
 
-      // Super admin tem acesso a tudo
       if (data.cargo === 'super_admin') {
-         setPermissoes([
-           'dashboard', 'financeiro', 'estoque', 'contratos', 
-           'relatorios', 'pdv', 'ordens_servico', 'crm', 'catalogo',
-           'admin', 'equipe'
-         ]);
-      } else if (!data.permissoes || data.permissoes.length === 0) {
-         // Se não tem permissões específicas, usar padrão
-         setPermissoes([
-           'dashboard', 'financeiro', 'estoque', 'contratos', 
-           'relatorios', 'pdv', 'ordens_servico', 'crm', 'catalogo'
-         ]);
+         setPermissoes([...PERMISSOES_SUPER_ADMIN]);
       } else {
-         setPermissoes(data.permissoes);
+         const normalizadas = permissoesParaArray(data.permissoes);
+         setPermissoes(normalizadas.length > 0 ? normalizadas : [...PERMISSOES_PADRAO]);
       }
 
     } catch (err) {

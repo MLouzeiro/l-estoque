@@ -48,26 +48,17 @@ export default function Catalogo() {
     try {
       setLoading(true);
       
-      // Busca empresa pelo slug/id
-      const { data: emp, error: errEmp } = await supabase
-        .from('organizacoes')
-        .select('*')
-        .or(`id.eq.${organizacaoSlug},cnpj.eq.${organizacaoSlug}`)
-        .single();
-      
-      if (errEmp || !emp) throw new Error("Catálogo não encontrado");
-      if (!emp.catalogo_ativo) throw new Error("Catálogo desativado");
-      
-      setEmpresa(emp);
+      // Catalogo publico via RPC segura (sem acesso direto as tabelas)
+      const { data, error: errCatalogo } = await supabase.rpc('obter_catalogo_publico', {
+        p_identificador: organizacaoSlug,
+      });
 
-      // Busca produtos disponíveis
-      const { data: prods } = await supabase
-        .from('produtos')
-        .select('*')
-        .eq('organizacao_id', emp.id)
-        .order('nome');
-      
-      setProdutos((prods || []).filter((produto) =>
+      if (errCatalogo || !data?.organizacao) {
+        throw new Error(errCatalogo?.message || "Catǭlogo nǜo encontrado");
+      }
+
+      setEmpresa(data.organizacao);
+      setProdutos((data.produtos || []).filter((produto) =>
         produto.cardapio_ativo !== false &&
         (!produtoControlaEstoque(produto) || Number(produto.estoque) > 0)
       ));
@@ -82,14 +73,12 @@ export default function Catalogo() {
     if (!pedidoAtual) return;
     
     try {
-      // Busca na tabela VENDAS para ver se o status mudou (ex: lojista aprovou)
-      const { data: pedido } = await supabase
-        .from('vendas')
-        .select('status')
-        .eq('id', pedidoAtual.id)
-        .single();
-      
-      if (pedido?.status === 'concluida' || pedido?.status === 'aprovado') {
+      // Consulta publica apenas do status do pedido
+      const { data: status } = await supabase.rpc('consultar_status_pedido_catalogo', {
+        p_venda_id: pedidoAtual.venda_id || pedidoAtual.id,
+      });
+
+      if (status === 'concluida' || status === 'aprovado') {
         setEtapa('sucesso');
       }
     } catch (error) {
@@ -104,70 +93,50 @@ export default function Catalogo() {
     try {
       setLoading(true);
       
-      const total = carrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
-      
-      // 1. Cria a VENDA na tabela 'vendas' (que o PDV escuta)
-      const { data: venda, error: errVenda } = await supabase
-        .from('vendas')
-        .insert({
-          organizacao_id: empresa.id,
-          cliente: nome,               // Nome exato da coluna no seu banco
-          cliente_nome: nome,          // Enviando nos dois campos por garantia
-          telefone_contato: telefone,
-          endereco_entrega: formaEntrega === 'entrega' ? endereco : null,
-          forma_entrega: formaEntrega,
-          observacoes: observacoes,
-          total: total,
-          status: 'pendente_aprovacao', // STATUS CHAVE para aparecer no painel
-          origem: 'online',             // ORIGEM CHAVE para o filtro funcionar
-          tipo_pagamento: 'pix',        
-          forma_pagamento: 'pix',       
-          data_venda: new Date(),
-          parcelas: 1
-        })
-        .select()
-        .single();
-      
-      if (errVenda) throw errVenda;
-
-      // 2. Insere itens na tabela 'venda_itens'
       const itens = carrinho.map(item => ({
-        venda_id: venda.id,
         produto_id: item.id,
-        nome_produto: item.nome,      // Coluna exata do seu banco
         qtd: item.qtd,
-        preco_unitario: item.preco,
-        subtotal: item.preco * item.qtd,
         opcoes: item.opcoes || null,
         observacoes: item.observacoes || null,
-        organizacao_id: empresa.id
       }));
-      
-      const { error: errItens } = await supabase.from('venda_itens').insert(itens);
-      if (errItens) throw errItens;
 
-      // 3. Gera PIX (Apenas visual para o cliente)
-      const pixData = await gerarPix(venda, total);
-      
-      // 4. Prepara Link do WhatsApp para notificação
+      const { data: pedido, error: errPedido } = await supabase.rpc('criar_pedido_catalogo', {
+        p_organizacao_id: empresa.id,
+        p_cliente: nome,
+        p_telefone: telefone,
+        p_endereco: formaEntrega === 'entrega' ? endereco : null,
+        p_forma_entrega: formaEntrega,
+        p_observacoes: observacoes || null,
+        p_itens: itens,
+      });
+
+      if (errPedido) throw errPedido;
+      if (!pedido?.venda_id) throw new Error('Nǜo foi poss��vel criar o pedido');
+
+      const totalPedido = Number(pedido.total || 0);
+      const pixData = await gerarPix(pedido, totalPedido);
+
       const resumoItens = carrinho.map(i => {
         const detalhes = i.resumo || resumirOpcoesSalvas(i.opcoes);
         const obs = i.observacoes ? ` (Obs: ${i.observacoes})` : '';
         return `${i.qtd}x ${i.nome}${detalhes ? ` [${detalhes}]` : ''}${obs}`;
       }).join('\n');
-      const msgZap = `*NOVO PEDIDO ONLINE!* 🛍️\nPedido: #${venda.id.slice(0, 6)}\n\n*Cliente:* ${nome}\n*Telefone:* ${telefone}\n*Endereço:* ${formaEntrega === 'entrega' ? endereco : 'Retirada no balcão'}\n\n*Itens:*\n${resumoItens}\n\n*Total:* R$ ${total.toFixed(2)}\n*Pagamento:* PIX (Aguardando)\n\n_Enviado pelo Catálogo Online_`;
-      
-      const numeroLoja = empresa.whatsapp || empresa.telefone; // Pega o número da loja
+      const msgZap = `*NOVO PEDIDO ONLINE!*\nPedido: #${pedido.venda_id.slice(0, 6)}\n\n*Cliente:* ${nome}\n*Telefone:* ${telefone}\n*Endere��o:* ${formaEntrega === 'entrega' ? endereco : 'Retirada no balcǜo'}\n\n*Itens:*\n${resumoItens}\n\n*Total:* R$ ${totalPedido.toFixed(2)}\n*Pagamento:* PIX (Aguardando)\n\n_Enviado pelo Catǭlogo Online_`;
+
+      const numeroLoja = empresa.telefone;
       let linkZap = null;
       if (numeroLoja) {
         linkZap = `https://wa.me/55${numeroLoja.replace(/\D/g, '')}?text=${encodeURIComponent(msgZap)}`;
       }
 
-      setPedidoAtual({ 
-        ...venda, 
-        pix_qrcode: pixData.qrcode, 
+      setPedidoAtual({
+        id: pedido.venda_id,
+        venda_id: pedido.venda_id,
+        total: totalPedido,
+        status: pedido.status,
+        pix_qrcode: pixData.qrcode,
         pix_codigo: pixData.codigo,
-        linkZap: linkZap 
+        linkZap,
       });
       
       setEtapa('pagamento');
@@ -181,47 +150,14 @@ export default function Catalogo() {
   }
 
   async function gerarPix(pedido, valor) {
-    // OPÇÃO 1: Usar Mercado Pago (se configurado)
-    if (empresa.mercadopago_access_token) {
-      try {
-        const response = await fetch('https://api.mercadopago.com/v1/payments', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${empresa.mercadopago_access_token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            transaction_amount: valor,
-            description: `Pedido #${pedido.id.slice(0, 8)} - ${empresa.nome}`,
-            payment_method_id: 'pix',
-            payer: {
-              email: 'cliente@email.com',
-              first_name: pedido.cliente || pedido.cliente_nome
-            },
-            notification_url: `https://seu-dominio.com/webhook/mercadopago`
-          })
-        });
-        
-        const data = await response.json();
-        if (data.id) {
-            return {
-                id: data.id,
-                qrcode: data.point_of_interaction.transaction_data.qr_code,
-                codigo: data.point_of_interaction.transaction_data.qr_code_base64
-            };
-        }
-      } catch (e) {
-          console.error("Erro MP", e);
-      }
-    }
-    
-    // OPÇÃO 2: Gerador manual (Fallback)
+    if (!empresa.chave_pix) return { id: null, qrcode: '', codigo: '' };
+
     const pix = new PixPayload(
       empresa.chave_pix,
       empresa.nome,
       empresa.cidade || 'Cidade',
-      `PED${pedido.id.slice(0, 6)}`,
-      valor.toFixed(2)
+      `PED${String(pedido.venda_id).slice(0, 6)}`,
+      Number(valor || 0).toFixed(2)
     );
     
     const pixCode = pix.generate();
@@ -308,7 +244,7 @@ export default function Catalogo() {
           <>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-20">
               {produtos.map(prod => {
-                const imagem = prod.imagemurl || prod.img_url;
+                const imagem = prod.imagemurl || prod.img_url || prod.imagem_url;
                 const comOpcoes = produtoTemOpcoes(prod);
                 const precoExibido = comOpcoes ? precoMinimoProduto(prod) : Number(prod.preco);
                 return (
@@ -485,7 +421,7 @@ export default function Catalogo() {
         {etapa === 'pagamento' && pedidoAtual && (
           <div className="bg-white rounded-xl shadow-lg p-6 max-w-lg mx-auto text-center">
             <h2 className="text-2xl font-bold text-slate-800 mb-2">Pague com PIX</h2>
-            <p className="text-4xl font-black text-emerald-600 mb-6">R$ {totalCarrinho.toFixed(2)}</p>
+            <p className="text-4xl font-black text-emerald-600 mb-6">R$ {Number(pedidoAtual.total ?? totalCarrinho).toFixed(2)}</p>
             
             {/* BOTÃO WHATSAPP - NOVO */}
             {pedidoAtual.linkZap && (

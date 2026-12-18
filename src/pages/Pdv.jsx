@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
-import { getOrganizacaoID } from "../utils/authHelper";
+import { getOrganizacaoID, perfilAdministraOrganizacao } from "../utils/authHelper";
 import { diaFortaleza } from "../utils/data";
 import Header from "../components/Header";
 import QRCode from "react-qr-code";
@@ -128,6 +128,7 @@ export default function Sistema() {
 
   // --- MODAIS E CONFIG ---
   const [modalConfigOpen, setModalConfigOpen] = useState(false);
+  const [podeConfigurar, setPodeConfigurar] = useState(false);
   const [chavePixEditavel, setChavePixEditavel] = useState("");
   const [whatsappEditavel, setWhatsappEditavel] = useState("");
   const [catalogoAtivoEditavel, setCatalogoAtivoEditavel] = useState(true);
@@ -197,6 +198,7 @@ export default function Sistema() {
     try {
       // setLoading(true); // Evita piscar a tela no refresh automatico
       const { data: perfil } = await supabase.from('perfis').select('*').eq('id', user.id).single();
+      setPodeConfigurar(perfilAdministraOrganizacao(perfil));
       const oid = getOrganizacaoID(perfil);
       
       const { data: emp } = await supabase.from('organizacoes').select('*').eq('id', oid).single();
@@ -456,12 +458,13 @@ export default function Sistema() {
     vendaEmAndamentoRef.current = true;
     setProcessando(true);
     try {
-      const itens = montarItensVenda(carrinho, totais.desconto);
-      const { data, error } = await supabase.rpc('finalizar_venda_pdv', {
+      const itens = montarItensVenda(carrinho, 0);
+      const { data, error } = await supabase.rpc('finalizar_venda_pdv_v2', {
           p_itens: itens,
           p_forma: metodoPagamento,
           p_parcelas: metodoPagamento === 'credito' ? Number(parcelas) : 1,
-          p_cliente: "Consumidor Final"
+          p_cliente: "Consumidor Final",
+          p_desconto: Number(totais.desconto)
         });
       if (error) throw error;
 
@@ -482,20 +485,15 @@ export default function Sistema() {
   }
 
   async function aceitarPedidoOnline(pedido) {
-      if(!confirm("Aceitar pedido e baixar estoque?")) return;
-      try {
-          const { data: itens } = await supabase.from('venda_itens').select('produto_id, qtd').eq('venda_id', pedido.id);
-          for (const item of itens) {
-              const { data: prod } = await supabase.from('produtos').select('estoque, cardapio_controlar_estoque').eq('id', item.produto_id).single();
-              if(prod && prod.cardapio_controlar_estoque !== false) {
-                  await supabase.from('produtos').update({ estoque: prod.estoque - item.qtd }).eq('id', item.produto_id);
-              }
-          }
-          await supabase.from('vendas').update({ status: 'concluida' }).eq('id', pedido.id);
-          
-          carregarDados(); // Atualiza a tela
-          alert("Pedido Aceito com Sucesso!");
-      } catch(e) { alert("Erro ao aceitar: " + e.message); }
+    if (!confirm("Aceitar pedido e baixar estoque?")) return;
+    try {
+      const { error } = await supabase.rpc("aceitar_pedido_online", { p_venda_id: pedido.id });
+      if (error) throw error;
+      await carregarDados();
+      notificar("sucesso", "Pedido aceito com sucesso.");
+    } catch (e) {
+      notificar("erro", e.message || "Não foi possível aceitar o pedido.");
+    }
   }
 
   return (
@@ -530,15 +528,17 @@ export default function Sistema() {
             </button>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setModalConfigOpen(true)}
-          title="Configurações"
-          className="mt-auto flex w-14 flex-col items-center gap-1 rounded-xl py-2.5 text-[10px] font-bold text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800/70 dark:hover:text-slate-200"
-        >
-          <Settings size={20} />
-          Ajustes
-        </button>
+        {podeConfigurar && (
+          <button
+            type="button"
+            onClick={() => setModalConfigOpen(true)}
+            title="Configurações"
+            className="mt-auto flex w-14 flex-col items-center gap-1 rounded-xl py-2.5 text-[10px] font-bold text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800/70 dark:hover:text-slate-200"
+          >
+            <Settings size={20} />
+            Ajustes
+          </button>
+        )}
       </aside>
 
       {/* NAVEGAÇÃO INFERIOR (MOBILE) */}
@@ -1223,12 +1223,24 @@ export default function Sistema() {
                           </div>
                       )}
                       <button onClick={async()=>{
-                          // CORRIGIDO: Atualiza campo 'telefone'
-                          await supabase.from('organizacoes').update({
+                          if (!empresa?.id) return;
+                          if (!podeConfigurar) { alert("Você não tem permissão para alterar as configurações."); return; }
+                          const { data, error } = await supabase.from('organizacoes').update({
                               chave_pix:chavePixEditavel, 
                               telefone:whatsappEditavel, 
                               catalogo_ativo: catalogoAtivoEditavel
-                          }).eq('id',empresa.id);
+                          }).eq('id',empresa.id).select('id');
+                          if (error) { alert("Erro: " + error.message); return; }
+                          if (!data || data.length === 0) {
+                            alert("Você não tem permissão para alterar as configurações.");
+                            return;
+                          }
+                          setEmpresa(prev => ({
+                            ...prev,
+                            chave_pix: chavePixEditavel,
+                            telefone: whatsappEditavel,
+                            catalogo_ativo: catalogoAtivoEditavel,
+                          }));
                           setModalConfigOpen(false); alert("Configurações Salvas!");
                       }} className="w-full bg-slate-900 text-white py-3 rounded font-bold hover:bg-slate-800 transition-all">Salvar</button>
                   </div>

@@ -86,16 +86,18 @@ export default function AdminEmpresas() {
     
     setSalvando(true);
     try {
-      const { error } = await supabase
+      const { data: atualizadas, error } = await supabase
         .from('organizacoes')
         .update({
           modulos: modulosEditando,
           plano_id: planoEditando,
           updated_at: new Date().toISOString(),
         })
-        .eq('id', empresaSelecionada.id);
+        .eq('id', empresaSelecionada.id)
+        .select('id');
       
       if (error) throw error;
+      if (!atualizadas?.length) throw new Error('Empresa não encontrada ou sem permissão para alterar.');
       
       // Atualizar na lista
       setEmpresas(prev => prev.map(e => 

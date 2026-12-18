@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabaseClient";
 import Header from "../components/Header";
 import { useAuth } from "../contexts/AuthContext";
 import { getOrganizacaoID } from "../utils/authHelper";
+import { permissoesParaMapa } from "../utils/permissoes";
 import {
   ArrowUpRight, ArrowDownRight, Package, AlertTriangle, TrendingUp,
   DollarSign, ShoppingBag, BarChart2, Settings,
@@ -362,7 +363,7 @@ export default function Dashboard() {
       const ehAdmin = perfil.nivel === 'admin' || perfil.nivel === 'dono' || perfil.nivel === 'super_admin';
       
       setIsAdmin(ehAdmin);
-      setPermissoesUser(perfil.permissoes || {});
+      setPermissoesUser(permissoesParaMapa(perfil.permissoes));
 
       let oid = getOrganizacaoID(perfil);
       if (!oid) {

@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import Header from "../components/Header";
-import { getOrganizacaoID } from "../utils/authHelper";
+import { getOrganizacaoID, perfilAdministraOrganizacao } from "../utils/authHelper";
 import { agruparParcelasPorCompetencia } from "../utils/notaContrato";
 import { 
   ArrowLeft, Plus, Trash2, Eye, EyeOff, DollarSign, 
@@ -220,6 +220,7 @@ export default function ContratoDetalhes() {
   const [salvandoEmpresaContrato, setSalvandoEmpresaContrato] = useState(false);
   const [modalPixOpen, setModalPixOpen] = useState(false);
   const [modalConfigPixOpen, setModalConfigPixOpen] = useState(false);
+  const [podeConfigurar, setPodeConfigurar] = useState(false);
   const [notaParaEmitir, setNotaParaEmitir] = useState(false);
   const [oid, setOid] = useState(null);
   
@@ -271,6 +272,7 @@ export default function ContratoDetalhes() {
       if(!contrato) setLoading(true);
       
       const { data: perfil } = await supabase.from('perfis').select('*').eq('id', user.id).single();
+      setPodeConfigurar(perfilAdministraOrganizacao(perfil));
       const oid = getOrganizacaoID(perfil);
       if (oid) {
         setOid(oid);
@@ -320,6 +322,10 @@ export default function ContratoDetalhes() {
 
   function abrirPix(item) {
     if (!empresa?.chave_pix) {
+        if (!podeConfigurar) {
+            alert("Chave Pix não configurada. Peça a um administrador para configurar.");
+            return;
+        }
         setItemPendentePix(item);
         setModalConfigPixOpen(true);
         return;
@@ -348,9 +354,17 @@ export default function ContratoDetalhes() {
   async function salvarChavePix() {
     if(!novaChavePix) return alert("Digite uma chave válida.");
     try {
+        if (!podeConfigurar) return alert("Você não tem permissão para alterar a chave Pix.");
         setLoading(true);
-        const { error } = await supabase.from('organizacoes').update({ chave_pix: novaChavePix }).eq('id', empresa.id);
+        const { data, error } = await supabase.from('organizacoes')
+            .update({ chave_pix: novaChavePix })
+            .eq('id', empresa.id)
+            .select('id');
         if(error) throw error;
+        if (!data || data.length === 0) {
+            alert("Você não tem permissão para alterar a chave Pix.");
+            return;
+        }
         const empAtualizada = { ...empresa, chave_pix: novaChavePix };
         setEmpresa(empAtualizada);
         setModalConfigPixOpen(false);
@@ -698,7 +712,9 @@ export default function ContratoDetalhes() {
                     <button onClick={() => setOrdem('valor_menor')} className={`p-1.5 rounded text-[10px] font-bold uppercase ${ordem === 'valor_menor' ? 'bg-white shadow text-slate-800 dark:text-white' : 'text-slate-400 dark:text-slate-500'}`} title="Menor Valor">$-</button>
                 </div>
 
+                {podeConfigurar && (
                 <button onClick={() => setModalConfigPixOpen(true)} className="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-3 py-2 rounded-lg text-xs font-bold uppercase hover:bg-slate-200 flex items-center gap-2"><Settings size={14}/><span className="hidden sm:inline">Pix</span></button>
+                )}
                 <button onClick={() => window.print()} className="bg-slate-800 text-white px-3 py-2 rounded-lg text-xs font-bold uppercase hover:bg-slate-900 flex items-center gap-2"><Printer size={14}/><span className="hidden sm:inline">Imprimir</span></button>
                 <button onClick={() => setModalOpen(true)} className="bg-purple-600 text-white px-3 py-2 rounded-lg text-xs font-bold uppercase hover:bg-purple-700 flex items-center gap-2"><Plus size={14}/> Nova</button>
             </div>

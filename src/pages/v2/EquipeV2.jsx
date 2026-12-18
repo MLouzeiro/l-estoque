@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabaseClient'
-import { listarUsuariosDaEmpresa, vincularUsuarioEmpresa, desvincularUsuarioEmpresa } from '../../services/usuarioEmpresaService'
+import { listarUsuariosDaEmpresa, vincularUsuarioEmpresa, desvincularUsuarioEmpresa, criarConvite, removerConvite } from '../../services/usuarioEmpresaService'
+import { permissoesParaMapa } from '../../utils/permissoes'
 import { Modal, PageHead, Badge, Field, toast } from '../../components/v2/ui'
 
 const PERMISSOES = [
@@ -41,7 +42,13 @@ export default function EquipeV2() {
     if (!possoGerenciar) return toast('Sem permissão para gerenciar cargos.')
     try {
       const novo = !u.is_admin
-      await supabase.from('perfis').update({ is_admin: novo, cargo: novo ? 'admin' : 'vendedor' }).eq('id', u.id)
+      const { data: atualizados, error } = await supabase
+        .from('perfis')
+        .update({ is_admin: novo, cargo: novo ? 'admin' : 'vendedor' })
+        .eq('id', u.id)
+        .select('id')
+      if (error) throw error
+      if (!atualizados?.length) throw new Error('Sem permissão para alterar o cargo.')
       setUsuarios((prev) => prev.map((x) => (x.id === u.id ? { ...x, is_admin: novo, cargo: novo ? 'admin' : 'vendedor' } : x)))
       toast('Cargo atualizado ✓')
     } catch (e) { toast('Erro: ' + e.message) }
@@ -49,11 +56,17 @@ export default function EquipeV2() {
 
   async function togglePermissao(u, key) {
     if (!possoGerenciar) return toast('Sem permissão para gerenciar permissões.')
-    const novas = { ...(u.permissoes || {}) }
+    const novas = permissoesParaMapa(u.permissoes)
     if (novas[key]) delete novas[key]
     else novas[key] = true
     try {
-      await supabase.from('perfis').update({ permissoes: novas }).eq('id', u.id)
+      const { data: atualizadas, error } = await supabase
+        .from('perfis')
+        .update({ permissoes: novas })
+        .eq('id', u.id)
+        .select('id')
+      if (error) throw error
+      if (!atualizadas?.length) throw new Error('Sem permissão para alterar permissões.')
       setUsuarios((prev) => prev.map((x) => (x.id === u.id ? { ...x, permissoes: novas } : x)))
       toast('Permissões salvas ✓')
     } catch (e) { toast('Erro: ' + e.message) }
@@ -65,45 +78,53 @@ export default function EquipeV2() {
       return
     }
     setSaving(true)
+    let convitePendente = null
     try {
       const { data: { session } } = await supabase.auth.getSession()
       const token = session?.access_token
       const refresh = session?.refresh_token
+      const emailNormalizado = form.email.trim().toLowerCase()
+      const cargoConvite = form.is_admin ? 'admin' : 'vendedor'
+
+      await criarConvite({
+        email: emailNormalizado,
+        nome: form.nome || emailNormalizado,
+        organizacaoId: oid,
+        cargo: cargoConvite,
+      })
+      convitePendente = emailNormalizado
 
       const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: form.email.trim(),
+        email: emailNormalizado,
         password: form.senha,
-        options: { data: { nome: form.nome, role: form.is_admin ? 'admin' : 'vendedor' } },
+        options: { data: { nome: form.nome } },
       })
-      if (token) await supabase.auth.setSession({ access_token: token, refresh_token: refresh })
+      if (token && refresh) await supabase.auth.setSession({ access_token: token, refresh_token: refresh })
+
+      if (authData?.user && Array.isArray(authData.user.identities) && authData.user.identities.length === 0) {
+        await removerConvite(emailNormalizado).catch(() => {})
+        convitePendente = null
+        toast('E-mail jǭ existe no Auth. S�� o super admin pode vincular manualmente (UUID).')
+        return
+      }
 
       if (authError) {
-        if (authError.message?.includes('already registered')) {
-          toast('E-mail já existe no Auth — só o super admin pode vincular manualmente (UUID).')
-          return
-        }
+        await removerConvite(emailNormalizado).catch(() => {})
+        convitePendente = null
         throw authError
       }
+      convitePendente = null
       if (authData?.user) {
-        const { error: perfilError } = await supabase.from('perfis').insert({
-          id: authData.user.id,
-          nome: form.nome || form.email,
-          email: form.email,
-          cargo: form.is_admin ? 'admin' : 'vendedor',
-          is_admin: form.is_admin,
-          organizacao_id: oid,
-          permissoes: {},
-        })
-        if (perfilError && (perfilError.code === '23505' || `${perfilError.message}`.includes('perfis_pkey'))) {
-          await vincularUsuarioEmpresa(authData.user.id, oid)
-        } else if (perfilError) throw perfilError
-        else await vincularUsuarioEmpresa(authData.user.id, oid)
+        await vincularUsuarioEmpresa(authData.user.id, oid)
         toast('Usuário criado e vinculado à empresa ✓')
         setModalOpen(false)
         setForm({ nome: '', email: '', senha: '', is_admin: false })
         carregar()
       }
-    } catch (e) { toast('Erro: ' + e.message) } finally { setSaving(false) }
+    } catch (e) {
+      if (convitePendente) await removerConvite(convitePendente).catch(() => {})
+      toast('Erro: ' + e.message)
+    } finally { setSaving(false) }
   }
 
   async function remover(u) {
@@ -158,12 +179,12 @@ export default function EquipeV2() {
                   {possoGerenciar ? (
                     <>
                       <button className="btn btn-ghost btn-sm" onClick={() => setExpandido(expandido === u.id ? null : u.id)}>
-                        {Object.values(u.permissoes || {}).filter(Boolean).length} concedidas · gerenciar
+                        {Object.values(permissoesParaMapa(u.permissoes)).filter(Boolean).length} concedidas · gerenciar
                       </button>
                       {expandido === u.id && (
                         <div style={{ marginTop: 8, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                           {PERMISSOES.map((p) => {
-                            const ativo = u.permissoes?.[p.key] === true
+                            const ativo = permissoesParaMapa(u.permissoes)[p.key] === true
                             return (
                               <button
                                 key={p.key}
@@ -179,7 +200,7 @@ export default function EquipeV2() {
                       )}
                     </>
                   ) : (
-                    <span className="badge b-gray">{Object.values(u.permissoes || {}).filter(Boolean).length} concedidas</span>
+                    <span className="badge b-gray">{Object.values(permissoesParaMapa(u.permissoes)).filter(Boolean).length} concedidas</span>
                   )}
                 </td>
                 <td>
