@@ -117,10 +117,10 @@ export const GUIAS_AUTOAJUDA = [
     rota: '/pdv',
     rotas: ['/pdv'],
     titulo: 'PDV (Ponto de Venda)',
-    subtitulo: 'Vendas rápidas no balcão, carrinho, desconto e emissão de NFS-e',
+    subtitulo: 'Vendas rápidas no balcão, carrinho, desconto, unidade e emissão de NFS-e',
     resumo:
-      'Tela pensada para agilidade no caixa. Você busca produtos por nome ou código, aplica desconto, escolhe a forma de pagamento e conclui a venda em segundos.',
-    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao', 'menu', 'voltar', 'navegacao', 'responsivo', 'notebook'],
+      'Tela pensada para agilidade no caixa. Você busca produtos por nome ou código, aplica desconto, escolhe a forma de pagamento, define opcionalmente a unidade e conclui a venda em segundos.',
+    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao', 'menu', 'voltar', 'navegacao', 'responsivo', 'notebook', 'unidade', 'loja'],
     prints: [
       {
         src: '/ajuda/prints/pdv.png',
@@ -143,7 +143,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Finalize o pagamento e emita nota se desejar',
-        detalhe: 'Escolha a forma de pagamento (Pix, dinheiro, cartão) e finalize. Na lista de vendas concluídas você pode clicar no ícone de NFS-e.',
+        detalhe: 'Escolha a forma de pagamento (Pix, dinheiro, cartão) e revise a venda. Se houver unidades cadastradas, selecione opcionalmente a unidade/loja que terá o estoque baixado. Ao confirmar, a venda fica paga e finalizada; na lista de vendas você pode clicar no ícone de NFS-e.',
       },
       {
         titulo: 'Volte ao menu principal quando precisar',
@@ -157,7 +157,15 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         pergunta: 'A venda do PDV dá baixa no estoque e entra no financeiro?',
-        resposta: 'Sim. Ao concluir a venda, o sistema registra a movimentação do estoque e o título correspondente no financeiro. Produtos sem controle de estoque não têm baixa automática.',
+        resposta: 'Sim. Ao confirmar a venda, o sistema calcula os preços no servidor, baixa o estoque global e, se você escolher uma unidade na revisão, também o estoque dessa loja, além de gerar o título no financeiro. Produtos sem controle de estoque não têm baixa automática.',
+      },
+      {
+        pergunta: 'Para que serve a unidade na confirmação da venda?',
+        resposta: 'É opcional. Ao escolher uma unidade/loja, a baixa de estoque fica vinculada a ela; sem escolha, vale apenas o estoque global. A lista mostra somente unidades ativas da sua organização.',
+      },
+      {
+        pergunta: 'Posso tentar confirmar de novo se a conexão falhar?',
+        resposta: 'Sim. Enquanto o carrinho, o desconto e o pagamento forem os mesmos, o PDV reaproveita a mesma chave de segurança e não duplica a venda. Se você alterar os dados, uma nova tentativa gera outra venda.',
       },
       {
         pergunta: 'Como vendo uma pizza meio a meio ou com borda recheada?',
@@ -667,15 +675,15 @@ export const GUIAS_AUTOAJUDA = [
     rota: '/pedidos',
     rotas: ['/pedidos', '/catalogo', '/relatorios', '/relatorioscontratos'],
     titulo: 'Catálogo Online, Pedidos e Relatórios',
-    subtitulo: 'Pedidos recebidos pelo catálogo público, opções do cardápio e exportação de relatórios',
+    subtitulo: 'Pedidos do catálogo, PDV, delivery e retirada em um painel unificado, além de relatórios',
     resumo:
-      'Receba pedidos enviados pelo link do seu catálogo online, com opções e observações de cada item, e consulte relatórios consolidados de vendas, estoque e contratos.',
-    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas'],
+      'Receba pedidos do catálogo online e acompanhe vendas de todos os canais no painel de Pedidos, com etapas de preparo, entrega e retirada, filtros e histórico legado somente leitura.',
+    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas', 'delivery', 'retirada', 'status', 'cozinha', 'entrega', 'balcao'],
     prints: [
       {
         src: '/ajuda/prints/pedidos.png',
-        titulo: 'Gestão de Pedidos do Catálogo',
-        legenda: 'Acompanhe os pedidos feitos pelos clientes pelo catálogo online.',
+        titulo: 'Painel unificado de Pedidos',
+        legenda: 'Acompanhe pedidos do catálogo online, PDV, delivery e retirada em um só lugar.',
       },
       {
         src: '/ajuda/prints/relatorios.png',
@@ -685,12 +693,20 @@ export const GUIAS_AUTOAJUDA = [
     ],
     passos: [
       {
-        titulo: 'Acompanhe pedidos em Catálogo & Pedidos',
-        detalhe: 'Veja novos pedidos, confira itens solicitados, opções escolhidas, observações e atualize o status do atendimento.',
+        titulo: 'Acompanhe pedidos em um painel único',
+        detalhe: 'Pedidos do catálogo online, PDV, balcão, delivery e retirada aparecem juntos, atualizados em tempo real. Use os filtros de status, canal e modalidade para encontrar cada atendimento.',
+      },
+      {
+        titulo: 'Avance o atendimento até a conclusão',
+        detalhe: 'Pedidos pendentes aguardam confirmação: use "Aceitar pedido" para confirmar pagamento e baixar estoque. Depois siga "Marcar pronto", "Saiu para entrega" (quando for delivery) e "Confirmar entrega", ou "Finalizar" para retirada e consumo local. Cancelamentos pedem o motivo.',
+      },
+      {
+        titulo: 'Consulte o histórico legado sem editar',
+        detalhe: 'Pedidos antigos preservados aparecem na seção "Histórico legado" em modo somente leitura, separados das vendas unificadas.',
       },
       {
         titulo: 'Publique seu cardápio no catálogo online',
-        detalhe: 'Produtos marcados para exibir no cardápio aparecem no link público. Itens com opções mostram o preço inicial e abrem a escolha de tamanhos, sabores, bordas ou adicionais antes de entrar no carrinho.',
+        detalhe: 'Produtos marcados para exibir no cardápio aparecem no link público. Itens com opções mostram o preço inicial e abrem a escolha de tamanhos, sabores, bordas ou adicionais antes de entrar no carrinho; o valor final é validado pelo servidor no envio do pedido.',
       },
       {
         titulo: 'Analise resultados em Relatórios',
@@ -700,11 +716,19 @@ export const GUIAS_AUTOAJUDA = [
     duvidas: [
       {
         pergunta: 'Como compartilho meu catálogo com clientes?',
-        resposta: 'Use o link `/catalogo/seu-slug` configurado no perfil da organização.',
+        resposta: 'No painel de Pedidos, use o botão "Ver Catálogo" ou copie o link público exibido para a sua organização e envie aos clientes.',
       },
       {
         pergunta: 'Os pedidos do cardápio chegam com as opções escolhidas?',
-        resposta: 'Sim. O pedido enviado pelo cliente chega em Pedidos Online com o resumo das opções e as observações de cada item, e pode ser aceito no PDV.',
+        resposta: 'Sim. O pedido enviado pelo cliente chega no painel de Pedidos com o resumo das opções e as observações de cada item. Ele permanece pendente até a confirmação e pode ser aceito no próprio painel ou no PDV.',
+      },
+      {
+        pergunta: 'Qual a diferença entre os status dos pedidos?',
+        resposta: 'Pendente/Aguardando confirmação é um pedido ainda não aceito e sem baixa de estoque. Em preparo, Pronto, Em entrega, Entregue e Finalizado seguem o andamento operacional; Cancelado encerra o pedido e restaura o estoque quando já havia sido baixado.',
+      },
+      {
+        pergunta: 'O que é o Histórico legado?',
+        resposta: 'São pedidos antigos anteriores ao painel unificado. Eles ficam visíveis apenas para consulta, sem botões de alteração, enquanto os pedidos novos usam o fluxo unificado.',
       },
     ],
   },

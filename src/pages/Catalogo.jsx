@@ -1,9 +1,14 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { ShoppingCart, Package, X, MapPin, Phone, User, MessageSquare, CheckCircle, Loader, ExternalLink } from "lucide-react";
 import QRCode from "react-qr-code";
 import ModalOpcoesProduto from "../components/cardapio/ModalOpcoesProduto";
+import {
+  consultarStatusPedido,
+  criarPedidoCatalogo,
+  gerarChaveIdempotencia,
+} from "../services/pedidoService";
 import {
   chaveItemCarrinho,
   precoMinimoProduto,
@@ -31,6 +36,7 @@ export default function Catalogo() {
   // Estados do checkout
   const [etapa, setEtapa] = useState("catalogo"); // catalogo | checkout | pagamento | sucesso
   const [pedidoAtual, setPedidoAtual] = useState(null);
+  const checkoutIdempotenciaRef = useRef({ assinatura: "", chave: "" });
   
   useEffect(() => {
     carregarCatalogo();
@@ -73,11 +79,7 @@ export default function Catalogo() {
     if (!pedidoAtual) return;
     
     try {
-      // Consulta publica apenas do status do pedido
-      const { data: status } = await supabase.rpc('consultar_status_pedido_catalogo', {
-        p_venda_id: pedidoAtual.venda_id || pedidoAtual.id,
-      });
-
+      const status = await consultarStatusPedido(pedidoAtual.venda_id || pedidoAtual.id);
       if (status === 'concluida' || status === 'aprovado') {
         setEtapa('sucesso');
       }
@@ -88,30 +90,42 @@ export default function Catalogo() {
 
   async function finalizarPedido() {
     if (!nome || !telefone) return alert("Preencha seus dados!");
+    if (formaEntrega === 'entrega' && !endereco.trim()) return alert("Informe o endereço de entrega!");
     if (carrinho.length === 0) return alert("Carrinho vazio!");
     
     try {
       setLoading(true);
-      
+
       const itens = carrinho.map(item => ({
         produto_id: item.id,
         qtd: item.qtd,
         opcoes: item.opcoes || null,
         observacoes: item.observacoes || null,
       }));
-
-      const { data: pedido, error: errPedido } = await supabase.rpc('criar_pedido_catalogo', {
-        p_organizacao_id: empresa.id,
-        p_cliente: nome,
-        p_telefone: telefone,
-        p_endereco: formaEntrega === 'entrega' ? endereco : null,
-        p_forma_entrega: formaEntrega,
-        p_observacoes: observacoes || null,
-        p_itens: itens,
+      const assinatura = JSON.stringify({
+        organizacaoId: empresa.id,
+        cliente: nome,
+        telefone,
+        endereco: formaEntrega === 'entrega' ? endereco : '',
+        formaEntrega,
+        observacoes,
+        itens,
       });
+      const chave = checkoutIdempotenciaRef.current.assinatura === assinatura
+        ? checkoutIdempotenciaRef.current.chave
+        : gerarChaveIdempotencia('catalogo');
+      checkoutIdempotenciaRef.current = { assinatura, chave };
 
-      if (errPedido) throw errPedido;
-      if (!pedido?.venda_id) throw new Error('Nǜo foi poss��vel criar o pedido');
+      const pedido = await criarPedidoCatalogo({
+        organizacaoId: empresa.id,
+        cliente: nome,
+        telefone,
+        endereco,
+        formaEntrega,
+        observacoes,
+        itens,
+        idempotencyKey: chave,
+      });
 
       const totalPedido = Number(pedido.total || 0);
       const pixData = await gerarPix(pedido, totalPedido);
@@ -140,6 +154,7 @@ export default function Catalogo() {
       });
       
       setEtapa('pagamento');
+      checkoutIdempotenciaRef.current = { assinatura: "", chave: "" };
       
     } catch (error) {
       console.error(error);

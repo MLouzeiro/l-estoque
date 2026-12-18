@@ -1,242 +1,575 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import { getOrganizacaoID } from "../utils/authHelper";
 import Header from "../components/Header";
-import { Package, Clock, CheckCircle, Truck, Ban, Bell, ExternalLink, Phone } from "lucide-react";
+import {
+  Ban,
+  Bell,
+  CheckCircle,
+  Clock,
+  ExternalLink,
+  Loader2,
+  Package,
+  Phone,
+  RefreshCw,
+  Truck,
+} from "lucide-react";
+import {
+  aceitarPedidoOnline,
+  assinarPedidos,
+  atualizarStatusPedido,
+  cancelarPedido,
+  carregarPainelPedidos,
+  confirmarPagamentoPedido,
+} from "../services/pedidoService";
+
+const fmtBRL = (valor) =>
+  Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+const fmtData = (valor) => {
+  if (!valor) return "";
+  const data = new Date(valor);
+  return Number.isNaN(data.getTime()) ? "" : data.toLocaleString("pt-BR");
+};
+
+const STATUS_PENDENTES = ["aguardando_confirmacao", "pendente_aprovacao", "pendente_pagamento"];
+const STATUS_FINAIS = ["finalizado", "entregue"];
+const STATUS_CANCELADOS = ["cancelado", "cancelada"];
+
+const STATUS_INFO = {
+  aguardando_confirmacao: {
+    label: "Aguardando confirmação",
+    Icone: Clock,
+    classe: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200",
+  },
+  pendente_aprovacao: {
+    label: "Aguardando confirmação",
+    Icone: Clock,
+    classe: "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200",
+  },
+  pendente_pagamento: {
+    label: "Aguardando pagamento",
+    Icone: Clock,
+    classe: "border-orange-300 bg-orange-50 text-orange-800 dark:border-orange-500/40 dark:bg-orange-500/10 dark:text-orange-200",
+  },
+  em_preparo: {
+    label: "Em preparo",
+    Icone: Package,
+    classe: "border-purple-300 bg-purple-50 text-purple-800 dark:border-purple-500/40 dark:bg-purple-500/10 dark:text-purple-200",
+  },
+  pronto: {
+    label: "Pronto",
+    Icone: Bell,
+    classe: "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200",
+  },
+  em_entrega: {
+    label: "Em entrega",
+    Icone: Truck,
+    classe: "border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-200",
+  },
+  entregue: {
+    label: "Entregue",
+    Icone: CheckCircle,
+    classe: "border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200",
+  },
+  finalizado: {
+    label: "Finalizado",
+    Icone: CheckCircle,
+    classe: "border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200",
+  },
+  cancelado: {
+    label: "Cancelado",
+    Icone: Ban,
+    classe: "border-red-300 bg-red-50 text-red-800 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200",
+  },
+  cancelada: {
+    label: "Cancelado",
+    Icone: Ban,
+    classe: "border-red-300 bg-red-50 text-red-800 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200",
+  },
+};
+
+const STATUS_PADRAO = {
+  label: "Em andamento",
+  Icone: Package,
+  classe: "border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200",
+};
+
+const MODALIDADES = {
+  pdv: "PDV",
+  delivery: "Delivery",
+  retirada: "Retirada",
+  consumo_local: "Consumo local",
+  mesa: "Mesa",
+  comanda: "Comanda",
+};
+
+const CANAIS = {
+  pdv: "PDV",
+  online: "Catálogo online",
+  balcao: "Balcão",
+};
+
+const FILTROS_STATUS = [
+  { id: "todos", label: "Todos" },
+  { id: "pendentes", label: "Pendentes" },
+  { id: "em_preparo", label: "Em preparo" },
+  { id: "pronto", label: "Prontos" },
+  { id: "em_entrega", label: "Em entrega" },
+  { id: "finalizados", label: "Finalizados" },
+  { id: "cancelados", label: "Cancelados" },
+];
+
+function statusEfetivo(pedido) {
+  if (pedido.status === "pendente_pagamento") return "pendente_pagamento";
+  if (pedido.status_operacional) return pedido.status_operacional;
+  if (pedido.status === "concluida") return "finalizado";
+  if (pedido.status === "cancelada") return "cancelado";
+  if (pedido.status === "pendente_aprovacao") return "aguardando_confirmacao";
+  return pedido.status || "aguardando_confirmacao";
+}
+
+function infoStatus(pedido) {
+  return STATUS_INFO[statusEfetivo(pedido)] || STATUS_PADRAO;
+}
+
+function passaFiltroStatus(pedido, filtro) {
+  if (filtro === "todos") return true;
+  const status = statusEfetivo(pedido);
+  if (filtro === "pendentes") return STATUS_PENDENTES.includes(status);
+  if (filtro === "finalizados") return STATUS_FINAIS.includes(status);
+  if (filtro === "cancelados") return STATUS_CANCELADOS.includes(status);
+  return status === filtro;
+}
+
+function proximaAcao(pedido) {
+  const status = statusEfetivo(pedido);
+  if (STATUS_PENDENTES.includes(status)) {
+    const aceitarOnline = pedido.origem === "online" && status !== "pendente_pagamento";
+    return {
+      tipo: "confirmar",
+      label: aceitarOnline ? "Aceitar pedido" : "Confirmar pagamento",
+      Icone: CheckCircle,
+    };
+  }
+  if (status === "em_preparo") {
+    return { tipo: "status", status: "pronto", label: "Marcar pronto", Icone: Bell };
+  }
+  if (status === "pronto") {
+    if (pedido.modalidade === "delivery" || pedido.forma_entrega === "entrega") {
+      return { tipo: "status", status: "em_entrega", label: "Saiu para entrega", Icone: Truck };
+    }
+    return { tipo: "status", status: "finalizado", label: "Finalizar", Icone: CheckCircle };
+  }
+  if (status === "em_entrega") {
+    return { tipo: "status", status: "entregue", label: "Confirmar entrega", Icone: CheckCircle };
+  }
+  return null;
+}
+
+function pedidoFinalizado(pedido) {
+  const status = statusEfetivo(pedido);
+  return STATUS_FINAIS.includes(status) || STATUS_CANCELADOS.includes(status);
+}
 
 export default function GerenciarPedidos() {
   const { user } = useAuth();
   const [pedidos, setPedidos] = useState([]);
+  const [legados, setLegados] = useState([]);
+  const [organizacaoId, setOrganizacaoId] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [filtroStatus, setFiltroStatus] = useState('todos');
+  const [erro, setErro] = useState(null);
+  const [filtroStatus, setFiltroStatus] = useState("todos");
+  const [filtroCanal, setFiltroCanal] = useState("todos");
+  const [filtroModalidade, setFiltroModalidade] = useState("todos");
+  const [acaoId, setAcaoId] = useState(null);
+  const orgIdRef = useRef(null);
 
-  useEffect(() => {
-    if (user) {
-      carregarPedidos();
-      
-      // Realtime: escuta novos pedidos
-      const subscription = supabase
-        .channel('pedidos_channel')
-        .on('postgres_changes', 
-          { event: 'INSERT', schema: 'public', table: 'pedidos' }, 
-          (payload) => {
-            // Notificação de novo pedido
-            new Notification('Novo Pedido!', {
-              body: `${payload.new.cliente_nome} - R$ ${payload.new.total}`,
-              icon: '/logo.png'
-            });
-            carregarPedidos();
-          }
-        )
-        .on('postgres_changes', 
-          { event: 'UPDATE', schema: 'public', table: 'pedidos' }, 
-          () => carregarPedidos()
-        )
-        .subscribe();
-
-      // Solicita permissão para notificações
-      if ('Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission();
+  const carregarPedidos = useCallback(async (silencioso = false) => {
+    if (!user?.id) return;
+    if (!silencioso) setLoading(true);
+    setErro(null);
+    try {
+      let oid = orgIdRef.current;
+      if (!oid) {
+        const { data: perfil, error: errPerfil } = await supabase
+          .from("perfis")
+          .select("*")
+          .eq("id", user.id)
+          .single();
+        if (errPerfil) throw errPerfil;
+        oid = getOrganizacaoID(perfil);
+        if (!oid) throw new Error("Organização não identificada.");
+        orgIdRef.current = oid;
+        setOrganizacaoId(oid);
       }
 
-      return () => subscription.unsubscribe();
-    }
-  }, [user]);
-
-  async function carregarPedidos() {
-    try {
-      setLoading(true);
-      const { data: perfil } = await supabase.from('perfis').select('*').eq('id', user.id).single();
-      const oid = getOrganizacaoID(perfil);
-
-      const { data } = await supabase
-        .from('pedidos')
-        .select(`
-          *, 
-          pedido_itens (
-            id, qtd, preco_unitario,
-            produtos (nome, img_url)
-          )
-        `)
-        .eq('organizacao_id', oid)
-        .order('created_at', { ascending: false });
-
-      setPedidos(data || []);
+      const painel = await carregarPainelPedidos(oid);
+      setPedidos(painel.pedidos);
+      setLegados(painel.legados);
     } catch (error) {
       console.error(error);
+      setErro(error.message || "Não foi possível carregar os pedidos.");
     } finally {
-      setLoading(false);
+      if (!silencioso) setLoading(false);
     }
-  }
+  }, [user?.id]);
 
-  async function atualizarStatus(pedidoId, novoStatus) {
+  useEffect(() => {
+    if (!user?.id) return;
+
+    let ativo = true;
+    let cancelarRealtime = null;
+
+    async function iniciar() {
+      await carregarPedidos();
+      if (!ativo || !orgIdRef.current) return;
+      cancelarRealtime = assinarPedidos(orgIdRef.current, (payload) => {
+        if (!ativo) return;
+        if (payload?.eventType === "INSERT" && payload.new?.origem === "online") {
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("Novo pedido online", {
+              body: `${payload.new.cliente || "Cliente"} - ${fmtBRL(payload.new.total)}`,
+              icon: "/logo.png",
+            });
+          }
+        }
+        carregarPedidos(true);
+      });
+    }
+
+    iniciar();
+
+    if ("Notification" in window && Notification.permission === "default") {
+      Promise.resolve(Notification.requestPermission?.()).catch(() => {});
+    }
+
+    return () => {
+      ativo = false;
+      cancelarRealtime?.();
+    };
+  }, [user?.id, carregarPedidos]);
+
+  async function executarAcao(pedido, acao) {
+    if (!acao || acaoId) return;
+    if (acao.tipo === "confirmar") {
+      if (!window.confirm("Confirmar o pagamento e baixar o estoque deste pedido?")) return;
+    }
+
+    setAcaoId(pedido.id);
     try {
-      await supabase.from('pedidos').update({ status: novoStatus }).eq('id', pedidoId);
-      carregarPedidos();
-      
-      // Aqui você pode integrar com WhatsApp API para notificar o cliente
-      // Exemplo: enviarMensagemWhatsApp(pedido.cliente_telefone, mensagem);
+      if (acao.tipo === "confirmar") {
+        if (pedido.origem === "online" && statusEfetivo(pedido) !== "pendente_pagamento") {
+          await aceitarPedidoOnline(pedido.id);
+        } else {
+          await confirmarPagamentoPedido(pedido.id);
+        }
+      } else if (acao.tipo === "status") {
+        await atualizarStatusPedido(pedido.id, acao.status);
+      }
+      await carregarPedidos(true);
     } catch (error) {
-      alert("Erro ao atualizar status");
+      alert(error.message || "Não foi possível atualizar o pedido.");
+    } finally {
+      setAcaoId(null);
     }
   }
 
-  const pedidosFiltrados = filtroStatus === 'todos' 
-    ? pedidos 
-    : pedidos.filter(p => p.status === filtroStatus);
+  async function cancelar(pedido) {
+    if (acaoId) return;
+    const motivo = window.prompt("Motivo do cancelamento (opcional):");
+    if (motivo === null) return;
 
-  const cores = {
-    aguardando_pagamento: 'bg-yellow-100 border-yellow-500 text-yellow-700',
-    pago: 'bg-blue-100 border-blue-500 text-blue-700',
-    preparando: 'bg-purple-100 border-purple-500 text-purple-700',
-    pronto: 'bg-emerald-100 border-emerald-500 text-emerald-700',
-    entregue: 'bg-slate-100 border-slate-500 text-slate-700',
-    cancelado: 'bg-red-100 border-red-500 text-red-700'
-  };
+    setAcaoId(pedido.id);
+    try {
+      await cancelarPedido(pedido.id, motivo.trim() || null);
+      await carregarPedidos(true);
+    } catch (error) {
+      alert(error.message || "Não foi possível cancelar o pedido.");
+    } finally {
+      setAcaoId(null);
+    }
+  }
 
-  const icones = {
-    aguardando_pagamento: Clock,
-    pago: CheckCircle,
-    preparando: Package,
-    pronto: Bell,
-    entregue: Truck,
-    cancelado: Ban
-  };
+  const canais = ["todos", ...new Set(pedidos.map((pedido) => pedido.origem).filter(Boolean))];
+  const modalidades = ["todos", ...new Set(pedidos.map((pedido) => pedido.modalidade).filter(Boolean))];
+
+  const pedidosFiltrados = pedidos.filter((pedido) => {
+    if (!passaFiltroStatus(pedido, filtroStatus)) return false;
+    if (filtroCanal !== "todos" && pedido.origem !== filtroCanal) return false;
+    if (filtroModalidade !== "todos" && pedido.modalidade !== filtroModalidade) return false;
+    return true;
+  });
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className="min-h-screen bg-slate-100 dark:bg-[#070b12]">
       <Header />
-      
-      <div className="pt-16 p-6 max-w-6xl mx-auto">
-        <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold text-slate-800 flex items-center gap-2">
-            <Package className="text-emerald-600" /> Pedidos Online
-          </h1>
-          
-          <a 
-            href={`/catalogo/${user?.id}`}
-            target="_blank"
-            className="bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 hover:bg-emerald-700"
-          >
-            <ExternalLink size={18} /> Ver Catálogo
-          </a>
+
+      <div className="mx-auto max-w-6xl p-6 pt-16">
+        <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="flex items-center gap-2 text-3xl font-bold text-slate-800 dark:text-white">
+              <Package className="text-emerald-600" /> Pedidos
+            </h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Catálogo online, PDV, delivery e retirada em um só painel.
+            </p>
+          </div>
+
+          {organizacaoId && (
+            <a
+              href={`/catalogo/${organizacaoId}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 font-bold text-white hover:bg-emerald-700"
+            >
+              <ExternalLink size={18} /> Ver Catálogo
+            </a>
+          )}
         </div>
 
-        {/* Filtros */}
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
-          {['todos', 'aguardando_pagamento', 'pago', 'preparando', 'pronto', 'entregue'].map(status => (
+        <div className="mb-4 flex flex-wrap gap-2 overflow-x-auto pb-1">
+          {FILTROS_STATUS.map((filtro) => (
             <button
-              key={status}
-              onClick={() => setFiltroStatus(status)}
-              className={`px-4 py-2 rounded-lg font-bold text-sm whitespace-nowrap ${
-                filtroStatus === status 
-                  ? 'bg-emerald-600 text-white' 
-                  : 'bg-white text-slate-600 hover:bg-slate-50'
+              key={filtro.id}
+              type="button"
+              onClick={() => setFiltroStatus(filtro.id)}
+              className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-bold ${
+                filtroStatus === filtro.id
+                  ? "bg-emerald-600 text-white"
+                  : "bg-white text-slate-600 hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
               }`}
             >
-              {status.replace('_', ' ').toUpperCase()}
+              {filtro.label}
             </button>
           ))}
         </div>
 
-        {/* Lista de Pedidos */}
-        <div className="grid gap-4">
-          {pedidosFiltrados.map(pedido => {
-            const Icone = icones[pedido.status];
-            
-            return (
-              <div key={pedido.id} className={`bg-white rounded-lg shadow-sm border-l-4 p-4 ${cores[pedido.status]}`}>
-                <div className="flex flex-col md:flex-row justify-between gap-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Icone size={20} />
-                      <span className="font-bold text-lg">#{pedido.id.slice(0, 8)}</span>
-                      <span className="text-xs bg-white px-2 py-1 rounded-full">
-                        {new Date(pedido.created_at).toLocaleString()}
-                      </span>
-                    </div>
-                    
-                    <div className="text-sm space-y-1">
-                      <p className="font-bold">{pedido.cliente_nome}</p>
-                      <p className="flex items-center gap-1">
-                        <Phone size={14} /> {pedido.cliente_telefone}
-                      </p>
-                      {pedido.cliente_endereco && (
-                        <p className="text-slate-600">📍 {pedido.cliente_endereco}</p>
-                      )}
-                      {pedido.observacoes && (
-                        <p className="text-slate-600 italic">"{pedido.observacoes}"</p>
-                      )}
-                    </div>
+        <div className="mb-6 flex flex-col gap-2 sm:flex-row">
+          <select
+            value={filtroCanal}
+            onChange={(event) => setFiltroCanal(event.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            {canais.map((canal) => (
+              <option key={canal} value={canal}>
+                {canal === "todos" ? "Todos os canais" : CANAIS[canal] || canal}
+              </option>
+            ))}
+          </select>
 
-                    <div className="mt-3 space-y-1">
-                      {pedido.pedido_itens?.map(item => (
-                        <p key={item.id} className="text-xs text-slate-700">
-                          {item.qtd}x {item.produtos?.nome} - R$ {Number(item.preco_unitario).toFixed(2)}
+          <select
+            value={filtroModalidade}
+            onChange={(event) => setFiltroModalidade(event.target.value)}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            {modalidades.map((modalidade) => (
+              <option key={modalidade} value={modalidade}>
+                {modalidade === "todos" ? "Todas as modalidades" : MODALIDADES[modalidade] || modalidade}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => carregarPedidos()}
+            disabled={loading}
+            className="flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Atualizar
+          </button>
+        </div>
+
+        {erro && (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-200">
+            {erro}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="flex justify-center py-20">
+            <Loader2 className="animate-spin text-emerald-600" size={36} />
+          </div>
+        ) : (
+          <div className="grid gap-4">
+            {pedidosFiltrados.map((pedido) => {
+              const info = infoStatus(pedido);
+              const Icone = info.Icone;
+              const acao = proximaAcao(pedido);
+              const AcaoIcone = acao?.Icone;
+              const ocupado = acaoId === pedido.id;
+              const endereco = pedido.endereco_entrega;
+              const itens = pedido.venda_itens || [];
+
+              return (
+                <div
+                  key={pedido.id}
+                  className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div className="flex flex-col justify-between gap-4 md:flex-row">
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${info.classe}`}>
+                          <Icone size={14} /> {info.label}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-400">
+                          #{String(pedido.id).slice(0, 8)}
+                        </span>
+                        <span className="text-xs text-slate-400">{fmtData(pedido.created_at)}</span>
+                      </div>
+
+                      <div className="space-y-1 text-sm text-slate-600 dark:text-slate-300">
+                        <p className="font-bold text-slate-800 dark:text-white">
+                          {pedido.cliente || "Consumidor final"}
                         </p>
-                      ))}
+                        {pedido.telefone_contato && (
+                          <p className="flex items-center gap-1">
+                            <Phone size={14} /> {pedido.telefone_contato}
+                          </p>
+                        )}
+                        <p>
+                          {CANAIS[pedido.origem] || pedido.origem || "Canal não informado"}
+                          {" · "}
+                          {MODALIDADES[pedido.modalidade] || pedido.modalidade || "Modalidade não informada"}
+                        </p>
+                        {pedido.forma_entrega === "entrega" && endereco && (
+                          <p>Entrega: {endereco}</p>
+                        )}
+                        {pedido.forma_entrega === "retirada" && <p>Retirada no balcão</p>}
+                        {pedido.observacoes && (
+                          <p className="italic text-slate-500 dark:text-slate-400">
+                            "{pedido.observacoes}"
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="mt-3 space-y-1 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
+                        {itens.length > 0 ? (
+                          itens.map((item) => (
+                            <p key={item.id} className="text-xs text-slate-700 dark:text-slate-300">
+                              {item.qtd}x {item.nome_produto} - {fmtBRL(item.subtotal)}
+                            </p>
+                          ))
+                        ) : (
+                          <p className="text-xs italic text-slate-400">
+                            Detalhes dos itens não carregados.
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                        <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">
+                          {fmtBRL(pedido.total)}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-400">
+                          Pagamento: {pedido.pagamento_status === "pago" ? "pago" : pedido.pagamento_status === "estornado" ? "estornado" : "pendente"}
+                        </span>
+                      </div>
                     </div>
 
-                    <p className="text-xl font-black text-emerald-600 mt-2">
-                      TOTAL: R$ {Number(pedido.total).toFixed(2)}
-                    </p>
-                  </div>
+                    <div className="flex flex-col gap-2 md:w-44">
+                      {acao && (
+                        <button
+                          type="button"
+                          onClick={() => executarAcao(pedido, acao)}
+                          disabled={Boolean(acaoId)}
+                          className="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                        >
+                          {ocupado ? <Loader2 size={16} className="animate-spin" /> : AcaoIcone ? <AcaoIcone size={16} /> : null}
+                          {acao.label}
+                        </button>
+                      )}
 
-                  <div className="flex flex-col gap-2">
-                    {pedido.status === 'aguardando_pagamento' && (
-                      <button
-                        onClick={() => atualizarStatus(pedido.id, 'pago')}
-                        className="bg-blue-600 text-white px-4 py-2 rounded font-bold text-sm hover:bg-blue-700"
-                      >
-                        Confirmar Pagamento
-                      </button>
-                    )}
-                    {pedido.status === 'pago' && (
-                      <button
-                        onClick={() => atualizarStatus(pedido.id, 'preparando')}
-                        className="bg-purple-600 text-white px-4 py-2 rounded font-bold text-sm hover:bg-purple-700"
-                      >
-                        Iniciar Preparo
-                      </button>
-                    )}
-                    {pedido.status === 'preparando' && (
-                      <button
-                        onClick={() => atualizarStatus(pedido.id, 'pronto')}
-                        className="bg-emerald-600 text-white px-4 py-2 rounded font-bold text-sm hover:bg-emerald-700"
-                      >
-                        Marcar como Pronto
-                      </button>
-                    )}
-                    {pedido.status === 'pronto' && (
-                      <button
-                        onClick={() => atualizarStatus(pedido.id, 'entregue')}
-                        className="bg-slate-600 text-white px-4 py-2 rounded font-bold text-sm hover:bg-slate-700"
-                      >
-                        Finalizar Entrega
-                      </button>
-                    )}
-                    
-                    {pedido.status !== 'entregue' && pedido.status !== 'cancelado' && (
-                      <button
-                        onClick={() => atualizarStatus(pedido.id, 'cancelado')}
-                        className="bg-red-100 text-red-600 px-4 py-2 rounded font-bold text-sm hover:bg-red-200"
-                      >
-                        Cancelar
-                      </button>
-                    )}
+                      {pedido.telefone_contato && (
+                        <a
+                          href={`https://wa.me/55${pedido.telefone_contato.replace(/\D/g, "")}?text=${encodeURIComponent(
+                            `Olá, sobre o pedido #${String(pedido.id).slice(0, 6)}...`,
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-lg bg-green-100 px-4 py-2 text-center text-sm font-bold text-green-700 hover:bg-green-200 dark:bg-green-500/15 dark:text-green-300"
+                        >
+                          WhatsApp
+                        </a>
+                      )}
+
+                      {!pedidoFinalizado(pedido) && (
+                        <button
+                          type="button"
+                          onClick={() => cancelar(pedido)}
+                          disabled={Boolean(acaoId)}
+                          className="rounded-lg bg-red-100 px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-200 disabled:opacity-50 dark:bg-red-500/15 dark:text-red-300"
+                        >
+                          Cancelar
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
+              );
+            })}
+
+            {pedidosFiltrados.length === 0 && (
+              <div className="py-20 text-center text-slate-400">
+                Nenhum pedido encontrado para os filtros selecionados.
               </div>
-            );
-          })}
-          
-          {pedidosFiltrados.length === 0 && (
-            <div className="text-center py-20 text-slate-400">
-              Nenhum pedido encontrado
+            )}
+          </div>
+        )}
+
+        {legados.length > 0 && (
+          <section className="mt-10">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xl font-bold text-slate-800 dark:text-white">Histórico legado</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Pedidos antigos preservados apenas para consulta.
+                </p>
+              </div>
+              <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                Somente leitura
+              </span>
             </div>
-          )}
-        </div>
+
+            <div className="grid gap-3">
+              {legados.map((pedido) => (
+                <div
+                  key={pedido.id}
+                  className="rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-slate-800 dark:text-white">
+                      #{String(pedido.id).slice(0, 8)}
+                    </span>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      {pedido.status || "sem status"}
+                    </span>
+                  </div>
+                  <p className="mt-2 font-semibold text-slate-700 dark:text-slate-200">
+                    {pedido.cliente_nome || "Cliente não informado"}
+                  </p>
+                  {pedido.cliente_telefone && (
+                    <p className="text-slate-500 dark:text-slate-400">{pedido.cliente_telefone}</p>
+                  )}
+                  {pedido.cliente_endereco && (
+                    <p className="text-slate-500 dark:text-slate-400">{pedido.cliente_endereco}</p>
+                  )}
+                  <div className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                    {(pedido.pedido_itens || []).map((item) => (
+                      <p key={item.id}>
+                        {item.qtd}x {item.produtos?.nome || "Produto"} - {fmtBRL(item.preco_unitario)}
+                      </p>
+                    ))}
+                  </div>
+                  <p className="mt-2 font-black text-emerald-600 dark:text-emerald-400">
+                    {fmtBRL(pedido.total)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

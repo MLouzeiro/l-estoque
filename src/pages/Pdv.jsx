@@ -26,10 +26,18 @@ import {
   calcularTroco,
   encontrarProdutoPorCodigo,
   filtrarProdutos,
-  montarItensVenda,
   parseValorMonetario,
   validarQuantidade,
 } from "../utils/pdvCalculos";
+import {
+  aceitarPedidoOnline as aceitarPedidoOnlineService,
+  assinarPedidos,
+  criarPedidoUnificado,
+  gerarChaveIdempotencia,
+  listarPedidosPendentesOnline,
+  listarUnidades,
+  montarPayloadVendaPdv,
+} from "../services/pedidoService";
 
 // --- CLASSE AUXILIAR PIX ---
 class PixPayload {
@@ -99,6 +107,7 @@ export default function Sistema() {
   const searchInputRef = useRef(null);
   const qtdInputRef = useRef(null);
   const vendaEmAndamentoRef = useRef(false);
+  const vendaIdempotenciaRef = useRef({ assinatura: "", chave: "" });
 
   // --- NAVEGAÇÃO ---
   const [tela, setTela] = useState('dashboard');
@@ -108,6 +117,7 @@ export default function Sistema() {
   const [empresa, setEmpresa] = useState(null);
   const [pedidosOnline, setPedidosOnline] = useState([]);
   const [ultimasVendas, setUltimasVendas] = useState([]);
+  const [unidades, setUnidades] = useState([]);
   const [kpis, setKpis] = useState({ hoje: 0, mes: 0, pedidosPendentes: 0, estoqueBaixo: 0 });
   const [loading, setLoading] = useState(true);
 
@@ -123,6 +133,7 @@ export default function Sistema() {
   const [pixAmpliado, setPixAmpliado] = useState(false);
   const [carrinhoAberto, setCarrinhoAberto] = useState(false);
   const [confirmarVendaOpen, setConfirmarVendaOpen] = useState(false);
+  const [unidadeId, setUnidadeId] = useState("");
   const [processando, setProcessando] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
@@ -139,59 +150,37 @@ export default function Sistema() {
 
   useEffect(() => { if (user) carregarDados(); }, [user]);
 
-    // --- POLLING SEGURO ---
+    // --- REALTIME E POLLING ---
   useEffect(() => {
-    if (!empresa || !empresa.id) {
-        return;
-    }
+    if (!empresa?.id) return;
 
+    let ativo = true;
     const buscarPedidos = async () => {
         try {
-            // CORREÇÃO: Busca venda E seus itens
-            const { data: pOnline, error } = await supabase
-                .from('vendas')
-                .select(`
-                    *,
-                    venda_itens (
-                        id,
-                        nome_produto,
-                        qtd,
-                        preco_unitario,
-                        subtotal,
-                        opcoes,
-                        observacoes
-                    )
-                `)
-                .eq('organizacao_id', empresa.id)
-                .eq('origem', 'online')
-                .eq('status', 'pendente_aprovacao')
-                .order('created_at', {ascending:false});
+            const pOnline = await listarPedidosPendentesOnline(empresa.id);
+            if (!ativo) return;
 
-            if (error) {
-                console.error("Erro ao buscar pedidos:", error);
-                return;
-            }
-
-            if (pOnline) {
-                setPedidosOnline(prev => {
-                    if (pOnline.length > prev.length) {
-                        playNotificationSound();
-                        console.log("🔔 Novos pedidos encontrados!");
-                    }
-                    return pOnline;
-                });
-                
-                setKpis(prev => ({ ...prev, pedidosPendentes: pOnline.length }));
-            }
+            setPedidosOnline(prev => {
+                if (pOnline.length > prev.length) {
+                    playNotificationSound();
+                }
+                return pOnline;
+            });
+            setKpis(prev => ({ ...prev, pedidosPendentes: pOnline.length }));
         } catch (err) {
-            console.error("Erro fatal no polling:", err);
+            console.error("Erro ao buscar pedidos:", err);
         }
     };
 
     buscarPedidos();
+    const cancelarRealtime = assinarPedidos(empresa.id, buscarPedidos);
     const intervalo = setInterval(buscarPedidos, 5000);
-    return () => clearInterval(intervalo);
-  }, [empresa]); 
+    return () => {
+        ativo = false;
+        clearInterval(intervalo);
+        cancelarRealtime();
+    };
+  }, [empresa]);
 
   // --- CARREGAMENTO DE DADOS ---
   async function carregarDados() {
@@ -214,25 +203,22 @@ export default function Sistema() {
       const { data: prods } = await supabase.from('produtos').select('*').eq('organizacao_id', oid).order('nome');
       setProdutos(prods || []);
 
+      // Unidades para vincular o estoque da venda
+      try {
+        setUnidades(await listarUnidades(oid));
+      } catch (err) {
+        console.error("Erro ao carregar unidades:", err);
+        setUnidades([]);
+      }
+
       // Pedidos Pendentes
-      const { data: pOnline } = await supabase.from('vendas')
-        .select(`
-            *,
-            venda_itens (
-                id,
-                nome_produto,
-                qtd,
-                preco_unitario,
-                subtotal,
-                opcoes,
-                observacoes
-            )
-        `)
-        .eq('organizacao_id', oid)
-        .eq('origem', 'online')
-        .eq('status', 'pendente_aprovacao')
-        .order('created_at', {ascending:false});
-      setPedidosOnline(pOnline || []);
+      let pOnline = [];
+      try {
+        pOnline = await listarPedidosPendentesOnline(oid);
+      } catch (err) {
+        console.error("Erro ao carregar pedidos pendentes:", err);
+      }
+      setPedidosOnline(pOnline);
 
       // Últimas Vendas
       const { data: ultimas } = await supabase.from('vendas').select('*').eq('organizacao_id', oid).order('created_at', {ascending:false}).limit(10);
@@ -246,7 +232,7 @@ export default function Sistema() {
       setKpis({
           hoje: totalHoje,
           mes: 0, 
-          pedidosPendentes: pOnline?.length || 0,
+          pedidosPendentes: pOnline.length,
           estoqueBaixo: prods?.filter(p => Number(p.estoque) > 0 && Number(p.estoque) <= Number(p.estoque_minimo || 5)).length || 0
       });
 
@@ -458,15 +444,27 @@ export default function Sistema() {
     vendaEmAndamentoRef.current = true;
     setProcessando(true);
     try {
-      const itens = montarItensVenda(carrinho, 0);
-      const { data, error } = await supabase.rpc('finalizar_venda_pdv_v2', {
-          p_itens: itens,
-          p_forma: metodoPagamento,
-          p_parcelas: metodoPagamento === 'credito' ? Number(parcelas) : 1,
-          p_cliente: "Consumidor Final",
-          p_desconto: Number(totais.desconto)
-        });
-      if (error) throw error;
+      const payloadBase = montarPayloadVendaPdv({
+        organizacaoId: empresa?.id,
+        carrinho,
+        desconto: totais.desconto,
+        formaPagamento: metodoPagamento,
+        parcelas: metodoPagamento === "credito" ? parcelas : 1,
+        valorRecebido: metodoPagamento === "dinheiro" ? valorRecebido : null,
+        unidadeId: unidadeId || null,
+        idempotencyKey: "pdv-assinatura",
+      });
+      const assinatura = JSON.stringify({ ...payloadBase, idempotency_key: "" });
+      const chave = vendaIdempotenciaRef.current.assinatura === assinatura
+        ? vendaIdempotenciaRef.current.chave
+        : gerarChaveIdempotencia("pdv");
+      vendaIdempotenciaRef.current = { assinatura, chave };
+
+      const pedido = await criarPedidoUnificado({
+        ...payloadBase,
+        idempotency_key: chave,
+      });
+      vendaIdempotenciaRef.current = { assinatura: "", chave: "" };
 
       setCarrinho([]);
       setDesconto("");
@@ -475,7 +473,7 @@ export default function Sistema() {
       setConfirmarVendaOpen(false);
       setCarrinhoAberto(false);
       await carregarDados();
-      notificar("sucesso", `Venda #${String(data).slice(-4)} finalizada com sucesso.`);
+      notificar("sucesso", `Venda #${String(pedido.venda_id).slice(-4)} finalizada com sucesso.`);
     } catch (e) {
       notificar("erro", e.message || "Não foi possível finalizar a venda.");
     } finally {
@@ -485,12 +483,16 @@ export default function Sistema() {
   }
 
   async function aceitarPedidoOnline(pedido) {
-    if (!confirm("Aceitar pedido e baixar estoque?")) return;
+    if (!confirm("Confirmar pagamento, aceitar o pedido e baixar o estoque?")) return;
     try {
-      const { error } = await supabase.rpc("aceitar_pedido_online", { p_venda_id: pedido.id });
-      if (error) throw error;
+      const atualizado = await aceitarPedidoOnlineService(pedido.id);
       await carregarDados();
-      notificar("sucesso", "Pedido aceito com sucesso.");
+      notificar(
+        "sucesso",
+        atualizado?.existente
+          ? "Pedido já havia sido aceito."
+          : "Pedido aceito, pagamento confirmado e estoque baixado.",
+      );
     } catch (e) {
       notificar("erro", e.message || "Não foi possível aceitar o pedido.");
     }
@@ -1029,7 +1031,7 @@ export default function Sistema() {
                                       <p className="text-sm font-bold text-slate-700 dark:text-slate-200 mt-1">{pedido.cliente} - {pedido.telefone_contato}</p>
                                       {pedido.observacoes && <p className="text-xs text-orange-600 font-bold mt-1 bg-orange-50 p-1 rounded inline-block">Obs: {pedido.observacoes}</p>}
                                   </div>
-                                  <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase">Aguardando Aprovação</span>
+                                  <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase">Aguardando confirmação</span>
                               </div>
                               
                               {/* LISTA DE ITENS DO PEDIDO (NOVO) */}
@@ -1062,7 +1064,7 @@ export default function Sistema() {
                                       {pedido.telefone_contato && (
                                           <a href={`https://wa.me/55${pedido.telefone_contato.replace(/\D/g,'')}?text=Olá, vi seu pedido #${pedido.id.slice(0,4)}. Tudo certo!`} target="_blank" className="bg-green-100 text-green-700 px-4 py-2 rounded-lg font-bold flex items-center gap-2 text-sm"><Send size={16}/> WhatsApp</a>
                                       )}
-                                      <button onClick={()=>aceitarPedidoOnline(pedido)} className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 shadow-lg flex items-center gap-2"><CheckCircle size={18}/> Aceitar & Baixar</button>
+                                      <button onClick={()=>aceitarPedidoOnline(pedido)} className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 shadow-lg flex items-center gap-2"><CheckCircle size={18}/> Aceitar pedido</button>
                                   </div>
                               </div>
                           </div>
@@ -1168,6 +1170,30 @@ export default function Sistema() {
                 {metodoPagamento === "credito" && <span>{parcelas}x</span>}
                 {metodoPagamento === "dinheiro" && valorRecebido.trim() && <span>Troco {fmtBRL(troco)}</span>}
               </div>
+              {unidades.length > 0 && (
+                <div className="mt-3">
+                  <label htmlFor="pdv-unidade" className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                    Unidade / loja (opcional)
+                  </label>
+                  <select
+                    id="pdv-unidade"
+                    value={unidadeId}
+                    onChange={(e) => setUnidadeId(e.target.value)}
+                    disabled={processando}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 outline-none focus:border-emerald-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    <option value="">Não vincular unidade</option>
+                    {unidades.map((unidade) => (
+                      <option key={unidade.id} value={unidade.id}>
+                        {unidade.nome}{unidade.sigla ? ` (${unidade.sigla})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    Define de qual loja o estoque desta venda será baixado.
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="flex gap-2 px-5 py-4">

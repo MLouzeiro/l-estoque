@@ -35,7 +35,7 @@ export async function carregarFinanceiro(oid) {
     supabase.from('contas_financeiras').select('*').eq('organizacao_id', oid).order('nome'),
     supabase.from('financeiro_categorias').select('*').eq('organizacao_id', oid).order('nome'),
     supabase.from('vendas').select('id, total, status').eq('organizacao_id', oid)
-      .in('status', ['pendente', 'pendente_aprovacao']),
+      .in('status', ['pendente', 'pendente_aprovacao', 'pendente_pagamento']),
     supabase.from('venda_itens').select('id, qtd, produto:produtos(custo), venda:vendas!inner(created_at, status)')
       .eq('organizacao_id', oid),
     supabase.from('recorrencias').select('*').eq('organizacao_id', oid),
