@@ -37,8 +37,23 @@ alter table public.venda_itens
   add column if not exists estoque_unidade_baixado boolean not null default false;
 
 -- ---------------------------------------------------------------------------
+-- 1.1 Normalizacao de texto segura para funcoes com search_path vazio
+-- ---------------------------------------------------------------------------
+
+create or replace function public.financeiro_norm_texto(t text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select lower(trim(public.unaccent(coalesce(t, ''))));
+$$;
+
+-- ---------------------------------------------------------------------------
 -- 2. Backfills (vendas antigas nao passam a ter estoque baixavel/restauravel)
 -- ---------------------------------------------------------------------------
+
+alter table public.vendas disable trigger user;
 
 update public.vendas v
 set
@@ -63,6 +78,8 @@ set
     else v.pagamento_confirmado_em
   end
 where true;
+
+alter table public.vendas enable trigger user;
 
 update public.venda_itens vi
 set
