@@ -17,11 +17,13 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabaseClient'
-import { listarPedidos } from '../../services/pedidoService'
+import { assinarPedidosCozinha, listarPedidos } from '../../services/pedidoService'
 import {
+  assinarMesas,
   atualizarMesa,
   criarMesa,
   listarMesas,
+  listarMesasSalao,
   MESA_STATUS_LABEL,
   montarLinkMesa,
   regenerarTokenMesa,
@@ -37,7 +39,9 @@ const STATUS_BADGE = {
   reservada: 'blue',
 }
 
-const ATUALIZAR_MS = 20000
+const ATUALIZAR_MS = 20000 // sem conexão ao vivo
+const ATUALIZAR_AO_VIVO_MS = 120000 // rede de segurança com ao vivo ligado
+const ESPERA_REALTIME_MS = 400 // junta rajadas de eventos numa recarga só
 const STATUS_ENCERRADO = ['cancelada', 'cancelado']
 const OPERACIONAL_ENCERRADO = ['finalizado', 'entregue', 'cancelado']
 const FILTROS = [
@@ -98,6 +102,7 @@ export default function MesasV2() {
   const [abertosPorMesa, setAbertosPorMesa] = useState({})
   const [impressao, setImpressao] = useState(null) // { modo: 'uma' | 'todas', mesas: [] }
   const carregouRef = useRef(false)
+  const [aoVivo, setAoVivo] = useState(false)
 
   const empresaId = empresa?.id
 
@@ -105,20 +110,28 @@ export default function MesasV2() {
     if (!empresaId) return
     try {
       if (!silencioso) setLoading(true)
-      const [dados, org, pedidos] = await Promise.all([
-        listarMesas(empresaId),
-        supabase.from('organizacoes').select('catalogo_ativo').eq('id', empresaId).maybeSingle(),
-        listarPedidos(empresaId, { modalidade: 'mesa', limite: 100 }).catch(() => []),
-      ])
-      setMesas(dados)
-      if (!org?.error && org?.data) setCatalogoAtivo(org.data.catalogo_ativo !== false)
+      const orgPromise = supabase.from('organizacoes').select('catalogo_ativo').eq('id', empresaId).maybeSingle()
+      // listar_mesas_salao (025) traz mesas + pedidos abertos numa chamada; sem ela, cai no modo antigo.
+      const salao = await listarMesasSalao(empresaId).catch(() => null)
       const contagem = {}
-      for (const p of pedidos || []) {
-        if (!p?.mesa_ref) continue
-        if (STATUS_ENCERRADO.includes(p.status) || OPERACIONAL_ENCERRADO.includes(p.status_operacional)) continue
-        contagem[p.mesa_ref] = (contagem[p.mesa_ref] || 0) + 1
+      if (salao) {
+        setMesas(salao)
+        for (const m of salao) if (m.pedidos_abertos > 0) contagem[m.nome] = m.pedidos_abertos
+      } else {
+        const [dados, pedidos] = await Promise.all([
+          listarMesas(empresaId),
+          listarPedidos(empresaId, { modalidade: 'mesa', limite: 100 }).catch(() => []),
+        ])
+        setMesas(dados)
+        for (const p of pedidos || []) {
+          if (!p?.mesa_ref) continue
+          if (STATUS_ENCERRADO.includes(p.status) || OPERACIONAL_ENCERRADO.includes(p.status_operacional)) continue
+          contagem[p.mesa_ref] = (contagem[p.mesa_ref] || 0) + 1
+        }
       }
       setAbertosPorMesa(contagem)
+      const org = await orgPromise
+      if (!org?.error && org?.data) setCatalogoAtivo(org.data.catalogo_ativo !== false)
     } catch (error) {
       console.error('Erro ao carregar mesas:', error)
       if (!silencioso) toast('Não foi possível carregar as mesas.')
@@ -132,7 +145,28 @@ export default function MesasV2() {
     carregar()
   }, [carregar])
 
-  // Atualiza o salão sozinho, só com a aba visível.
+  // Ao vivo: mudança em mesas ou em pedidos da empresa recarrega o salão (com debounce).
+  useEffect(() => {
+    if (!empresaId) return undefined
+    let t = null
+    const agendar = () => {
+      clearTimeout(t)
+      t = setTimeout(() => carregar({ silencioso: true }), ESPERA_REALTIME_MS)
+    }
+    let sairMesas = () => {}
+    try { sairMesas = assinarMesas(empresaId, agendar) } catch { /* sem realtime */ }
+    const sairVendas = assinarPedidosCozinha(empresaId, agendar, (status) => {
+      setAoVivo(status === 'SUBSCRIBED')
+    })
+    return () => {
+      clearTimeout(t)
+      sairMesas()
+      sairVendas()
+      setAoVivo(false)
+    }
+  }, [empresaId, carregar])
+
+  // Rede de segurança: recarrega periodicamente só com a aba visível (mais espaçado quando ao vivo).
   useEffect(() => {
     if (!empresaId) return undefined
     let timer = null
@@ -140,7 +174,7 @@ export default function MesasV2() {
     const iniciar = () => {
       parar()
       if (document.visibilityState === 'visible') {
-        timer = setInterval(() => carregar({ silencioso: true }), ATUALIZAR_MS)
+        timer = setInterval(() => carregar({ silencioso: true }), aoVivo ? ATUALIZAR_AO_VIVO_MS : ATUALIZAR_MS)
       }
     }
     const aoMudarVisibilidade = () => {
@@ -153,7 +187,7 @@ export default function MesasV2() {
       parar()
       document.removeEventListener('visibilitychange', aoMudarVisibilidade)
     }
-  }, [empresaId, carregar])
+  }, [empresaId, carregar, aoVivo])
 
   // Dispara a impressão depois que o layout de impressão foi montado.
   useEffect(() => {
@@ -324,7 +358,18 @@ export default function MesasV2() {
     <>
       <PageHead
         title="Mesas & QR Code"
-        sub="Crie mesas, imprima o QR de cada uma e receba pedidos pelo catálogo online."
+        sub={(
+          <>
+            Crie mesas, imprima o QR de cada uma e receba pedidos pelo catálogo online.{' '}
+            <span
+              className={`inline-flex items-center gap-1 text-xs font-semibold ${aoVivo ? 'text-emerald-600' : 'text-slate-400'}`}
+              title={aoVivo ? 'Status das mesas atualiza sozinho' : 'Atualizando a cada 20 segundos'}
+            >
+              <span className={`inline-block h-2 w-2 rounded-full ${aoVivo ? 'bg-emerald-500 animate-pulse motion-reduce:animate-none' : 'bg-slate-400'}`} />
+              {aoVivo ? 'Ao vivo' : 'Atualização automática'}
+            </span>
+          </>
+        )}
         actions={(
           <>
             <button
@@ -424,7 +469,7 @@ export default function MesasV2() {
           {mesasFiltradas.map((mesa) => {
             const ocupada = acaoId === mesa.id
             const abertos = abertosPorMesa[mesa.nome] || 0
-            const minutos = mesa.status === 'ocupada' ? minutosDesde(mesa.updated_at) : null
+            const minutos = mesa.status === 'ocupada' ? minutosDesde(mesa.ocupada_desde || mesa.updated_at) : null
             return (
               <Card key={mesa.id} className="flex flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -442,7 +487,7 @@ export default function MesasV2() {
 
                 {mesa.status === 'ocupada' && (
                   <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-                    {minutos != null && `Último pedido há ${textoTempo(minutos)}`}
+                    {minutos != null && (mesa.ocupada_desde ? `Ocupada há ${textoTempo(minutos)}` : `Último pedido há ${textoTempo(minutos)}`)}
                     {minutos != null && abertos > 0 && ' · '}
                     {abertos > 0 && `${abertos} ${abertos === 1 ? 'pedido aberto' : 'pedidos abertos'}`}
                   </p>
