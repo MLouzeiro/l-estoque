@@ -64,7 +64,7 @@ export function AuthProvider({ children }) {
           .from('assinaturas')
           .select('*')
           .eq('organizacao_id', perfil.organizacao_id)
-          .single();
+          .maybeSingle();
 
         // Buscar dados do plano
         let planoData = null;
@@ -122,7 +122,7 @@ export function AuthProvider({ children }) {
         .from('assinaturas')
         .select('*')
         .eq('organizacao_id', empresaId)
-        .single();
+        .maybeSingle();
 
       // Buscar plano
       let planoData = null;

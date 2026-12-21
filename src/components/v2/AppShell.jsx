@@ -35,7 +35,7 @@ const IC = {
 }
 
 export default function AppShell() {
-  const { user, empresa, isSuperAdmin, signOut, verificarAcessoModulo, empresasDisponiveis, trocarEmpresa } = useAuth()
+  const { user, empresa, isSuperAdmin, isOrgAdmin, signOut, verificarAcessoModulo, empresasDisponiveis, trocarEmpresa } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
@@ -112,7 +112,7 @@ export default function AppShell() {
   const pName = user?.user_metadata?.name || user?.email?.split('@')[0] || 'Usuário'
   const initials = pName.slice(0, 2).toUpperCase()
   const avClass = `av-${(initials.charCodeAt(0) % 6) + 1}`
-  const cargoLabel = isSuperAdmin ? 'super_admin' : 'membro da equipe'
+  const cargoLabel = isSuperAdmin ? 'Super Admin' : isOrgAdmin ? 'administrador' : 'membro da equipe'
 
   const nav = [
     {

@@ -16,6 +16,17 @@ export function etiquetaModalidade(pedido) {
   return ETIQUETA_MODALIDADE[pedido?.modalidade] || pedido?.modalidade || "";
 }
 
+/** Número curto do pedido, igual em PDV, cupom, cozinha e /pedidos: "#" + 8 primeiros caracteres do id. */
+/** Senha sempre com 3 dígitos, igual ao modal do PDV (001, 002…). */
+export function formatarSenha(senha) {
+  const t = String(senha ?? "").trim();
+  return /^\d+$/.test(t) ? t.padStart(3, "0") : t;
+}
+
+export function numeroPedido(id) {
+  return `#${String(id ?? "").slice(0, 8).toUpperCase()}`;
+}
+
 function nomeMesa(ref) {
   const texto = String(ref ?? "").trim();
   return /^mesa\b/i.test(texto) ? texto : `Mesa ${texto}`;
@@ -25,11 +36,11 @@ function nomeMesa(ref) {
 export function identificacaoPedido(pedido) {
   if (pedido?.mesa_ref) return nomeMesa(pedido.mesa_ref);
   if (pedido?.comanda_ref) return `Comanda ${pedido.comanda_ref}`;
-  if (pedido?.senha_chamada) return `#${pedido.senha_chamada}`;
+  if (pedido?.senha_chamada) return `#${formatarSenha(pedido.senha_chamada)}`;
   if (pedido?.modalidade === "retirada") return "Viagem";
   if (pedido?.modalidade === "delivery") return "Delivery";
   if (pedido?.modalidade === "consumo_local") return "Balcão";
-  return `#${String(pedido?.id || "").slice(0, 6)}`;
+  return numeroPedido(pedido?.id);
 }
 
 export function normalizarItemCozinha(item) {

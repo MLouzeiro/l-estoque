@@ -48,6 +48,7 @@ import { modalidadeLancaNaConta, validarComandaRef } from "../components/pdv/mod
 import SenhaChamadaModal from "../components/pdv/SenhaChamadaModal";
 import ContasAbertasDrawer from "../components/pdv/ContasAbertasDrawer";
 import ConfigLanchonete from "../components/pdv/ConfigLanchonete";
+import { numeroPedido } from "../components/cozinha/pedidoCozinha";
 
 const MODALIDADES_CAIXA = ["pdv", "consumo_local", "retirada", "mesa", "comanda"];
 
@@ -622,7 +623,7 @@ export default function Sistema() {
       setConfirmarVendaOpen(false);
       setCarrinhoAberto(false);
       const vendaId = pedido.venda_id || pedido.id;
-      const numero = String(vendaId).slice(-4);
+      const numero = numeroPedido(vendaId);
       if (lancaNaConta) {
         const ref = modalidade === "mesa" ? mesaRef : String(comandaRef).trim();
         setComandaRef("");
@@ -631,7 +632,7 @@ export default function Sistema() {
           vendaId,
           senha: null,
           titulo: `Lançado na ${modalidade === "mesa" ? "mesa" : "comanda"} ${ref}`,
-          subtitulo: `Pedido #${numero} enviado para a cozinha. O pagamento é feito ao fechar a conta.`,
+          subtitulo: `Pedido ${numero} enviado para a cozinha. O pagamento é feito ao fechar a conta.`,
         });
         await carregarDados();
       } else if (modalidade === "consumo_local" || modalidade === "retirada") {
@@ -640,13 +641,13 @@ export default function Sistema() {
           empresa: empresa?.nome || "",
           vendaId,
           senha,
-          titulo: `${labelModalidade(modalidade)} · pedido #${numero}`,
+          titulo: `${labelModalidade(modalidade)} · pedido ${numero}`,
           subtitulo: senha ? "Chame o cliente por esta senha quando o pedido ficar pronto." : "Pedido pago e enviado para a cozinha.",
         });
         await carregarDados();
       } else {
         await carregarDados();
-        notificar("sucesso", `Venda #${numero} finalizada com sucesso.`);
+        notificar("sucesso", `Venda ${numero} finalizada com sucesso.`);
       }
     } catch (e) {
       notificar("erro", e.message || "Não foi possível finalizar a venda.");
@@ -708,7 +709,8 @@ export default function Sistema() {
           <button
             type="button"
             onClick={() => setModalConfigOpen(true)}
-            title="Configurações"
+            title="Ajustes do PDV"
+            aria-label="Ajustes do PDV"
             className="mt-auto flex w-14 flex-col items-center gap-1 rounded-xl py-2.5 text-[10px] font-bold text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800/70 dark:hover:text-slate-200"
           >
             <Settings size={20} />
@@ -790,7 +792,7 @@ export default function Sistema() {
                       <tbody className="divide-y divide-slate-100">
                           {ultimasVendas.map(v => (
                               <tr key={v.id} className="hover:bg-slate-50 dark:bg-slate-800/50">
-                                  <td className="p-4 text-xs font-mono text-slate-400 dark:text-slate-500">#{v.id.toString().slice(-4)}</td>
+                                  <td className="p-4 text-xs font-mono text-slate-400 dark:text-slate-500">{numeroPedido(v.id)}</td>
                                   <td className="p-4 font-bold text-slate-700 dark:text-slate-200">{v.cliente || "Consumidor"}</td>
                                   <td className="p-4"><span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${v.origem==='online'?'bg-blue-100 text-blue-700':'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}>{v.origem}</span></td>
                                   <td className="p-4 font-bold text-emerald-600">R$ {Number(v.total).toFixed(2)}</td>
@@ -1224,7 +1226,7 @@ export default function Sistema() {
                           <div key={pedido.id} className="bg-white dark:bg-slate-800 p-6 rounded-xl shadow-md border-l-4 border-blue-500 animate-in slide-in-from-bottom-2">
                               <div className="flex justify-between items-start mb-4">
                                   <div>
-                                      <span className="font-bold text-lg text-slate-800 dark:text-white">Pedido #{pedido.id.toString().slice(-4)}</span>
+                                      <span className="font-bold text-lg text-slate-800 dark:text-white">Pedido {numeroPedido(pedido.id)}</span>
                                       <p className="text-sm text-slate-500 dark:text-slate-400 dark:text-slate-500 flex items-center gap-1"><Clock size={14}/> {new Date(pedido.created_at).toLocaleString()}</p>
                                       <p className="text-sm font-bold text-slate-700 dark:text-slate-200 mt-1">{pedido.cliente} - {pedido.telefone_contato}</p>
                                       {pedido.observacoes && <p className="text-xs text-orange-600 font-bold mt-1 bg-orange-50 p-1 rounded inline-block">Obs: {pedido.observacoes}</p>}
@@ -1593,7 +1595,7 @@ export default function Sistema() {
           origem="pdv"
           origemId={String(notaParaEmitir.id)}
           tomadorInicial={{ nome: notaParaEmitir.cliente || "Consumidor Final", documento: "", tipoPessoa: "juridica" }}
-          servicoInicial={{ descricao: `Venda PDV #${notaParaEmitir.id.toString().slice(-4)}`, valor: notaParaEmitir.total }}
+          servicoInicial={{ descricao: `Venda PDV ${numeroPedido(notaParaEmitir.id)}`, valor: notaParaEmitir.total }}
           onEmitido={() => carregarDados()}
           onClose={() => setNotaParaEmitir(null)}
         />

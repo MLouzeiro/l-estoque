@@ -6,7 +6,7 @@ import Header from "../components/Header";
 import { Link } from "react-router-dom";
 import { obterFoodConfig } from "../services/empresaService";
 import { normalizarFoodConfig } from "../utils/foodConfig";
-import { etiquetaModalidade } from "../components/cozinha/pedidoCozinha";
+import { etiquetaModalidade, numeroPedido, formatarSenha } from "../components/cozinha/pedidoCozinha";
 import { BotaoImprimirPedido } from "../components/cozinha/CupomPedido";
 import { useOuvinteImpressaoPedido } from "../components/cozinha/useOuvinteImpressaoPedido";
 import {
@@ -511,7 +511,7 @@ export default function GerenciarPedidos() {
                       <div className="mb-2 flex flex-wrap items-center gap-2">
                         {pedido.senha_chamada ? (
                           <span className="rounded-full bg-amber-400 px-3 py-1 text-sm font-black text-black" title="Senha de chamada">
-                            Senha #{pedido.senha_chamada}
+                            Senha #{formatarSenha(pedido.senha_chamada)}
                           </span>
                         ) : null}
                         {pedido.mesa_ref && (
@@ -533,7 +533,7 @@ export default function GerenciarPedidos() {
                           <Icone size={14} /> {info.label}
                         </span>
                         <span className="text-xs font-semibold text-slate-400">
-                          #{String(pedido.id).slice(0, 8)}
+                          {numeroPedido(pedido.id)}
                         </span>
                         <span className="text-xs text-slate-400">{fmtData(pedido.created_at)}</span>
                       </div>
@@ -555,7 +555,7 @@ export default function GerenciarPedidos() {
                         {pedido.forma_entrega === "entrega" && endereco && (
                           <p>Entrega: {endereco}</p>
                         )}
-                        {pedido.forma_entrega === "retirada" && !pedido.mesa_ref && <p>Retirada no balcão</p>}
+                        {pedido.forma_entrega === "retirada" && !pedido.mesa_ref && !pedido.comanda_ref && !["mesa", "comanda", "consumo_local"].includes(pedido.modalidade) && <p>Retirada no balcão</p>}
                         {pedido.observacoes && (
                           <p className="italic text-slate-500 dark:text-slate-400">
                             "{pedido.observacoes}"
@@ -678,7 +678,7 @@ export default function GerenciarPedidos() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-slate-800 dark:text-white">
-                      #{String(pedido.id).slice(0, 8)}
+                      {numeroPedido(pedido.id)}
                     </span>
                     <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                       {pedido.status || "sem status"}

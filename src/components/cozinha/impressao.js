@@ -1,7 +1,7 @@
 // Impressão térmica de pedidos (80mm ou 58mm) via iframe oculto.
 // Impressão silenciosa (sem a janela do navegador) só funciona no Chrome
 // aberto com a opção --kiosk-printing e a térmica como impressora padrão.
-import { identificacaoPedido, etiquetaModalidade, itensDoPedido } from "./pedidoCozinha";
+import { identificacaoPedido, etiquetaModalidade, itensDoPedido, numeroPedido, formatarSenha } from "./pedidoCozinha";
 
 export const CHAVE_LARGURA_CUPOM = "lsys_cupom_largura";
 export const LARGURAS_CUPOM = ["80mm", "58mm"];
@@ -48,7 +48,7 @@ export function htmlCupomPedido(pedido, { empresa = "", largura = "80mm" } = {})
   const itens = itensDoPedido(pedido);
   const titulo = identificacaoPedido(pedido);
   const modalidade = etiquetaModalidade(pedido);
-  const senha = pedido?.senha_chamada && !String(titulo).startsWith("#") ? `Senha #${pedido.senha_chamada}` : "";
+  const senha = pedido?.senha_chamada && !String(titulo).startsWith("#") ? `Senha #${formatarSenha(pedido.senha_chamada)}` : "";
 
   const linhasItens = itens
     .map(
@@ -85,7 +85,7 @@ export function htmlCupomPedido(pedido, { empresa = "", largura = "80mm" } = {})
   ${pedido?.observacoes ? `<div class="sep"></div><div class="obs">OBS: ${esc(pedido.observacoes)}</div>` : ""}
   ${pedido?.total !== undefined && pedido?.total !== null ? `<div class="sep"></div>
   <div class="total"><span>TOTAL</span><span>${esc(fmtBRL(pedido.total))}</span></div>` : ""}
-  <div class="centro" style="margin-top:2mm">#${esc(String(pedido?.id || "").slice(0, 8))}</div>
+  <div class="centro" style="margin-top:2mm">${esc(numeroPedido(pedido?.id))}</div>
 </body></html>`;
 }
 

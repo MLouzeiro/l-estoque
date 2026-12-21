@@ -27,9 +27,11 @@ import {
   erroDePagamento,
   etiquetaModalidade,
   formatarCronometro,
+  formatarSenha,
   identificacaoPedido,
   itensDoPedido,
   minutosDesde,
+  numeroPedido,
 } from "../../components/cozinha/pedidoCozinha";
 import { BotaoImprimirPedido } from "../../components/cozinha/CupomPedido";
 import { useOuvinteImpressaoPedido } from "../../components/cozinha/useOuvinteImpressaoPedido";
@@ -443,7 +445,7 @@ function CardPedido({ pedido, agora, novo, ocupado, bloqueado, podeImprimir, emp
         <div className="min-w-0">
           <p className="truncate text-3xl font-black leading-tight">{titulo}</p>
           <p className="text-sm font-bold text-slate-300">
-            {[etiqueta, mostrarSenha ? `Senha #${pedido.senha_chamada}` : null, pedido.cliente].filter(Boolean).join(" · ")}
+            {[etiqueta, mostrarSenha ? `Senha #${formatarSenha(pedido.senha_chamada)}` : null, titulo !== numeroPedido(pedido.id) ? numeroPedido(pedido.id) : null, pedido.cliente].filter(Boolean).join(" · ")}
           </p>
         </div>
         <span className={`shrink-0 rounded-lg px-2 py-1 font-mono text-lg font-black tabular-nums ${corDoTempo(minutos)}`} title="Tempo desde o pedido">
@@ -504,6 +506,9 @@ function CardPedido({ pedido, agora, novo, ocupado, bloqueado, podeImprimir, emp
       </div>
       {pedido.status_operacional === "pronto" && contaAberta && (
         <p className="mt-2 text-xs text-slate-400">Conta aberta: o pagamento é feito no caixa ao fechar a conta.</p>
+      )}
+      {pedidoDeConta(pedido) && pedido.pagamento_status === "pago" && (
+        <p className="mt-2 text-xs font-bold text-emerald-400">Conta paga: é só preparar e servir.</p>
       )}
     </article>
   );

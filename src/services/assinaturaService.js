@@ -67,7 +67,7 @@ export async function criarAssinatura(organizacao_id, plano_id, dadosAdicionais 
       .from('assinaturas')
       .select('id')
       .eq('organizacao_id', organizacao_id)
-      .single();
+      .maybeSingle();
 
     if (existente) {
       // Atualizar assinatura existente
