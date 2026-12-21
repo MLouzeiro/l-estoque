@@ -1,0 +1,185 @@
+// Lógica das ferramentas do MCP do L-Sistema. Recebe um cliente Supabase já logado
+// com o usuário (a RLS do banco decide o que ele vê). Sem segredos aqui.
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ABERTOS = ["aguardando_confirmacao", "em_preparo", "pronto", "em_entrega"];
+const STATUS_EMPRESA = ["ativo", "atrasado", "suspenso"];
+const STATUS_SOLICITACAO = ["nova", "em_contato", "convertida", "descartada"];
+const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
+
+function exigirUuid(v, nome) {
+  if (!UUID_RE.test(String(v || ""))) throw new Error(`${nome} inválido.`);
+  return String(v);
+}
+
+function checar({ data, error }, padrao) {
+  if (error) throw new Error(`${padrao} (${error.message})`);
+  return data;
+}
+
+export function inicioDoPeriodo(periodo, agora = new Date()) {
+  const d = new Date(agora);
+  if (periodo === "7d") d.setDate(d.getDate() - 6);
+  else if (periodo === "30d") d.setDate(d.getDate() - 29);
+  d.setHours(0, 0, 0, 0);
+  return d.toISOString();
+}
+
+export function resumirVendas(vendas) {
+  const validas = (vendas || []).filter((v) => !["cancelada", "cancelado"].includes(v.status) && v.status_operacional !== "cancelado");
+  const porModalidade = {};
+  for (const v of validas) {
+    const k = v.modalidade || "pdv";
+    porModalidade[k] ??= { quantidade: 0, total: 0 };
+    porModalidade[k].quantidade += 1;
+    porModalidade[k].total = r2(porModalidade[k].total + Number(v.total || 0));
+  }
+  const total = r2(validas.reduce((s, v) => s + Number(v.total || 0), 0));
+  return {
+    quantidade: validas.length,
+    total,
+    ticket_medio: validas.length ? r2(total / validas.length) : 0,
+    canceladas: (vendas || []).length - validas.length,
+    por_modalidade: porModalidade,
+  };
+}
+
+export function filtrarEstoqueBaixo(produtos, limite = 50) {
+  return (produtos || [])
+    .map((p) => ({ id: p.id, nome: p.nome, estoque: Number(p.estoque) || 0, minimo: Number(p.estoque_minimo) || 5 }))
+    .filter((p) => p.estoque <= p.minimo)
+    .sort((a, b) => a.estoque - b.estoque)
+    .slice(0, limite);
+}
+
+export function criarFerramentas(supabase) {
+  let ctx = null;
+
+  async function contexto() {
+    if (ctx) return ctx;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Não está logado. Confira L_SISTEMA_EMAIL e L_SISTEMA_SENHA.");
+    const perfil = checar(
+      await supabase.from("perfis").select("id, nome, email, cargo, organizacao_id").eq("id", user.id).maybeSingle(),
+      "Não foi possível ler o perfil",
+    );
+    ctx = { perfil, superAdmin: perfil?.cargo === "super_admin" };
+    return ctx;
+  }
+
+  async function org(organizacao_id) {
+    const c = await contexto();
+    const id = organizacao_id || c.perfil?.organizacao_id;
+    return exigirUuid(id, "Empresa");
+  }
+
+  async function exigirSuperAdmin() {
+    const c = await contexto();
+    if (!c.superAdmin) throw new Error("Só o Super Admin pode usar esta ferramenta.");
+  }
+
+  return {
+    async quem_sou_eu() {
+      const c = await contexto();
+      let empresa = null;
+      if (c.perfil?.organizacao_id) {
+        const { data } = await supabase.from("organizacoes").select("id, nome, modulos, status_assinatura").eq("id", c.perfil.organizacao_id).maybeSingle();
+        empresa = data;
+      }
+      return { nome: c.perfil?.nome, email: c.perfil?.email, cargo: c.perfil?.cargo, super_admin: c.superAdmin, empresa };
+    },
+
+    async listar_empresas({ busca } = {}) {
+      let q = supabase.from("organizacoes").select("*").order("created_at", { ascending: false }).limit(200);
+      if (busca) q = q.ilike("nome", `%${String(busca).slice(0, 60)}%`);
+      const lista = checar(await q, "Não foi possível listar as empresas");
+      return lista.map((e) => ({
+        id: e.id, nome: e.nome, cnpj: e.cnpj, status: e.status_assinatura || "ativo", ativo: e.ativo !== false,
+        modulos: e.modulos || [], plano_id: e.plano_id, valor_mensal_fixo: e.valor_mensal_fixo ?? null, desde: e.created_at,
+      }));
+    },
+
+    async atualizar_empresa({ organizacao_id, status, ativo }) {
+      await exigirSuperAdmin();
+      const id = exigirUuid(organizacao_id, "Empresa");
+      const payload = {};
+      if (status !== undefined) {
+        if (!STATUS_EMPRESA.includes(status)) throw new Error(`Status deve ser: ${STATUS_EMPRESA.join(", ")}.`);
+        payload.status_assinatura = status;
+      }
+      if (ativo !== undefined) payload.ativo = !!ativo;
+      if (!Object.keys(payload).length) throw new Error("Informe status ou ativo.");
+      const data = checar(await supabase.from("organizacoes").update(payload).eq("id", id).select("id, nome, status_assinatura, ativo"), "Não foi possível atualizar");
+      if (!data?.length) throw new Error("Empresa não encontrada.");
+      return data[0];
+    },
+
+    async listar_solicitacoes({ status } = {}) {
+      await exigirSuperAdmin();
+      let q = supabase.from("solicitacoes_adesao").select("*").order("created_at", { ascending: false }).limit(100);
+      if (status) {
+        if (!STATUS_SOLICITACAO.includes(status)) throw new Error(`Status deve ser: ${STATUS_SOLICITACAO.join(", ")}.`);
+        q = q.eq("status", status);
+      }
+      return checar(await q, "Não foi possível listar as solicitações");
+    },
+
+    async atualizar_solicitacao({ id, status, observacao }) {
+      await exigirSuperAdmin();
+      const payload = { updated_at: new Date().toISOString() };
+      if (status !== undefined) {
+        if (!STATUS_SOLICITACAO.includes(status)) throw new Error(`Status deve ser: ${STATUS_SOLICITACAO.join(", ")}.`);
+        payload.status = status;
+      }
+      if (observacao !== undefined) payload.observacao_interna = String(observacao).slice(0, 2000);
+      const data = checar(await supabase.from("solicitacoes_adesao").update(payload).eq("id", exigirUuid(id, "Solicitação")).select("id, status"), "Não foi possível atualizar");
+      if (!data?.length) throw new Error("Solicitação não encontrada.");
+      return data[0];
+    },
+
+    async resumo_vendas({ periodo = "hoje", organizacao_id } = {}) {
+      const id = await org(organizacao_id);
+      const desde = inicioDoPeriodo(periodo);
+      const vendas = checar(
+        await supabase.from("vendas").select("total, status, status_operacional, modalidade, created_at").eq("organizacao_id", id).gte("created_at", desde).limit(5000),
+        "Não foi possível ler as vendas",
+      );
+      return { periodo, desde, ...resumirVendas(vendas) };
+    },
+
+    async pedidos_abertos({ organizacao_id } = {}) {
+      const id = await org(organizacao_id);
+      const data = checar(
+        await supabase.from("vendas")
+          .select("id, modalidade, status_operacional, total, mesa_ref, comanda_ref, senha_chamada, cliente, pagamento_status, created_at")
+          .eq("organizacao_id", id).in("status_operacional", ABERTOS).order("created_at").limit(100),
+        "Não foi possível ler os pedidos",
+      );
+      return data.map((p) => ({ ...p, numero: `#${String(p.id).slice(0, 8).toUpperCase()}`, total: r2(p.total) }));
+    },
+
+    async contas_abertas({ organizacao_id } = {}) {
+      const id = await org(organizacao_id);
+      return checar(await supabase.rpc("listar_contas_abertas", { p_organizacao_id: id }), "Não foi possível ler as contas abertas");
+    },
+
+    async estoque_baixo({ organizacao_id } = {}) {
+      const id = await org(organizacao_id);
+      const produtos = checar(
+        await supabase.from("produtos").select("id, nome, estoque, estoque_minimo").eq("organizacao_id", id).limit(5000),
+        "Não foi possível ler os produtos",
+      );
+      return filtrarEstoqueBaixo(produtos);
+    },
+
+    async buscar_produtos({ termo, organizacao_id }) {
+      const id = await org(organizacao_id);
+      const t = String(termo || "").trim().slice(0, 60);
+      if (t.length < 2) throw new Error("Informe ao menos 2 letras.");
+      return checar(
+        await supabase.from("produtos").select("id, nome, preco, estoque, estoque_minimo").eq("organizacao_id", id).ilike("nome", `%${t}%`).limit(20),
+        "Não foi possível buscar produtos",
+      );
+    },
+  };
+}

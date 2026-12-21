@@ -1,0 +1,16 @@
+{
+  "name": "mcp-l-sistema",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Servidor MCP para usar o L-Sistema pelo Claude (Desktop ou Code)",
+  "main": "servidor.mjs",
+  "scripts": {
+    "start": "node servidor.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@supabase/supabase-js": "^2.90.1",
+    "zod": "^3.25.76"
+  }
+}
