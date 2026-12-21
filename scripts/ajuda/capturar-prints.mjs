@@ -145,6 +145,7 @@ try {
   await irESalvar('/equipe', 'equipe.png')
   await irESalvar('/pedidos', 'pedidos.png')
   await irESalvar('/mesas', 'mesas.png')
+  await irESalvar('/cozinha', 'cozinha.png')
   await irESalvar('/relatorios', 'relatorios.png')
   await irESalvar('/perfil', 'perfil.png')
 

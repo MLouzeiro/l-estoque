@@ -682,6 +682,135 @@ export const GUIAS_AUTOAJUDA = [
     ],
   },
   {
+    id: 'lanchonete',
+    categoria: 'operacao',
+    rota: '/pdv',
+    rotas: [],
+    titulo: 'Lanchonete e Restaurante: jeitos de atender',
+    subtitulo: 'Venda direta, Balcão, Para viagem, Mesa, Comanda e Delivery no mesmo sistema',
+    resumo:
+      'Escolha no PDV como cada cliente é atendido: pagando na hora (Venda direta, Balcão, Para viagem) ou lançando na conta para pagar no fim (Mesa e Comanda). Os pedidos que precisam de preparo vão para a cozinha, que pode usar tela, painel de pedidos e impressora térmica, cada opção ligada por empresa.',
+    palavrasChave: ['lanchonete', 'restaurante', 'balcao', 'viagem', 'mesa', 'comanda', 'delivery', 'senha', 'cozinha', 'impressora', 'termica', 'modalidade', 'conta', 'fechar conta', 'food'],
+    prints: [
+      {
+        src: '/ajuda/prints/pdv.png',
+        titulo: 'PDV com os jeitos de atender',
+        legenda: 'Escolha a modalidade antes de lançar os itens.',
+      },
+      {
+        src: '/ajuda/prints/cozinha.png',
+        titulo: 'Tela da cozinha',
+        legenda: 'Pedidos chegam sozinhos em Novos, Em preparo e Prontos.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Venda direta',
+        detalhe: 'O jeito de sempre: o cliente paga e a venda é finalizada na hora. Não vai para a cozinha. Ideal para bebidas e itens prontos.',
+      },
+      {
+        titulo: 'Balcão (comer aqui) e Para viagem',
+        detalhe: 'O cliente paga na hora e o pedido vai direto para a cozinha com uma senha de chamada (ex.: #23). Quando ficar pronto, chame pela senha.',
+      },
+      {
+        titulo: 'Mesa e Comanda: paga no fim',
+        detalhe: 'Escolha a mesa ou digite o número da comanda e lance os itens quantas vezes precisar. Cada lançamento vai para a cozinha. No fim, feche a conta no PDV: o sistema soma tudo, recebe o pagamento e calcula o troco.',
+      },
+      {
+        titulo: 'Delivery',
+        detalhe: 'Pedidos do catálogo online com entrega seguem o fluxo de Catálogo & Pedidos: aceitar, preparar, saiu para entrega e entregue.',
+      },
+      {
+        titulo: 'Ligue só o que sua loja usa',
+        detalhe: 'Nas configurações do PDV, o administrador da empresa escolhe quais jeitos de atender aparecem, se usa senha de chamada e como a cozinha recebe os pedidos.',
+      },
+      {
+        titulo: 'Três opções de cozinha',
+        detalhe: 'Tela da cozinha (TV ou tablet em /cozinha), Painel de pedidos (balcão e mesas misturados em Catálogo & Pedidos) e Impressora térmica (cupom de 80 mm ou 58 mm). Use uma, duas ou as três.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Preciso de uma impressora especial?',
+        resposta: 'Qualquer impressora térmica instalada no computador funciona (papel de 80 mm ou 58 mm). Escolha a largura do papel na tela da cozinha. O cupom sai com a senha, mesa ou comanda, os itens, as observações e o total.',
+      },
+      {
+        pergunta: 'Dá para imprimir sozinho, sem clicar?',
+        resposta: 'Sim. Ligue "Impressão automática" nas configurações. Para imprimir sem a janela do navegador, abra o Chrome com a opção --kiosk-printing e deixe a térmica como impressora padrão. Sem isso, o navegador mostra a janela de impressão a cada pedido.',
+      },
+      {
+        pergunta: 'A senha de chamada reinicia?',
+        resposta: 'Sim, todo dia a numeração volta para 1 (horário de Brasília). Ela só é gerada para Balcão e Para viagem, e pode ser desligada nas configurações.',
+      },
+      {
+        pergunta: 'Qual a diferença entre Mesa e Comanda?',
+        resposta: 'Na Mesa a conta fica presa à mesa cadastrada em Mesas & QR. Na Comanda você digita o número do cartão ou ficha do cliente, sem precisar cadastrar nada. As duas pagam no fim.',
+      },
+    ],
+  },
+  {
+    id: 'cozinha',
+    categoria: 'operacao',
+    rota: '/cozinha',
+    rotas: ['/cozinha'],
+    titulo: 'Tela da Cozinha',
+    subtitulo: 'Pedidos em tempo real para TV ou tablet, com senha, cronômetro e impressão',
+    resumo:
+      'Acompanhe os pedidos que precisam de preparo em três colunas (Novos, Em preparo e Prontos), com aviso sonoro, cronômetro colorido e impressão do cupom na térmica.',
+    palavrasChave: ['cozinha', 'kds', 'tv', 'tablet', 'preparo', 'pronto', 'senha', 'impressora', 'termica', 'cupom', 'som', 'tela cheia', 'lanchonete'],
+    prints: [
+      {
+        src: '/ajuda/prints/cozinha.png',
+        titulo: 'Tela da cozinha',
+        legenda: 'Novos, Em preparo e Prontos, com cronômetro em cada pedido.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Abra a tela na TV ou tablet',
+        detalhe: 'No menu, clique em "Cozinha" (ou em "Abrir tela da cozinha" em Catálogo & Pedidos). A tela abre sem o menu lateral para caber melhor. Use "Tela cheia" para ocupar o monitor todo e "Sair" para voltar aos pedidos.',
+      },
+      {
+        titulo: 'Ative o som',
+        detalhe: 'Toque em "Ativar som" uma vez: o navegador só libera áudio depois de um toque. A cada pedido novo toca um aviso curto e o card pisca em azul.',
+      },
+      {
+        titulo: 'Avance o pedido com um toque',
+        detalhe: 'Em Novos, toque em "Aceitar e preparar". Em Em preparo, toque em "Pronto". Em Prontos, toque em "Entregue" (ou "Saiu para entrega" no delivery).',
+      },
+      {
+        titulo: 'Fique de olho no tempo',
+        detalhe: 'O cronômetro de cada pedido fica amarelo depois de 10 minutos e vermelho depois de 20. Os pedidos mais antigos aparecem primeiro.',
+      },
+      {
+        titulo: 'Mesa e comanda pagam no fim',
+        detalhe: 'Pedidos de mesa ou comanda só são finalizados depois do pagamento no caixa. Quando já foram servidos, toque em "Servido" para tirá-los da tela; a conta continua aberta.',
+      },
+      {
+        titulo: 'Imprima o cupom',
+        detalhe: 'Com a impressora térmica ligada nas configurações, cada card ganha o botão "Imprimir". Escolha o papel de 80 mm ou 58 mm no topo da tela.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Apareceu "A tela da cozinha está desligada". O que faço?',
+        resposta: 'O administrador desligou essa opção. Clique em "Ativar nas configurações" e ligue "Tela da cozinha" nas configurações do PDV.',
+      },
+      {
+        pergunta: 'Os pedidos aparecem sozinhos?',
+        resposta: 'Sim. A tela recebe os pedidos ao vivo. Se a conexão ao vivo não estiver disponível, ela atualiza sozinha a cada 10 segundos enquanto estiver aberta.',
+      },
+      {
+        pergunta: 'Tocar em "Entregue" deu erro de pagamento. Por quê?',
+        resposta: 'É um pedido de mesa ou comanda que ainda não foi pago. Feche a conta no PDV ou use "Receber pagamento" em Catálogo & Pedidos. Para só limpar a tela, toque em "Servido".',
+      },
+      {
+        pergunta: 'Como imprimir automaticamente cada pedido novo?',
+        resposta: 'Ligue "Impressão automática" nas configurações. Para sair direto na térmica sem a janela do navegador, use o Chrome com a opção --kiosk-printing e a térmica como impressora padrão.',
+      },
+    ],
+  },
+  {
     id: 'pedidos-relatorios',
     categoria: 'gestao',
     rota: '/pedidos',
@@ -690,7 +819,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Pedidos do catálogo, mesas, PDV, delivery e retirada em um painel unificado, além de relatórios',
     resumo:
       'Receba pedidos do catálogo online e acompanhe vendas de todos os canais no painel de Pedidos, com etapas de preparo, entrega, retirada e mesas, filtros e histórico legado somente leitura.',
-    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas', 'delivery', 'retirada', 'status', 'cozinha', 'entrega', 'balcao', 'mesa', 'qr'],
+    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas', 'delivery', 'retirada', 'status', 'cozinha', 'entrega', 'balcao', 'mesa', 'qr', 'comanda', 'senha', 'imprimir', 'viagem'],
     prints: [
       {
         src: '/ajuda/prints/pedidos.png',
@@ -706,7 +835,11 @@ export const GUIAS_AUTOAJUDA = [
     passos: [
       {
         titulo: 'Acompanhe pedidos em um painel único',
-        detalhe: 'Pedidos do catálogo online, PDV, balcão, delivery, retirada e mesas aparecem juntos, atualizados em tempo real. Use os filtros de status, canal e modalidade para encontrar cada atendimento.',
+        detalhe: 'Pedidos do catálogo online, PDV, balcão, delivery, viagem, mesas e comandas aparecem juntos, atualizados em tempo real. Cada pedido mostra a etiqueta do jeito de atender (Balcão, Viagem, Mesa, Comanda, Delivery) e a senha de chamada quando houver. Use os filtros de status, canal e modalidade, "Só mesas e comandas" e "Mostrar balcão e mesas" para encontrar cada atendimento.',
+      },
+      {
+        titulo: 'Abra a cozinha e imprima pedidos',
+        detalhe: 'Com a tela da cozinha ligada, use "Abrir tela da cozinha" para acompanhar o preparo numa TV ou tablet. Com a impressora térmica ligada nas configurações do PDV, cada pedido ganha o botão "Imprimir".',
       },
       {
         titulo: 'Avance o atendimento até a conclusão',
@@ -739,6 +872,10 @@ export const GUIAS_AUTOAJUDA = [
         resposta: 'Pendente/Aguardando confirmação é um pedido ainda não aceito e sem baixa de estoque. Em preparo, Pronto, Em entrega, Entregue e Finalizado seguem o andamento operacional; Cancelado encerra o pedido e restaura o estoque quando já havia sido baixado.',
       },
       {
+        pergunta: 'Os pedidos de balcão e mesa sumiram do painel. Por quê?',
+        resposta: 'Quando a opção "Painel de pedidos" da cozinha está desligada nas configurações, o painel começa sem os pedidos de balcão, viagem, mesa e comanda. Marque "Mostrar balcão e mesas" para vê-los.',
+      },
+      {
         pergunta: 'O que é o Histórico legado?',
         resposta: 'São pedidos antigos anteriores ao painel unificado. Eles ficam visíveis apenas para consulta, sem botões de alteração, enquanto os pedidos novos usam o fluxo unificado.',
       },
@@ -753,7 +890,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Cadastre mesas, gere QR Codes e receba pedidos direto do salão',
     resumo:
       'Crie mesas, imprima o QR Code de cada uma e acompanhe os pedidos feitos pelos clientes no catálogo público com a modalidade Mesa.',
-    palavrasChave: ['mesa', 'mesas', 'qr', 'qrcode', 'salao', 'consumo', 'catalogo', 'pedido', 'garcom', 'cozinha'],
+    palavrasChave: ['mesa', 'mesas', 'qr', 'qrcode', 'salao', 'consumo', 'catalogo', 'pedido', 'garcom', 'cozinha', 'comanda', 'conta', 'fechar conta'],
     prints: [
       {
         src: '/ajuda/prints/mesas.png',
@@ -780,7 +917,11 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Atenda o pedido da mesa',
-        detalhe: 'Em Catálogo & Pedidos, os pedidos de mesa têm uma etiqueta roxa com o nome da mesa, e o filtro "Só pedidos de mesa" mostra só eles. Clique em "Aceitar pedido" para mandar para o preparo. O pagamento é feito no fim, em "Receber pagamento", antes de finalizar.',
+        detalhe: 'Em Catálogo & Pedidos, os pedidos de mesa têm uma etiqueta roxa com o nome da mesa e os de comanda uma etiqueta azul com o número; o filtro "Só mesas e comandas" mostra só eles. Clique em "Aceitar pedido" para mandar para o preparo (ou acompanhe na tela da Cozinha). O pagamento é feito no fim, em "Receber pagamento", antes de finalizar.',
+      },
+      {
+        titulo: 'Feche a conta da mesa ou comanda',
+        detalhe: 'No PDV, a equipe também lança pedidos na mesa ou numa comanda (número do cartão do cliente). As contas abertas somam todos os pedidos; ao fechar, o sistema recebe o pagamento de tudo de uma vez, calcula o troco e libera a mesa.',
       },
       {
         titulo: 'Controle a disponibilidade do QR',
@@ -873,6 +1014,7 @@ export function resolverGuiaDaRota(pathname = '/', search = '') {
   if (path.startsWith('/notas-fiscais')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'notas-fiscais')
   if (path.startsWith('/financeiro')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'financeiro')
   if (path.startsWith('/produtos')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'produtos')
+  if (path.startsWith('/cozinha')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'cozinha')
   if (path.startsWith('/mesas')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'mesas-qr')
   if (path.startsWith('/catalogo')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'pedidos-relatorios')
   if (path.startsWith('/ordens-servico')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'ordens-servico')

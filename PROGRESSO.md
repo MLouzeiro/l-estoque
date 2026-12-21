@@ -139,3 +139,11 @@
 - Front: aviso de catálogo desligado em /mesas, impressão de QR (1 ou todos), filtros do salão e recarga a cada 20 s, erros amigáveis, valores em BRL, tela "Pedido enviado!" no catálogo, aceitar e receber pagamento separados em /pedidos, Esc fecha os modais, etiqueta e filtro de mesa.
 - Admin: removida a senha mestra `VITE_MASTER_PASSWORD` (ia no bundle, com padrão fraco). Apagar empresa agora pede que se digite o nome dela.
 - Pendentes: aplicar a 025 ANTES do deploy (o "Aceitar pedido" de mesa depende dela); apagar os 3 arquivos `QA-probe` do bucket; apagar `VITE_MASTER_PASSWORD` da Vercel; o front ainda vai usar `listar_mesas_salao`/realtime e a rota `/c/:slug`; o QA não vê "Mesas & QR" no menu.
+
+## Lanchonete / food service — 21/12/2026
+- Permissões (`75b8915`): admin da org (dono/admin/gestor/is_admin) vê todos os módulos contratados; `ModuloRoute` passou a checar a permissão do usuário (antes, qualquer um abria telas pelo endereço). Tela nova "Sem permissão para esta tela".
+- **Migration 026** (`026_food_service_modalidades.sql`, NÃO aplicada; depende da 025): `organizacoes.food_config` (validado, só admin altera), `vendas.senha_chamada` + `senhas_chamada` (diária, fuso de SP, só balcão/viagem), status por modalidade (só `pdv` finaliza na hora), conta = mesa/comanda paga no fim, `listar_contas_abertas`, `fechar_conta` (paga tudo e finaliza os prontos), realtime em `vendas`. PGlite: 38/38.
+- PDV: seletor de atendimento (aparece só depois de configurado), senha grande com impressão do cupom, lançar na mesa/comanda, gaveta "Contas abertas" com Fechar conta, configuração "Lanchonete / Restaurante".
+- Cozinha `/cozinha`: kanban Novos/Em preparo/Prontos, cronômetro (âmbar >10 min, vermelho >20), som, tela cheia, realtime com polling de reserva, impressão 80/58 mm (automática opcional; silenciosa exige Chrome `--kiosk-printing`). `/pedidos` mostra senha e modalidade. Lia oculta em /cozinha.
+- Limitação: "Servido" na cozinha só esconde o card naquele aparelho; o pedido de conta fica `pronto` até `fechar_conta`.
+- Pendentes: aplicar 025 → 026; depois o agente Cliente testa ponta a ponta (balcão com senha, mesa/comanda + fechar conta, cozinha ao vivo, impressão) e recapturar `pdv.png`/`cozinha.png` com dados.
