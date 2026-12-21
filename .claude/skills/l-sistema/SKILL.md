@@ -24,7 +24,7 @@ Leia `CLAUDE.md` primeiro e não releia o projeto inteiro. Use grep e offset, e 
 4. Atualize a linha da migration em `CLAUDE.md` com **pendente no remoto** e passe o passo a passo ao usuário (SQL Editor → colar → Run → consulta de conferência).
 
 ## Roteiro: tela nova ou alterada
-1. A tela fica em `src/pages/v2/`. Quem fala com o banco é sempre `src/services/*Service.js`. Cálculos puros vão em `src/utils/`, com teste.
+1. Tela de um sistema separado fica em `src/sistemas/<nome>/telas/`, com service na própria pasta e exportada pelo `index.js`. Telas ainda não separadas ficam em `src/pages/v2/`, com service em `src/services/`. Contratos entre sistemas: `docs/integracoes.md`. Cálculos puros vão em `src/utils/`, com teste.
 2. Registre a rota em `src/App.jsx` com `ModuloRoute modulo="…"` e o item de menu em `src/components/v2/AppShell.jsx`.
 3. Autoajuda é obrigatória: guia em `src/data/autoajudaGuias.js`, print em `public/ajuda/prints/` (Playwright em `.qa-tmp/` ou `npm run ajuda:prints`) e depois `npx vitest run __tests__/lib/autoajuda.test.js __tests__/utils/assistenteConhecimento.test.js`.
 4. Verificação: `npx vitest run`, `npm run build`, `npx eslint <arquivos tocados>` (o lint tem erros antigos: compare com `git stash`).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcularMensalidade } from '../../src/utils/precificacao'
+import { calcularMensalidade } from '../../src/sistemas/portal/precificacao'
 
 const precos = [
   { modulo: 'pdv', preco_mensal: 29.9 },

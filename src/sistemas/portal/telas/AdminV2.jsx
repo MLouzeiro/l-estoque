@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../contexts/AuthContext'
-import { supabase } from '../../lib/supabaseClient'
-import { Modal, PageHead, Badge, Field, toast } from '../../components/v2/ui'
+import { useAuth } from '../../../contexts/AuthContext'
+import { supabase } from '../../../lib/supabaseClient'
+import { Modal, PageHead, Badge, Field, toast } from '../../../components/v2/ui'
 import {
   CARGOS_ADMIN,
   MODULOS_ADMIN,
@@ -19,10 +19,10 @@ import {
   salvarPlanoAdmin,
   salvarPrecoModulo,
   validarEmail,
-} from '../../services/adminService'
-import { calcularMensalidade } from '../../utils/precificacao'
-import { criarConvite, removerConvite, vincularUsuarioEmpresa } from '../../services/usuarioEmpresaService'
-import { permissoesParaMapa } from '../../utils/permissoes'
+} from '../adminService'
+import { calcularMensalidade } from '../precificacao'
+import { criarConvite, removerConvite, vincularUsuarioEmpresa } from '../../../services/usuarioEmpresaService'
+import { permissoesParaMapa } from '../../../utils/permissoes'
 
 const STATUS_OPTIONS = [
   { key: 'ativo', label: 'Ativo', color: 'green' },

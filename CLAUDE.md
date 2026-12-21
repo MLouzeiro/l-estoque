@@ -19,14 +19,16 @@ npm run lia:exportar        # sincroniza guias -> integracao/lia
 
 ## Arquitetura
 - `src/main.jsx` → `src/App.jsx` (rotas). Telas novas usam `LayoutV2`/`src/components/v2/AppShell.jsx` (menu) + `ModuloRoute modulo="..."`.
-- Lanchonete: modalidades em `src/utils/foodConfig.js` (pdv=venda direta, consumo_local=balcão, retirada=viagem, mesa, comanda, delivery), config por empresa em `organizacoes.food_config`; cozinha em `/cozinha` (`CozinhaV2.jsx`, fora do AppShell) e cupom térmico em `src/components/cozinha/impressao.js`.
-- Rotas públicas: `/` (visitante vê `Apresentacao.jsx`), `/login`, `/reset-senha`, `/quero-assinar` (pedido de adesão), `/catalogo/:organizacaoSlug` (aceita `?mesa=<token>`), `/assinar-os/:token`.
+- **Sistemas separados** em `src/sistemas/<nome>/` (hoje `portal` e `lanchonete`), cada um com `index.js` público; contratos entre sistemas (RPCs/tabelas/realtime) em `docs/integracoes.md`. Fora do sistema, importe só do `index.js` (regras puras como `foodConfig.js` podem ser importadas direto pelo core).
+- Lanchonete (`src/sistemas/lanchonete`): modalidades em `foodConfig.js` (pdv=venda direta, consumo_local=balcão, retirada=viagem, mesa, comanda, delivery), config por empresa em `organizacoes.food_config`; cozinha em `/cozinha` (`telas/CozinhaV2.jsx`, fora do AppShell), mesas em `telas/MesasV2.jsx`, componentes do PDV em `pdv/` e cupom térmico em `cozinha/impressao.js`.
+- Rotas públicas: `/` (visitante vê `sistemas/portal/telas/Apresentacao.jsx`), `/login`, `/reset-senha`, `/quero-assinar` (pedido de adesão), `/catalogo/:organizacaoSlug` (aceita `?mesa=<token>`), `/assinar-os/:token`.
 - `src/pages/` (legado) e `src/pages/v2/` (atual: Dashboard, Produtos, Financeiro, Contratos, Notas, OS, CRM, Mesas, Equipe, Ajuda, saude/).
 - `src/services/*Service.js` — único lugar que fala com Supabase (`src/lib/supabaseClient.js`). Funções nomeadas em PT (`listarX`, `criarX`, `atualizarX`), validam entrada e lançam `Error("mensagem PT")`.
 - `src/utils/` — cálculos puros e testáveis (pdv, financeiro, IR, saúde, PDFs, `produtoForm`, `permissoes`).
 - `src/core/` — `moduleRegistry.js`, `ModuleGuard.jsx`, `featureFlags.js`, `editions.js`, `tenantContext.js`.
 - `src/contexts/` — `AuthContext` (perfil: `organizacao_id`, `cargo`; `super_admin`), `EmpresaContext`, `ThemeContext`.
-- Super Admin (`cargo = super_admin`, só via SQL): `/admin` (`AdminV2.jsx` + `adminService.js`) edita empresa, módulos, usuários e solicitações; vê todos os módulos.
+- Super Admin (`cargo = super_admin`, só via SQL): `/admin` (`src/sistemas/portal/telas/AdminV2.jsx` + `adminService.js` + `precificacao.js`) edita empresa, módulos, usuários e solicitações; vê todos os módulos.
+- MCP para o Claude: `integracao/mcp-l-sistema` (login do usuário, RLS). Skill `l-sistema` e agentes `ls-*` por sistema em `.claude/`.
 - `api/nfse.js` + `server/nfse/` — emissão NFS-e no servidor (ver AGENTS.md).
 
 ## Banco (supabase/migrations, 001–029)

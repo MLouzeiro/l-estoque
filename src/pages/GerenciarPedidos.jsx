@@ -5,10 +5,7 @@ import { getOrganizacaoID } from "../utils/authHelper";
 import Header from "../components/Header";
 import { Link } from "react-router-dom";
 import { obterFoodConfig } from "../services/empresaService";
-import { normalizarFoodConfig } from "../utils/foodConfig";
-import { etiquetaModalidade, numeroPedido, formatarSenha } from "../components/cozinha/pedidoCozinha";
-import { BotaoImprimirPedido } from "../components/cozinha/CupomPedido";
-import { useOuvinteImpressaoPedido } from "../components/cozinha/useOuvinteImpressaoPedido";
+import { normalizarFoodConfig, etiquetaModalidade, numeroPedido, formatarSenha, BotaoImprimirPedido, useOuvinteImpressaoPedido } from "../sistemas/lanchonete";
 import {
   Ban,
   Bell,

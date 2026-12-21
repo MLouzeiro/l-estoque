@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { numeroPedido, identificacaoPedido } from "../../src/components/cozinha/pedidoCozinha";
+import { numeroPedido, identificacaoPedido } from "../../src/sistemas/lanchonete/cozinha/pedidoCozinha";
 
 describe("numeroPedido", () => {
   it("usa os 8 primeiros caracteres do id, igual em PDV, cupom, cozinha e /pedidos", () => {

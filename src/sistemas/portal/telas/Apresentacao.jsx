@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MODULOS_ADMIN, listarPlanosAdmin, listarPrecosModulos } from '../../services/adminService'
-import { calcularMensalidade } from '../../utils/precificacao'
-import MarcaDesenvolvedor from '../../components/marca/MarcaDesenvolvedor'
+import { MODULOS_ADMIN, listarPlanosAdmin, listarPrecosModulos } from '../adminService'
+import { calcularMensalidade } from '../precificacao'
+import MarcaDesenvolvedor from '../../../components/marca/MarcaDesenvolvedor'
 
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 

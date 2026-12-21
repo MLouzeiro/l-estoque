@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   FOOD_CONFIG_PADRAO, MODALIDADES_FOOD, labelModalidade, normalizarFoodConfig,
-} from '../../src/utils/foodConfig'
+} from '../../src/sistemas/lanchonete/foodConfig'
 
 describe('foodConfig', () => {
   it('mapeia as 6 modalidades com regra de pagamento e cozinha', () => {

@@ -25,7 +25,7 @@ import {
   normalizarModulos,
   solicitarAdesao,
   validarEmail,
-} from '../../src/services/adminService'
+} from '../../src/sistemas/portal/adminService'
 
 const ORG = '11111111-1111-4111-8111-111111111111'
 

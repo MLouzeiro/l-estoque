@@ -33,7 +33,7 @@ import { obterFoodConfig, salvarFoodConfig } from '../../src/services/empresaSer
 import {
   assinarPedidosCozinha, fecharConta, listarContasAbertas, listarPedidosCozinha, montarPayloadVendaPdv,
 } from '../../src/services/pedidoService'
-import { FOOD_CONFIG_PADRAO } from '../../src/utils/foodConfig'
+import { FOOD_CONFIG_PADRAO } from '../../src/sistemas/lanchonete/foodConfig'
 
 const ORG = '11111111-1111-4111-8111-111111111111'
 const PROD = '22222222-2222-4222-8222-222222222222'

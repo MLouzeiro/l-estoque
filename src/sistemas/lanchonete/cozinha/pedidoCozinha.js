@@ -1,5 +1,5 @@
 // Helpers de apresentação de pedidos para a cozinha, /pedidos e impressão.
-import { resumirOpcoesSalvas } from "../../utils/cardapioConfig";
+import { resumirOpcoesSalvas } from "../../../utils/cardapioConfig";
 
 export const ETIQUETA_MODALIDADE = {
   pdv: "Venda direta",

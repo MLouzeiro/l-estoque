@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MODULOS_ADMIN, solicitarAdesao } from '../../services/adminService'
+import { MODULOS_ADMIN, solicitarAdesao } from '../adminService'
 
 const SEGMENTOS = ['Lanchonete / restaurante', 'Loja / varejo', 'Prestação de serviços', 'Oficina / assistência técnica', 'Saúde / laboratório', 'Outro']
 const VAZIO = { nome: '', email: '', telefone: '', empresa: '', documento: '', segmento: '', mensagem: '', modulos: ['pdv', 'estoque'] }

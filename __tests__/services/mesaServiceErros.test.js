@@ -28,7 +28,7 @@ vi.mock('../../src/lib/supabaseClient', () => {
 import {
   assinarMesas, atualizarMesa, criarMesa, listarMesas, listarMesasSalao,
   montarLinkMesaCurto, obterMesaPublica, removerMesa, traduzirErroMesa,
-} from '../../src/services/mesaService'
+} from '../../src/sistemas/lanchonete/mesaService'
 import { criarPedidoCatalogoMesa } from '../../src/services/pedidoService'
 
 const ORG = '11111111-1111-4111-8111-111111111111'

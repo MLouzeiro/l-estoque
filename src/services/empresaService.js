@@ -1,5 +1,6 @@
 import { supabase } from "../lib/supabaseClient";
-import { normalizarFoodConfig } from "../utils/foodConfig";
+// Regra pura (sem tela): o core pode importar direto, sem passar pelo index com componentes.
+import { normalizarFoodConfig } from "../sistemas/lanchonete/foodConfig";
 
 export async function listarEmpresas() {
   const { data, error } = await supabase

@@ -10,7 +10,7 @@ import {
   criarPedidoCatalogoMesa,
   gerarChaveIdempotencia,
 } from "../services/pedidoService";
-import { obterMesaPublica } from "../services/mesaService";
+import { obterMesaPublica } from "../sistemas/lanchonete";
 import {
   chaveItemCarrinho,
   precoMinimoProduto,

@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { CheckCircle, Printer } from "lucide-react";
-import { obterPedidoCozinha } from "../../services/pedidoService";
+import { obterPedidoCozinha } from "../../../services/pedidoService";
 import { imprimirPedido } from "../cozinha/impressao";
 
 // Exibe a senha de chamada (Balcão / Para viagem) ou a confirmação do lançamento em conta.

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Loader2, UtensilsCrossed } from "lucide-react";
-import { MODALIDADES_FOOD, normalizarFoodConfig } from "../../utils/foodConfig";
+import { MODALIDADES_FOOD, normalizarFoodConfig } from "../foodConfig";
 
 const OPCOES_COZINHA = [
   { chave: "cozinha_tela", label: "Tela da cozinha (KDS)" },

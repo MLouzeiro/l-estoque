@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   X, Armchair, ReceiptText, Loader2, Banknote, Wallet, CreditCard, CheckCircle, RefreshCw, Clock,
 } from "lucide-react";
-import { calcularTroco, parseValorMonetario } from "../../utils/pdvCalculos";
+import { calcularTroco, parseValorMonetario } from "../../../utils/pdvCalculos";
 import { tempoDesde } from "./modalidadesPdv";
 
 const fmtBRL = (valor) =>

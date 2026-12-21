@@ -1,4 +1,4 @@
-import { supabase } from "../lib/supabaseClient";
+import { supabase } from "../../lib/supabaseClient";
 
 export const STATUS_MESA = ["livre", "ocupada", "reservada"];
 

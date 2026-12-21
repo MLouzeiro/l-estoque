@@ -1,4 +1,4 @@
-import { supabase } from "../lib/supabaseClient";
+import { supabase } from "../../lib/supabaseClient";
 
 // Serviços do Super Admin: empresas, módulos, usuários e solicitações de adesão.
 // A RLS (app_is_super_admin) é a defesa final; aqui só validamos a entrada.

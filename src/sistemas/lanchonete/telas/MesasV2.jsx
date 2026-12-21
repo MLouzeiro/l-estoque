@@ -15,9 +15,9 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
-import { useAuth } from '../../contexts/AuthContext'
-import { supabase } from '../../lib/supabaseClient'
-import { assinarPedidosCozinha, listarPedidos } from '../../services/pedidoService'
+import { useAuth } from '../../../contexts/AuthContext'
+import { supabase } from '../../../lib/supabaseClient'
+import { assinarPedidosCozinha, listarPedidos } from '../../../services/pedidoService'
 import {
   assinarMesas,
   atualizarMesa,
@@ -28,8 +28,8 @@ import {
   montarLinkMesa,
   regenerarTokenMesa,
   removerMesa,
-} from '../../services/mesaService'
-import { Badge, Card, Field, Modal, PageHead, toast } from '../../components/v2/ui'
+} from '../mesaService'
+import { Badge, Card, Field, Modal, PageHead, toast } from '../../../components/v2/ui'
 
 const FORM_VAZIO = { nome: '', status: 'livre', ativa: true, observacao: '' }
 

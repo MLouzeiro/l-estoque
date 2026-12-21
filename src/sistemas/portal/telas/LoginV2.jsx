@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { supabase } from '../../lib/supabaseClient'
-import { useAuth } from "../../contexts/AuthContext";
-import MarcaDesenvolvedor from "../../components/marca/MarcaDesenvolvedor";
+import { supabase } from '../../../lib/supabaseClient'
+import { useAuth } from "../../../contexts/AuthContext";
+import MarcaDesenvolvedor from "../../../components/marca/MarcaDesenvolvedor";
 
 export default function LoginV2() {
   const navigate = useNavigate();

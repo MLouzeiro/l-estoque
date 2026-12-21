@@ -14,15 +14,15 @@ import {
   RefreshCw,
   Truck,
 } from "lucide-react";
-import { useAuth } from "../../contexts/AuthContext";
+import { useAuth } from "../../../contexts/AuthContext";
 import {
   aceitarPedidoOnline,
   assinarPedidosCozinha,
   atualizarStatusPedido,
   listarPedidosCozinha,
-} from "../../services/pedidoService";
-import { obterFoodConfig } from "../../services/empresaService";
-import { normalizarFoodConfig } from "../../utils/foodConfig";
+} from "../../../services/pedidoService";
+import { obterFoodConfig } from "../../../services/empresaService";
+import { normalizarFoodConfig } from "../foodConfig";
 import {
   erroDePagamento,
   etiquetaModalidade,
@@ -32,10 +32,10 @@ import {
   itensDoPedido,
   minutosDesde,
   numeroPedido,
-} from "../../components/cozinha/pedidoCozinha";
-import { BotaoImprimirPedido } from "../../components/cozinha/CupomPedido";
-import { useOuvinteImpressaoPedido } from "../../components/cozinha/useOuvinteImpressaoPedido";
-import { LARGURAS_CUPOM, imprimirPedido, larguraCupomSalva, salvarLarguraCupom } from "../../components/cozinha/impressao";
+} from "../cozinha/pedidoCozinha";
+import { BotaoImprimirPedido } from "../cozinha/CupomPedido";
+import { useOuvinteImpressaoPedido } from "../cozinha/useOuvinteImpressaoPedido";
+import { LARGURAS_CUPOM, imprimirPedido, larguraCupomSalva, salvarLarguraCupom } from "../cozinha/impressao";
 
 const COLUNAS = [
   { id: "aguardando_confirmacao", titulo: "Novos", cor: "border-sky-400", chip: "bg-sky-500 text-black" },

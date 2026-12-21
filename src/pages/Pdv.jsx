@@ -40,15 +40,8 @@ import {
   listarContasAbertas,
   fecharConta,
 } from "../services/pedidoService";
-import { listarMesas } from "../services/mesaService";
+import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, modalidadeLancaNaConta, validarComandaRef, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido } from "../sistemas/lanchonete";
 import { obterFoodConfig, salvarFoodConfig } from "../services/empresaService";
-import { labelModalidade, normalizarFoodConfig } from "../utils/foodConfig";
-import SeletorModalidade from "../components/pdv/SeletorModalidade";
-import { modalidadeLancaNaConta, validarComandaRef } from "../components/pdv/modalidadesPdv";
-import SenhaChamadaModal from "../components/pdv/SenhaChamadaModal";
-import ContasAbertasDrawer from "../components/pdv/ContasAbertasDrawer";
-import ConfigLanchonete from "../components/pdv/ConfigLanchonete";
-import { numeroPedido } from "../components/cozinha/pedidoCozinha";
 
 const MODALIDADES_CAIXA = ["pdv", "consumo_local", "retirada", "mesa", "comanda"];
 

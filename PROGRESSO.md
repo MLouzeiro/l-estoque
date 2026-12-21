@@ -155,3 +155,10 @@
 - /mesas ao vivo (realtime mesas + vendas, listar_mesas_salao, fallback 20s).
 - Super Admin refeito: editar empresa (dados, plano, status, módulos), usuários/cargos/permissões, solicitações de adesão; página pública /quero-assinar (028). Super Admin vê todos os módulos.
 - Pendências: aplicar 028; promover o usuário master a super_admin via SQL; regerar pdv.png (script agora abre a aba Caixa) quando houver dados de exemplo.
+
+## 2026-12-21 — Planos/preços, apresentação, MCP e início da separação em sistemas
+- 029: `modulos_precos`, plano Personalizado, `valor_mensal_fixo`; Super Admin com aba Planos e preços e resumo de mensalidade. Corrigido erro uuid ao trocar plano (telas antigas /admin/empresas e /admin/planos redirecionam para /admin).
+- Raiz "/" para visitante: página de apresentação com módulos, planos e simulador "Monte o seu".
+- MCP `integracao/mcp-l-sistema` (10 ferramentas, login do usuário, testado com a org QA). Skill `l-sistema` e agentes ls-lanchonete/estoque-pdv/financeiro/portal/integracao.
+- Separação etapa 1: `src/sistemas/portal` e `src/sistemas/lanchonete` com index.js público; contratos em docs/integracoes.md. Próximo: estoque-pdv e financeiro, depois build/deploy por sistema.
+- Pendente: aplicar 029 no remoto e então deploy.

@@ -17,15 +17,12 @@ import './modules/contratos';
 import './modules/relatorios';
 
 // --- PÁGINAS CORE (sempre disponíveis) ---
-import LoginV2 from "./pages/v2/LoginV2";
+import { LoginV2, QueroAssinar, Apresentacao, AdminV2 } from "./sistemas/portal";
 import Header from "./components/Header";
 import ResetSenha from "./pages/ResetSenha";
-import QueroAssinar from "./pages/v2/QueroAssinar";
-import Apresentacao from "./pages/v2/Apresentacao";
 import DashboardV2 from "./pages/v2/DashboardV2";
 import ProdutosV2 from './pages/v2/ProdutosV2';
-import MesasV2 from './pages/v2/MesasV2';
-import CozinhaV2 from './pages/v2/CozinhaV2';
+import { MesasV2, CozinhaV2 } from "./sistemas/lanchonete";
 import FinanceiroV2 from './pages/v2/FinanceiroV2';
 import ContratosV2 from './pages/v2/ContratosV2';
 import OrdensServicoV2 from './pages/v2/OrdensServicoV2';
@@ -33,7 +30,6 @@ import CrmClientesV2 from './pages/v2/CrmClientesV2';
 import CrmOportunidadesV2 from './pages/v2/CrmOportunidadesV2';
 import NotasV2 from './pages/v2/NotasV2';
 import EquipeV2 from './pages/v2/EquipeV2';
-import AdminV2 from './pages/v2/AdminV2';
 import SaudePage from './pages/v2/saude/SaudePage';
 import AjudaV2 from './pages/v2/AjudaV2';
 

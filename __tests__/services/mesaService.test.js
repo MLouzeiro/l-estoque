@@ -34,7 +34,7 @@ vi.mock('../../src/lib/supabaseClient', () => ({
   },
 }))
 
-import { montarLinkMesa, obterMesaPublica } from '../../src/services/mesaService'
+import { montarLinkMesa, obterMesaPublica } from '../../src/sistemas/lanchonete/mesaService'
 import { criarPedidoCatalogoMesa } from '../../src/services/pedidoService'
 
 const ORG_ID = '11111111-1111-4111-8111-111111111111'
