@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { ShoppingCart, Package, X, MapPin, Phone, User, MessageSquare, CheckCircle, Loader, ExternalLink } from "lucide-react";
 import QRCode from "react-qr-code";
@@ -7,8 +7,10 @@ import ModalOpcoesProduto from "../components/cardapio/ModalOpcoesProduto";
 import {
   consultarStatusPedido,
   criarPedidoCatalogo,
+  criarPedidoCatalogoMesa,
   gerarChaveIdempotencia,
 } from "../services/pedidoService";
+import { obterMesaPublica } from "../services/mesaService";
 import {
   chaveItemCarrinho,
   precoMinimoProduto,
@@ -19,12 +21,16 @@ import {
 
 export default function Catalogo() {
   const { organizacaoSlug } = useParams(); // URL: /catalogo/:organizacaoSlug
+  const [searchParams] = useSearchParams();
+  const mesaToken = searchParams.get("mesa");
   
   const [empresa, setEmpresa] = useState(null);
   const [produtos, setProdutos] = useState([]);
   const [carrinho, setCarrinho] = useState([]);
   const [loading, setLoading] = useState(true);
   const [produtoOpcoes, setProdutoOpcoes] = useState(null);
+  const [mesa, setMesa] = useState(null);
+  const [mesaErro, setMesaErro] = useState("");
   
   // Dados do cliente
   const [nome, setNome] = useState("");
@@ -40,7 +46,7 @@ export default function Catalogo() {
   
   useEffect(() => {
     carregarCatalogo();
-  }, [organizacaoSlug]);
+  }, [organizacaoSlug, mesaToken]);
 
   // Verificar pagamento a cada 5 segundos
   useEffect(() => {
@@ -68,6 +74,20 @@ export default function Catalogo() {
         produto.cardapio_ativo !== false &&
         (!produtoControlaEstoque(produto) || Number(produto.estoque) > 0)
       ));
+
+      if (mesaToken) {
+        try {
+          const dadosMesa = await obterMesaPublica(data.organizacao.id, mesaToken);
+          setMesa(dadosMesa);
+          setMesaErro("");
+        } catch (errMesa) {
+          setMesa(null);
+          setMesaErro(errMesa?.message || "Mesa inválida ou indisponível.");
+        }
+      } else {
+        setMesa(null);
+        setMesaErro("");
+      }
     } catch (error) {
       alert(error.message);
     } finally {
@@ -89,8 +109,10 @@ export default function Catalogo() {
   }
 
   async function finalizarPedido() {
-    if (!nome || !telefone) return alert("Preencha seus dados!");
-    if (formaEntrega === 'entrega' && !endereco.trim()) return alert("Informe o endereço de entrega!");
+    if (mesaToken && !mesa) return alert(mesaErro || "Mesa inválida ou indisponível.");
+    if (!nome) return alert("Preencha seu nome!");
+    if (!mesa && !telefone) return alert("Preencha seu WhatsApp!");
+    if (!mesa && formaEntrega === 'entrega' && !endereco.trim()) return alert("Informe o endereço de entrega!");
     if (carrinho.length === 0) return alert("Carrinho vazio!");
     
     try {
@@ -104,28 +126,39 @@ export default function Catalogo() {
       }));
       const assinatura = JSON.stringify({
         organizacaoId: empresa.id,
+        mesaId: mesa?.id || null,
         cliente: nome,
         telefone,
-        endereco: formaEntrega === 'entrega' ? endereco : '',
-        formaEntrega,
+        endereco: !mesa && formaEntrega === 'entrega' ? endereco : '',
+        formaEntrega: mesa ? 'mesa' : formaEntrega,
         observacoes,
         itens,
       });
       const chave = checkoutIdempotenciaRef.current.assinatura === assinatura
         ? checkoutIdempotenciaRef.current.chave
-        : gerarChaveIdempotencia('catalogo');
+        : gerarChaveIdempotencia(mesa ? 'mesa' : 'catalogo');
       checkoutIdempotenciaRef.current = { assinatura, chave };
 
-      const pedido = await criarPedidoCatalogo({
-        organizacaoId: empresa.id,
-        cliente: nome,
-        telefone,
-        endereco,
-        formaEntrega,
-        observacoes,
-        itens,
-        idempotencyKey: chave,
-      });
+      const pedido = mesa
+        ? await criarPedidoCatalogoMesa({
+            organizacaoId: empresa.id,
+            mesaToken,
+            cliente: nome,
+            telefone,
+            observacoes,
+            itens,
+            idempotencyKey: chave,
+          })
+        : await criarPedidoCatalogo({
+            organizacaoId: empresa.id,
+            cliente: nome,
+            telefone,
+            endereco,
+            formaEntrega,
+            observacoes,
+            itens,
+            idempotencyKey: chave,
+          });
 
       const totalPedido = Number(pedido.total || 0);
       const pixData = await gerarPix(pedido, totalPedido);
@@ -135,7 +168,11 @@ export default function Catalogo() {
         const obs = i.observacoes ? ` (Obs: ${i.observacoes})` : '';
         return `${i.qtd}x ${i.nome}${detalhes ? ` [${detalhes}]` : ''}${obs}`;
       }).join('\n');
-      const msgZap = `*NOVO PEDIDO ONLINE!*\nPedido: #${pedido.venda_id.slice(0, 6)}\n\n*Cliente:* ${nome}\n*Telefone:* ${telefone}\n*Endere��o:* ${formaEntrega === 'entrega' ? endereco : 'Retirada no balcǜo'}\n\n*Itens:*\n${resumoItens}\n\n*Total:* R$ ${totalPedido.toFixed(2)}\n*Pagamento:* PIX (Aguardando)\n\n_Enviado pelo Catǭlogo Online_`;
+      const localPedido = mesa
+        ? `*Mesa:* ${mesa.nome}`
+        : `*Endereço:* ${formaEntrega === 'entrega' ? endereco : 'Retirada no balcão'}`;
+      const telefoneLinha = telefone ? `\n*Telefone:* ${telefone}` : '';
+      const msgZap = `*NOVO PEDIDO ${mesa ? 'NA MESA' : 'ONLINE'}!*\nPedido: #${pedido.venda_id.slice(0, 6)}\n\n*Cliente:* ${nome}${telefoneLinha}\n${localPedido}\n\n*Itens:*\n${resumoItens}\n\n*Total:* R$ ${totalPedido.toFixed(2)}\n*Pagamento:* PIX (Aguardando)\n\n_Enviado pelo Catálogo Online_`;
 
       const numeroLoja = empresa.telefone;
       let linkZap = null;
@@ -151,6 +188,7 @@ export default function Catalogo() {
         pix_qrcode: pixData.qrcode,
         pix_codigo: pixData.codigo,
         linkZap,
+        mesa: mesa?.nome || null,
       });
       
       setEtapa('pagamento');
@@ -254,6 +292,17 @@ export default function Catalogo() {
       </div>
 
       <div className="max-w-4xl mx-auto p-4">
+        {mesa && (
+          <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">
+            Você está pedindo na {mesa.nome}. Seu pedido será enviado direto para a cozinha.
+          </div>
+        )}
+        {mesaErro && (
+          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">
+            {mesaErro} Peça ajuda a um atendente ou escaneie o QR Code novamente.
+          </div>
+        )}
+
         {/* ETAPA: CATÁLOGO */}
         {etapa === 'catalogo' && (
           <>
@@ -303,7 +352,10 @@ export default function Catalogo() {
                     <p className="text-2xl font-black text-slate-800">R$ {totalCarrinho.toFixed(2)}</p>
                   </div>
                   <button
-                    onClick={() => setEtapa('checkout')}
+                    onClick={() => {
+                      if (mesaToken && !mesa) return alert(mesaErro || "Mesa inválida ou indisponível.");
+                      setEtapa('checkout');
+                    }}
                     className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-lg font-bold flex items-center gap-2"
                   >
                     <ShoppingCart size={20} /> Finalizar Pedido
@@ -363,7 +415,7 @@ export default function Catalogo() {
 
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1 flex items-center gap-2">
-                  <Phone size={16} /> WhatsApp *
+                  <Phone size={16} /> WhatsApp {mesa ? "(opcional)" : "*"}
                 </label>
                 <input
                   type="tel"
@@ -371,41 +423,45 @@ export default function Catalogo() {
                   onChange={e => setTelefone(e.target.value)}
                   className="w-full border border-slate-300 rounded-lg p-3"
                   placeholder="(00) 00000-0000"
-                  required
+                  required={!mesa}
                 />
               </div>
 
-              <div>
-                <label className="block text-sm font-bold text-slate-700 mb-2">Forma de Entrega</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    onClick={() => setFormaEntrega('retirada')}
-                    className={`p-3 border-2 rounded-lg font-bold text-sm ${formaEntrega === 'retirada' ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200'}`}
-                  >
-                    Retirar no Local
-                  </button>
-                  <button
-                    onClick={() => setFormaEntrega('entrega')}
-                    className={`p-3 border-2 rounded-lg font-bold text-sm ${formaEntrega === 'entrega' ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200'}`}
-                  >
-                    Entrega
-                  </button>
-                </div>
-              </div>
+              {!mesa && (
+                <>
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-2">Forma de Entrega</label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        onClick={() => setFormaEntrega('retirada')}
+                        className={`p-3 border-2 rounded-lg font-bold text-sm ${formaEntrega === 'retirada' ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200'}`}
+                      >
+                        Retirar no Local
+                      </button>
+                      <button
+                        onClick={() => setFormaEntrega('entrega')}
+                        className={`p-3 border-2 rounded-lg font-bold text-sm ${formaEntrega === 'entrega' ? 'border-emerald-600 bg-emerald-50 text-emerald-700' : 'border-slate-200'}`}
+                      >
+                        Entrega
+                      </button>
+                    </div>
+                  </div>
 
-              {formaEntrega === 'entrega' && (
-                <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1 flex items-center gap-2">
-                    <MapPin size={16} /> Endereço de Entrega
-                  </label>
-                  <textarea
-                    value={endereco}
-                    onChange={e => setEndereco(e.target.value)}
-                    className="w-full border border-slate-300 rounded-lg p-3"
-                    rows={2}
-                    placeholder="Rua, número, bairro"
-                  />
-                </div>
+                  {formaEntrega === 'entrega' && (
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-1 flex items-center gap-2">
+                        <MapPin size={16} /> Endereço de Entrega
+                      </label>
+                      <textarea
+                        value={endereco}
+                        onChange={e => setEndereco(e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg p-3"
+                        rows={2}
+                        placeholder="Rua, número, bairro"
+                      />
+                    </div>
+                  )}
+                </>
               )}
 
               <div>

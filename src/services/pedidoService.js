@@ -8,7 +8,7 @@ function validarUuid(valor, mensagem) {
   return texto;
 }
 
-function normalizarRespostaPedido(data) {
+export function normalizarRespostaPedido(data) {
   const pedido =
     typeof data === "string"
       ? (() => {
@@ -317,6 +317,34 @@ export async function criarPedidoCatalogo({
     p_telefone: telefone,
     p_endereco: formaEntrega === "entrega" ? endereco : null,
     p_forma_entrega: formaEntrega,
+    p_observacoes: observacoes || null,
+    p_itens: itensPedido,
+    p_idempotency_key: chave,
+  });
+  if (error) throw error;
+  return normalizarRespostaPedido(data);
+}
+
+export async function criarPedidoCatalogoMesa({
+  organizacaoId,
+  mesaToken,
+  cliente,
+  telefone = null,
+  observacoes = null,
+  itens = [],
+  idempotencyKey = null,
+}) {
+  const orgId = validarUuid(organizacaoId, "Catálogo inválido.");
+  const token = validarUuid(mesaToken, "Mesa inválida.");
+  const itensPedido = montarItensPedidoUnificado(itens);
+  if (!itensPedido.length) throw new Error("Carrinho vazio.");
+  const chave = String(idempotencyKey || gerarChaveIdempotencia("mesa")).slice(0, 200);
+
+  const { data, error } = await supabase.rpc("criar_pedido_catalogo_mesa", {
+    p_organizacao_id: orgId,
+    p_mesa_token: token,
+    p_cliente: cliente,
+    p_telefone: telefone || null,
     p_observacoes: observacoes || null,
     p_itens: itensPedido,
     p_idempotency_key: chave,

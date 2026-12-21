@@ -433,10 +433,15 @@ export default function GerenciarPedidos() {
                           {" · "}
                           {MODALIDADES[pedido.modalidade] || pedido.modalidade || "Modalidade não informada"}
                         </p>
+                        {pedido.mesa_ref && (
+                          <p className="font-semibold text-violet-700 dark:text-violet-300">
+                            Mesa: {pedido.mesa_ref}
+                          </p>
+                        )}
                         {pedido.forma_entrega === "entrega" && endereco && (
                           <p>Entrega: {endereco}</p>
                         )}
-                        {pedido.forma_entrega === "retirada" && <p>Retirada no balcão</p>}
+                        {pedido.forma_entrega === "retirada" && !pedido.mesa_ref && <p>Retirada no balcão</p>}
                         {pedido.observacoes && (
                           <p className="italic text-slate-500 dark:text-slate-400">
                             "{pedido.observacoes}"

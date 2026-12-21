@@ -22,6 +22,7 @@ import Header from "./components/Header";
 import ResetSenha from "./pages/ResetSenha";
 import DashboardV2 from "./pages/v2/DashboardV2";
 import ProdutosV2 from './pages/v2/ProdutosV2';
+import MesasV2 from './pages/v2/MesasV2';
 import FinanceiroV2 from './pages/v2/FinanceiroV2';
 import ContratosV2 from './pages/v2/ContratosV2';
 import OrdensServicoV2 from './pages/v2/OrdensServicoV2';
@@ -249,6 +250,11 @@ export default function App() {
               <Route element={<ModuloRoute modulo="crm" />}>
                 <Route path="/crm/clientes" element={<CrmClientesV2 />} />
                 <Route path="/crm/oportunidades" element={<CrmOportunidadesV2 />} />
+              </Route>
+
+              {/* === MÓDULO: CATÁLOGO/PEDIDOS === */}
+              <Route element={<ModuloRoute modulo="catalogo" />}>
+                <Route path="/mesas" element={<MesasV2 />} />
               </Route>
 
               {/* Rotas de Admin (Master) */}
