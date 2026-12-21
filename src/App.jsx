@@ -20,6 +20,7 @@ import './modules/relatorios';
 import LoginV2 from "./pages/v2/LoginV2";
 import Header from "./components/Header";
 import ResetSenha from "./pages/ResetSenha";
+import QueroAssinar from "./pages/v2/QueroAssinar";
 import DashboardV2 from "./pages/v2/DashboardV2";
 import ProdutosV2 from './pages/v2/ProdutosV2';
 import MesasV2 from './pages/v2/MesasV2';
@@ -113,7 +114,7 @@ const PrivateRoute = () => {
  * Verifica edição, módulo contratado pela empresa e permissão do usuário
  */
 const ModuloRoute = ({ modulo, children }) => {
-  const { empresa, loading, user, permissoesProntas, verificarAcessoModulo } = useAuth();
+  const { empresa, loading, user, permissoesProntas, verificarAcessoModulo, isSuperAdmin } = useAuth();
 
   if (loading || (user && !permissoesProntas)) {
     return (
@@ -129,7 +130,7 @@ const ModuloRoute = ({ modulo, children }) => {
   }
 
   // Verificar se a empresa tem acesso ao módulo
-  if (!temModulo(empresa, modulo)) {
+  if (!isSuperAdmin && !temModulo(empresa, modulo)) {
     return <ModuloBloqueado modulo={modulo} />;
   }
 
@@ -224,6 +225,7 @@ export default function App() {
           {/* --- ROTAS PÚBLICAS (Acessíveis sem login) --- */}
           <Route path="/login" element={<LoginV2 />} />
           <Route path="/reset-senha" element={<ResetSenha />} />
+          <Route path="/quero-assinar" element={<QueroAssinar />} />
           
           {/* Rota do Catálogo para o Cliente Final (PÚBLICA) */}
           <Route path="/catalogo/:organizacaoSlug" element={<Catalogo />} />

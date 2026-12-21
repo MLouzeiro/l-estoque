@@ -1,81 +1,368 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabaseClient'
 import { Modal, PageHead, Badge, Field, toast } from '../../components/v2/ui'
-
-const fmtFull = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+import {
+  CARGOS_ADMIN,
+  MODULOS_ADMIN,
+  STATUS_SOLICITACAO,
+  atualizarEmpresaAdmin,
+  atualizarSolicitacao,
+  atualizarUsuarioAdmin,
+  criarEmpresaAdmin,
+  listarEmpresasAdmin,
+  listarPlanosAdmin,
+  listarSolicitacoes,
+  listarUsuariosAdmin,
+  validarEmail,
+} from '../../services/adminService'
+import { criarConvite, removerConvite, vincularUsuarioEmpresa } from '../../services/usuarioEmpresaService'
+import { permissoesParaMapa } from '../../utils/permissoes'
 
 const STATUS_OPTIONS = [
   { key: 'ativo', label: 'Ativo', color: 'green' },
   { key: 'atrasado', label: 'Atrasado', color: 'amber' },
   { key: 'suspenso', label: 'Suspenso', color: 'red' },
 ]
+const MODULOS_PADRAO = ['dashboard', 'pdv', 'estoque', 'financeiro']
+const labelModulo = (id) => MODULOS_ADMIN.find((m) => m.id === id)?.label || id
+const dataBr = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '—')
 
+function ChecksModulos({ valor, onChange }) {
+  const alternar = (id) => onChange(valor.includes(id) ? valor.filter((m) => m !== id) : [...valor, id])
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(190px,1fr))', gap: 8 }}>
+      {MODULOS_ADMIN.map((m) => (
+        <label key={m.id} className="chip" style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer', padding: '8px 10px' }}>
+          <input type="checkbox" checked={valor.includes(m.id)} onChange={() => alternar(m.id)} />
+          {m.label}
+        </label>
+      ))}
+    </div>
+  )
+}
+
+/* ---------------- Editar empresa (dados, módulos, usuários) ---------------- */
+function EditarEmpresa({ empresa, planos, onClose, onSalva }) {
+  const [aba, setAba] = useState('dados')
+  const [form, setForm] = useState({
+    nome: empresa.nome || '',
+    documento: empresa.cnpj || '',
+    planoId: empresa.plano_id || '',
+    status: empresa.status_assinatura || 'ativo',
+    ativo: empresa.ativo !== false,
+    modulos: Array.isArray(empresa.modulos) ? empresa.modulos : [],
+  })
+  const [salvando, setSalvando] = useState(false)
+  const [usuarios, setUsuarios] = useState(null)
+  const [convites, setConvites] = useState([])
+  const [novo, setNovo] = useState({ nome: '', email: '', senha: '', cargo: 'vendedor' })
+  const [criandoUsuario, setCriandoUsuario] = useState(false)
+
+  const carregarUsuarios = useCallback(async () => {
+    try {
+      const r = await listarUsuariosAdmin(empresa.id)
+      setUsuarios(r.usuarios)
+      setConvites(r.convites)
+    } catch (e) { toast(e.message); setUsuarios([]) }
+  }, [empresa.id])
+
+  useEffect(() => { if (aba === 'usuarios' && usuarios === null) carregarUsuarios() }, [aba, usuarios, carregarUsuarios])
+
+  async function salvar() {
+    setSalvando(true)
+    try {
+      const salva = await atualizarEmpresaAdmin(empresa.id, form)
+      toast('Empresa salva ✓')
+      onSalva(salva)
+    } catch (e) { toast(e.message) } finally { setSalvando(false) }
+  }
+
+  async function mudarCargo(u, cargo) {
+    try {
+      await atualizarUsuarioAdmin(u.id, { cargo })
+      setUsuarios((l) => l.map((x) => (x.id === u.id ? { ...x, cargo, is_admin: ['dono', 'admin'].includes(cargo) } : x)))
+      toast('Cargo salvo ✓')
+    } catch (e) { toast(e.message) }
+  }
+
+  async function alternarPermissao(u, modulo) {
+    const mapa = permissoesParaMapa(u.permissoes)
+    mapa[modulo] = !mapa[modulo]
+    try {
+      await atualizarUsuarioAdmin(u.id, { permissoes: mapa })
+      setUsuarios((l) => l.map((x) => (x.id === u.id ? { ...x, permissoes: mapa } : x)))
+    } catch (e) { toast(e.message) }
+  }
+
+  async function criarUsuario() {
+    let email
+    try { email = validarEmail(novo.email) } catch (e) { toast(e.message); return }
+    if (!novo.senha || novo.senha.length < 6) { toast('Senha com no mínimo 6 caracteres.'); return }
+    setCriandoUsuario(true)
+    let pendente = null
+    try {
+      const { data: { session } } = await supabase.auth.getSession()
+      await criarConvite({ email, nome: novo.nome || email, organizacaoId: empresa.id, cargo: novo.cargo })
+      pendente = email
+      const { data, error } = await supabase.auth.signUp({ email, password: novo.senha, options: { data: { nome: novo.nome } } })
+      // signUp troca a sessão: volta para o Super Admin antes de qualquer outra chamada.
+      if (session?.access_token && session?.refresh_token) {
+        await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token })
+      }
+      if (error) throw error
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        toast('Esse e-mail já tem conta. O convite ficou salvo: ele entra nesta empresa no próximo cadastro, ou ajuste o perfil dele no Supabase.')
+        pendente = null
+        carregarUsuarios()
+        return
+      }
+      pendente = null
+      if (data?.user) await vincularUsuarioEmpresa(data.user.id, empresa.id).catch(() => {})
+      toast('Usuário criado ✓')
+      setNovo({ nome: '', email: '', senha: '', cargo: 'vendedor' })
+      carregarUsuarios()
+    } catch (e) {
+      if (pendente) await removerConvite(pendente).catch(() => {})
+      toast('Erro: ' + (e.message || 'não foi possível criar o usuário.'))
+    } finally { setCriandoUsuario(false) }
+  }
+
+  async function cancelarConvite(email) {
+    try { await removerConvite(email); setConvites((l) => l.filter((c) => c.email !== email)); toast('Convite removido ✓') } catch (e) { toast(e.message) }
+  }
+
+  return (
+    <Modal
+      title={`Editar ${empresa.nome}`}
+      subtitle="Dados, módulos contratados e usuários da empresa"
+      onClose={onClose}
+      maxW={820}
+      footer={aba === 'usuarios'
+        ? <button className="btn btn-ghost" onClick={onClose}>Fechar</button>
+        : (
+          <>
+            <button className="btn btn-ghost" onClick={onClose}>Cancelar</button>
+            <button className="btn btn-primary" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar empresa'}</button>
+          </>
+        )}
+    >
+      <div className="seg" style={{ marginBottom: 14, flexWrap: 'wrap' }}>
+        {[['dados', 'Dados e plano'], ['modulos', `Módulos (${form.modulos.length})`], ['usuarios', 'Usuários e permissões']].map(([v, r]) => (
+          <button key={v} className={aba === v ? 'on' : ''} onClick={() => setAba(v)}>{r}</button>
+        ))}
+      </div>
+
+      {aba === 'dados' && (
+        <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }}>
+          <Field label="Nome da empresa *"><input id="adm-nome" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></Field>
+          <Field label="CNPJ / CPF"><input id="adm-doc" value={form.documento} onChange={(e) => setForm({ ...form, documento: e.target.value })} /></Field>
+          <Field label="Plano">
+            <select id="adm-plano" value={form.planoId} onChange={(e) => setForm({ ...form, planoId: e.target.value })}>
+              <option value="">Sem plano</option>
+              {planos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            </select>
+          </Field>
+          <Field label="Status da assinatura">
+            <select id="adm-status" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+              {STATUS_OPTIONS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+            </select>
+          </Field>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} />
+            Empresa ativa (desmarque para bloquear o acesso de todos os usuários)
+          </label>
+        </div>
+      )}
+
+      {aba === 'modulos' && (
+        <>
+          <p style={{ color: 'var(--muted)', fontSize: '.85rem', marginTop: 0 }}>Marque o que o cliente contratou. Só os módulos marcados aparecem no menu da empresa.</p>
+          <ChecksModulos valor={form.modulos} onChange={(modulos) => setForm({ ...form, modulos })} />
+        </>
+      )}
+
+      {aba === 'usuarios' && (
+        <div style={{ display: 'grid', gap: 14 }}>
+          {usuarios === null && <p style={{ color: 'var(--muted)' }}>Carregando usuários…</p>}
+          {usuarios?.length === 0 && <p style={{ color: 'var(--muted)' }}>Nenhum usuário nesta empresa ainda. Crie o primeiro abaixo (normalmente o dono).</p>}
+          {usuarios?.map((u) => {
+            const mapa = permissoesParaMapa(u.permissoes)
+            const admin = ['dono', 'admin', 'gestor'].includes(u.cargo) || u.is_admin
+            const superAdm = u.cargo === 'super_admin'
+            return (
+              <div key={u.id} className="card" style={{ padding: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <div><b>{u.nome || u.email}</b><div style={{ color: 'var(--muted)', fontSize: '.8rem' }}>{u.email}{u.vinculado ? ' · vinculado de outra empresa' : ''}</div></div>
+                  {superAdm
+                    ? <Badge color="violet">Super Admin</Badge>
+                    : (
+                      <select className="select-mini" aria-label={`Cargo de ${u.nome || u.email}`} value={CARGOS_ADMIN.some((c) => c.id === u.cargo) ? u.cargo : 'vendedor'} onChange={(e) => mudarCargo(u, e.target.value)}>
+                        {CARGOS_ADMIN.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                      </select>
+                    )}
+                </div>
+                {admin || superAdm
+                  ? <p style={{ color: 'var(--muted)', fontSize: '.8rem', margin: '8px 0 0' }}>Vê todos os módulos contratados pela empresa.</p>
+                  : (
+                    <div className="chips" style={{ marginTop: 8 }}>
+                      {MODULOS_ADMIN.filter((m) => form.modulos.includes(m.id)).map((m) => (
+                        <button key={m.id} type="button" className="chip" aria-pressed={!!mapa[m.id]} onClick={() => alternarPermissao(u, m.id)}
+                          style={{ cursor: 'pointer', opacity: mapa[m.id] ? 1 : 0.5, fontWeight: mapa[m.id] ? 700 : 400 }}>
+                          {mapa[m.id] ? '✓ ' : ''}{m.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+              </div>
+            )
+          })}
+
+          {convites.length > 0 && (
+            <div>
+              <b style={{ fontSize: '.85rem' }}>Convites pendentes</b>
+              {convites.map((c) => (
+                <div key={c.email} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 0', fontSize: '.85rem' }}>
+                  <span>{c.email} · {CARGOS_ADMIN.find((x) => x.id === c.cargo)?.label || c.cargo}</span>
+                  <button className="btn btn-ghost" onClick={() => cancelarConvite(c.email)}>Remover</button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="card" style={{ padding: 12 }}>
+            <b>Novo usuário nesta empresa</b>
+            <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', marginTop: 10 }}>
+              <Field label="Nome"><input id="adm-u-nome" value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} /></Field>
+              <Field label="E-mail *"><input id="adm-u-email" type="email" value={novo.email} onChange={(e) => setNovo({ ...novo, email: e.target.value })} /></Field>
+              <Field label="Senha inicial *"><input type="password" autoComplete="new-password" value={novo.senha} onChange={(e) => setNovo({ ...novo, senha: e.target.value })} /></Field>
+              <Field label="Cargo">
+                <select id="adm-u-cargo" value={novo.cargo} onChange={(e) => setNovo({ ...novo, cargo: e.target.value })}>
+                  {CARGOS_ADMIN.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
+              </Field>
+            </div>
+            <button className="btn btn-primary" style={{ marginTop: 10 }} onClick={criarUsuario} disabled={criandoUsuario}>{criandoUsuario ? 'Criando…' : 'Criar usuário'}</button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+/* ---------------- Solicitações de adesão ---------------- */
+function Solicitacoes({ lista, erro, onAtualizar, onConverter }) {
+  const [filtro, setFiltro] = useState('abertas')
+  const visiveis = lista.filter((s) => (filtro === 'abertas' ? ['nova', 'em_contato'].includes(s.status) : filtro === 'todas' || s.status === filtro))
+  if (erro) return <div className="card" style={{ padding: 20, color: 'var(--muted)' }}>{erro}</div>
+  return (
+    <>
+      <div className="seg" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+        {[['abertas', 'Em aberto'], ['convertida', 'Viraram cliente'], ['descartada', 'Descartadas'], ['todas', 'Todas']].map(([v, r]) => (
+          <button key={v} className={filtro === v ? 'on' : ''} onClick={() => setFiltro(v)}>{r}</button>
+        ))}
+      </div>
+      {visiveis.length === 0 && (
+        <div className="card" style={{ padding: 20, color: 'var(--muted)' }}>
+          Nenhuma solicitação aqui. Divulgue o link <b>{window.location.origin}/quero-assinar</b>: quem preencher aparece nesta lista.
+        </div>
+      )}
+      <div style={{ display: 'grid', gap: 10 }}>
+        {visiveis.map((s) => {
+          const st = STATUS_SOLICITACAO.find((x) => x.id === s.status) || STATUS_SOLICITACAO[0]
+          return (
+            <div key={s.id} className="card" style={{ padding: 14 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                <div>
+                  <b>{s.empresa || s.nome}</b> <Badge color={st.cor}>{st.label}</Badge>
+                  <div style={{ color: 'var(--muted)', fontSize: '.85rem' }}>
+                    {s.nome} · {s.email}{s.telefone ? ` · ${s.telefone}` : ''}{s.segmento ? ` · ${s.segmento}` : ''} · {dataBr(s.created_at)}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <select className="select-mini" aria-label="Status da solicitação" value={s.status} onChange={(e) => onAtualizar(s, { status: e.target.value })}>
+                    {STATUS_SOLICITACAO.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
+                  </select>
+                  {s.status !== 'convertida' && <button className="btn btn-primary" onClick={() => onConverter(s)}>Criar empresa</button>}
+                </div>
+              </div>
+              {s.modulos_interesse?.length > 0 && (
+                <div className="chips" style={{ marginTop: 8 }}>{s.modulos_interesse.map((m) => <span key={m} className="chip">{labelModulo(m)}</span>)}</div>
+              )}
+              {s.mensagem && <p style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap' }}>{s.mensagem}</p>}
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
+/* ---------------- Tela principal ---------------- */
 export default function AdminV2() {
   const { empresa: empresaAtual, trocarEmpresa } = useAuth()
   const navigate = useNavigate()
+  const [aba, setAba] = useState('empresas')
   const [empresas, setEmpresas] = useState([])
   const [planos, setPlanos] = useState([])
+  const [solicitacoes, setSolicitacoes] = useState([])
+  const [erroSolic, setErroSolic] = useState('')
   const [loading, setLoading] = useState(true)
-  const [modalOpen, setModalOpen] = useState(false)
-  const [form, setForm] = useState({ nome: '', documento: '' })
+  const [busca, setBusca] = useState('')
+  const [modalNova, setModalNova] = useState(null) // { nome, documento, modulos, planoId, solicitacao? }
+  const [editando, setEditando] = useState(null)
   const [saving, setSaving] = useState(false)
 
   async function carregar() {
     setLoading(true)
     try {
-      const [{ data }, { data: planosData }] = await Promise.all([
-        supabase.from('organizacoes').select('*').order('created_at', { ascending: false }),
-        supabase.from('planos').select('id, nome, slug').order('ordem', { ascending: true }).then((r) => ({ data: r.data || [] })),
-      ])
-      setEmpresas(data || [])
-      setPlanos(planosData || [])
-    } catch (e) { toast('Erro: ' + e.message) } finally { setLoading(false) }
+      const [emps, pls] = await Promise.all([listarEmpresasAdmin(), listarPlanosAdmin()])
+      setEmpresas(emps)
+      setPlanos(pls)
+    } catch (e) { toast(e.message) } finally { setLoading(false) }
+    listarSolicitacoes().then((l) => { setSolicitacoes(l); setErroSolic('') }).catch((e) => setErroSolic(e.message))
   }
   useEffect(() => { carregar() }, [])
 
-  async function mudarStatus(id, novoStatus) {
-    try {
-      const { data, error } = await supabase
-        .from('organizacoes')
-        .update({ status_assinatura: novoStatus })
-        .eq('id', id)
-        .select('id')
-      if (error) throw error
-      if (!data?.length) throw new Error('Empresa não encontrada ou sem permissão para alterar.')
-      setEmpresas((prev) => prev.map((e) => (e.id === id ? { ...e, status_assinatura: novoStatus } : e)))
-      toast('Status atualizado ✓')
-    } catch (e) { toast('Erro: ' + e.message) }
-  }
+  const novasSolic = solicitacoes.filter((s) => s.status === 'nova').length
+  const filtradas = useMemo(() => {
+    const t = busca.trim().toLowerCase()
+    if (!t) return empresas
+    return empresas.filter((e) => [e.nome, e.cnpj].filter(Boolean).some((v) => String(v).toLowerCase().includes(t)))
+  }, [empresas, busca])
 
   async function acessarComo(empresa) {
     try {
       await trocarEmpresa(empresa.id)
       toast(`Acessando como ${empresa.nome} ✓`)
       navigate('/')
-    } catch (e) {
-      toast('Erro: ' + e.message)
-    }
+    } catch (e) { toast('Erro: ' + e.message) }
   }
 
   async function criar() {
-    if (!form.nome?.trim()) { toast('Informe o nome da empresa.'); return }
     setSaving(true)
     try {
-      const { error } = await supabase.from('organizacoes').insert([{
-        nome: form.nome.trim(),
-        cnpj: form.documento || null,
-        ativo: true,
-        status_assinatura: 'ativo',
-        modulos: ['pdv', 'estoque', 'financeiro'],
-      }])
-      if (error) throw error
-      toast('Empresa criada ✓')
-      setModalOpen(false)
-      setForm({ nome: '', documento: '' })
-      carregar()
-    } catch (e) { toast('Erro: ' + e.message) } finally { setSaving(false) }
+      const criada = await criarEmpresaAdmin(modalNova)
+      const solic = modalNova.solicitacao
+      if (solic) {
+        await criarConvite({ email: solic.email, nome: solic.nome, organizacaoId: criada.id, cargo: 'dono' }).catch(() => {})
+        await atualizarSolicitacao(solic.id, { status: 'convertida', organizacaoId: criada.id }).catch(() => {})
+        setSolicitacoes((l) => l.map((s) => (s.id === solic.id ? { ...s, status: 'convertida', organizacao_id: criada.id } : s)))
+      }
+      toast(solic ? 'Empresa criada ✓ Agora crie o usuário do dono na aba Usuários.' : 'Empresa criada ✓')
+      setModalNova(null)
+      setEmpresas((l) => [criada, ...l])
+      setAba('empresas')
+      setEditando(criada)
+    } catch (e) { toast(e.message) } finally { setSaving(false) }
+  }
+
+  async function atualizarSolic(s, mudanca) {
+    try {
+      await atualizarSolicitacao(s.id, mudanca)
+      setSolicitacoes((l) => l.map((x) => (x.id === s.id ? { ...x, ...mudanca } : x)))
+    } catch (e) { toast(e.message) }
   }
 
   async function deletar(id, nome) {
@@ -85,22 +372,14 @@ export default function AdminV2() {
     if (!window.confirm(`Tem certeza absoluta? A empresa "${nome}" será destruída para sempre.`)) return
     setLoading(true)
     try {
-      await supabase.from('convites').delete().eq('organizacao_id', id)
-      await supabase.from('venda_itens').delete().eq('organizacao_id', id)
-      await supabase.from('historico_estoque').delete().eq('organizacao_id', id)
-      await supabase.from('lotes').delete().eq('organizacao_id', id)
-      await supabase.from('clientes_contrato').delete().eq('organizacao_id', id)
-      await supabase.from('vendas').delete().eq('organizacao_id', id)
-      await supabase.from('despesas').delete().eq('organizacao_id', id)
-      await supabase.from('contratos').delete().eq('organizacao_id', id)
-      await supabase.from('produtos').delete().eq('organizacao_id', id)
-      await supabase.from('categorias_produtos').delete().eq('organizacao_id', id)
-      await supabase.from('marcas_produtos').delete().eq('organizacao_id', id)
-      await supabase.from('perfis').delete().eq('organizacao_id', id)
-      await supabase.from('organizacoes').delete().eq('id', id)
+      for (const t of ['convites', 'venda_itens', 'historico_estoque', 'lotes', 'clientes_contrato', 'vendas', 'despesas', 'contratos', 'produtos', 'categorias_produtos', 'marcas_produtos', 'perfis']) {
+        await supabase.from(t).delete().eq('organizacao_id', id)
+      }
+      const { error } = await supabase.from('organizacoes').delete().eq('id', id)
+      if (error) throw error
       toast('Empresa deletada ✓')
       carregar()
-    } catch (e) { toast('Erro ao deletar: ' + e.message) } finally { setLoading(false) }
+    } catch (e) { toast('Erro ao deletar: ' + e.message); setLoading(false) }
   }
 
   const statusOf = (e) => STATUS_OPTIONS.find((s) => s.key === (e.status_assinatura || 'ativo')) || STATUS_OPTIONS[0]
@@ -110,98 +389,124 @@ export default function AdminV2() {
     <>
       <PageHead
         title="Super Admin"
-        sub="Controle de clientes, status e acessos do sistema"
-        actions={<button className="btn btn-primary" onClick={() => setModalOpen(true)}>+ Nova Empresa</button>}
+        sub="Empresas, módulos contratados, usuários e novos clientes"
+        actions={(
+          <>
+            <button className="btn btn-ghost" onClick={() => navigate('/admin/planos')}>Planos</button>
+            <button className="btn btn-primary" onClick={() => setModalNova({ nome: '', documento: '', modulos: MODULOS_PADRAO, planoId: '' })}>+ Nova empresa</button>
+          </>
+        )}
       />
 
       <div className="kpi-grid">
         <div className="card kpi"><div className="k-top"><span className="k-label">Empresas</span></div><div className="k-value">{empresas.length}</div></div>
         <div className="card kpi"><div className="k-top"><span className="k-label">Ativas</span></div><div className="k-value">{empresas.filter((e) => (e.status_assinatura || 'ativo') === 'ativo').length}</div></div>
-        <div className="card kpi"><div className="k-top"><span className="k-label">Suspensas</span></div><div className="k-value">{empresas.filter((e) => e.status_assinatura === 'suspenso').length}</div></div>
-        <div className="card kpi"><div className="k-top"><span className="k-label">Atrasadas</span></div><div className="k-value">{empresas.filter((e) => e.status_assinatura === 'atrasado').length}</div></div>
+        <div className="card kpi"><div className="k-top"><span className="k-label">Suspensas / atrasadas</span></div><div className="k-value">{empresas.filter((e) => ['suspenso', 'atrasado'].includes(e.status_assinatura)).length}</div></div>
+        <div className="card kpi" style={{ cursor: 'pointer' }} onClick={() => setAba('solicitacoes')}><div className="k-top"><span className="k-label">Querem assinar</span></div><div className="k-value">{novasSolic}</div></div>
       </div>
 
-      <div className="card" style={{ overflow: 'hidden' }}>
-        <table className="tbl">
-          <thead>
-            <tr>
-              <th>Empresa</th>
-              <th>CNPJ</th>
-              <th>Plano</th>
-              <th>Status</th>
-              <th>M��dulos adquiridos</th>
-              <th>Cliente desde</th>
-              <th style={{ textAlign: 'right' }}>Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && <tr><td colSpan={7} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Carregando empresas…</td></tr>}
-            {!loading && empresas.length === 0 && <tr><td colSpan={7} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Nenhuma empresa cadastrada.</td></tr>}
-            {empresas.map((e) => {
-              const st = statusOf(e)
-              return (
-                <tr key={e.id}>
-                  <td>
-                    <div className="person">
-                      <div className="prod-img">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
-                      </div>
-                      <div>
+      <div className="seg" style={{ margin: '4px 0 12px', flexWrap: 'wrap' }}>
+        <button className={aba === 'empresas' ? 'on' : ''} onClick={() => setAba('empresas')}>Empresas ({empresas.length})</button>
+        <button className={aba === 'solicitacoes' ? 'on' : ''} onClick={() => setAba('solicitacoes')}>Solicitações de adesão{novasSolic ? ` (${novasSolic} novas)` : ''}</button>
+      </div>
+
+      {aba === 'solicitacoes' && (
+        <Solicitacoes
+          lista={solicitacoes}
+          erro={erroSolic}
+          onAtualizar={atualizarSolic}
+          onConverter={(s) => setModalNova({ nome: s.empresa || s.nome, documento: s.documento || '', modulos: s.modulos_interesse?.length ? s.modulos_interesse : MODULOS_PADRAO, planoId: '', solicitacao: s })}
+        />
+      )}
+
+      {aba === 'empresas' && (
+        <div className="card" style={{ overflow: 'hidden' }}>
+          <div style={{ padding: 12 }}>
+            <input id="adm-busca" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar empresa por nome ou CNPJ…" style={{ width: '100%' }} />
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="tbl">
+              <thead>
+                <tr><th>Empresa</th><th>Plano</th><th>Status</th><th>Módulos contratados</th><th>Cliente desde</th><th style={{ textAlign: 'right' }}>Ações</th></tr>
+              </thead>
+              <tbody>
+                {loading && <tr><td colSpan={6} style={{ padding: 24, color: 'var(--muted)' }}>Carregando empresas…</td></tr>}
+                {!loading && filtradas.length === 0 && <tr><td colSpan={6} style={{ padding: 24, color: 'var(--muted)' }}>Nenhuma empresa encontrada.</td></tr>}
+                {!loading && filtradas.map((e) => {
+                  const st = statusOf(e)
+                  return (
+                    <tr key={e.id}>
+                      <td>
                         <b>{e.nome}</b>
-                        <span>{e.id === empresaAtual?.id ? 'empresa atual' : '—'}</span>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="num">{e.cnpj || '—'}</td>
-                  <td><span className="chip">{planoNome(e)}</span></td>
-                  <td>
-                    <select className="select-mini" value={e.status_assinatura || 'ativo'} onChange={(ev) => mudarStatus(e.id, ev.target.value)}>
-                      {STATUS_OPTIONS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-                    </select>
-                  </td>
-                  <td>
-                    <div className="chips">
-                      {(e.modulos || []).length === 0 && <span className="chip">Nenhum</span>}
-                      {(e.modulos || []).map((m) => <span key={m} className="chip" title={`Módulo adquirido: ${m}`}>{m}</span>)}
-                    </div>
-                  </td>
-                  <td className="num">{(e.created_at || '').substring(0, 10)}</td>
-                  <td style={{ textAlign: 'right' }}>
-                    <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
-                      <button title="Acessar como esta empresa" onClick={() => acessarComo(e)}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
-                      </button>
-                      <button title="Deletar empresa (confirme digitando o nome)" className="danger" onClick={() => deletar(e.id, e.nome)}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6" /></svg>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
+                        <div style={{ color: 'var(--muted)', fontSize: '.78rem' }}>{e.cnpj || 'sem CNPJ'}{e.id === empresaAtual?.id ? ' · empresa atual' : ''}{e.ativo === false ? ' · bloqueada' : ''}</div>
+                      </td>
+                      <td><span className="chip">{planoNome(e)}</span></td>
+                      <td><Badge color={st.color}>{st.label}</Badge></td>
+                      <td>
+                        <div className="chips">
+                          {(e.modulos || []).length === 0 && <span className="chip">Nenhum</span>}
+                          {(e.modulos || []).map((m) => <span key={m} className="chip">{labelModulo(m)}</span>)}
+                        </div>
+                      </td>
+                      <td className="num">{dataBr(e.created_at)}</td>
+                      <td style={{ textAlign: 'right' }}>
+                        <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
+                          <button title="Editar empresa, módulos e usuários" aria-label={`Editar ${e.nome}`} onClick={() => setEditando(e)}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></svg>
+                          </button>
+                          <button title="Acessar como esta empresa" aria-label={`Acessar como ${e.nome}`} onClick={() => acessarComo(e)}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
+                          </button>
+                          <button title="Deletar empresa (confirme digitando o nome)" aria-label={`Deletar ${e.nome}`} className="danger" onClick={() => deletar(e.id, e.nome)}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6" /></svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
-      {modalOpen && (
+      {editando && (
+        <EditarEmpresa
+          key={editando.id}
+          empresa={editando}
+          planos={planos}
+          onClose={() => setEditando(null)}
+          onSalva={(salva) => { setEmpresas((l) => l.map((x) => (x.id === salva.id ? salva : x))); setEditando(null) }}
+        />
+      )}
+
+      {modalNova && (
         <Modal
-          title="Nova Empresa"
-          subtitle="Cliente entra como Ativo por padrão"
-          onClose={() => setModalOpen(false)}
-          footer={
+          title={modalNova.solicitacao ? `Nova empresa para ${modalNova.solicitacao.nome}` : 'Nova empresa'}
+          subtitle={modalNova.solicitacao ? 'O e-mail da solicitação entra como convite de Dono' : 'Cliente entra como Ativo'}
+          onClose={() => setModalNova(null)}
+          maxW={680}
+          footer={(
             <>
-              <button className="btn btn-ghost" onClick={() => setModalOpen(false)}>Cancelar</button>
+              <button className="btn btn-ghost" onClick={() => setModalNova(null)}>Cancelar</button>
               <button className="btn btn-primary" onClick={criar} disabled={saving}>{saving ? 'Criando…' : 'Criar empresa'}</button>
             </>
-          }
+          )}
         >
           <div style={{ display: 'grid', gap: 14 }}>
-            <Field label="Nome da empresa *">
-              <input value={form.nome} onChange={(ev) => setForm({ ...form, nome: ev.target.value })} placeholder="Empresa LTDA" />
+            <Field label="Nome da empresa *"><input id="adm-n-nome" value={modalNova.nome} onChange={(ev) => setModalNova({ ...modalNova, nome: ev.target.value })} placeholder="Empresa LTDA" /></Field>
+            <Field label="CNPJ / CPF"><input id="adm-n-doc" value={modalNova.documento} onChange={(ev) => setModalNova({ ...modalNova, documento: ev.target.value })} placeholder="00.000.000/0001-00" /></Field>
+            <Field label="Plano">
+              <select id="adm-n-plano" value={modalNova.planoId} onChange={(ev) => setModalNova({ ...modalNova, planoId: ev.target.value })}>
+                <option value="">Sem plano</option>
+                {planos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+              </select>
             </Field>
-            <Field label="CNPJ">
-              <input value={form.documento} onChange={(ev) => setForm({ ...form, documento: ev.target.value })} placeholder="00.000.000/0001-00" />
-            </Field>
+            <div>
+              <div style={{ fontWeight: 600, fontSize: '.85rem', marginBottom: 8 }}>Módulos contratados</div>
+              <ChecksModulos valor={modalNova.modulos} onChange={(modulos) => setModalNova({ ...modalNova, modulos })} />
+            </div>
           </div>
         </Modal>
       )}

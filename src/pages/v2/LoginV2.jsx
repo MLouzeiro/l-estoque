@@ -98,7 +98,7 @@ export default function LoginV2() {
 
             <div className="login-foot">
               <Link to="/reset-senha">Esqueci minha senha</Link>
-              <span className="kbd">Ctrl K para buscar</span>
+              <Link to="/quero-assinar">Ainda não é cliente? Quero assinar</Link>
             </div>
           </div>
         </div>
