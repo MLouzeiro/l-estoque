@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-21T14:52:03.404Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-21T15:47:38.145Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -878,6 +878,10 @@ window.LIA_CONHECIMENTO = {
         }
       ],
       "duvidas": [
+        {
+          "pergunta": "Quem vê cada módulo no menu?",
+          "resposta": "Donos, administradores e gestores veem todos os módulos contratados pela empresa. Os demais membros veem só os módulos marcados nas permissões deles. Se alguém tentar abrir pelo endereço uma tela sem permissão, aparece o aviso \"Sem permissão para esta tela\"."
+        },
         {
           "pergunta": "Um vendedor precisa ter acesso ao Financeiro?",
           "resposta": "Não. Você pode liberar apenas PDV, Produtos e CRM para o perfil comercial, mantendo o Financeiro restrito."

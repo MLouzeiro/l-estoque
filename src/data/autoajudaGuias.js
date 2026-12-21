@@ -672,6 +672,10 @@ export const GUIAS_AUTOAJUDA = [
     ],
     duvidas: [
       {
+        pergunta: 'Quem vê cada módulo no menu?',
+        resposta: 'Donos, administradores e gestores veem todos os módulos contratados pela empresa. Os demais membros veem só os módulos marcados nas permissões deles. Se alguém tentar abrir pelo endereço uma tela sem permissão, aparece o aviso "Sem permissão para esta tela".',
+      },
+      {
         pergunta: 'Um vendedor precisa ter acesso ao Financeiro?',
         resposta: 'Não. Você pode liberar apenas PDV, Produtos e CRM para o perfil comercial, mantendo o Financeiro restrito.',
       },

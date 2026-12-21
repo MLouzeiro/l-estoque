@@ -17,6 +17,8 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [bloqueado, setBloqueado] = useState(false);
   const [permissoes, setPermissoes] = useState([]); 
+  const [isOrgAdmin, setIsOrgAdmin] = useState(false); // dono/admin/gestor ou is_admin (igual a app_is_org_admin)
+  const [permissoesProntas, setPermissoesProntas] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [empresasDisponiveis, setEmpresasDisponiveis] = useState([]);
   const [empresaOriginal, setEmpresaOriginal] = useState(null); // empresa original do super admin
@@ -171,12 +173,13 @@ export function AuthProvider({ children }) {
     try {
       const { data, error } = await supabase
         .from('perfis')
-        .select('permissoes, cargo') 
+        .select('permissoes, cargo, is_admin') 
         .eq('id', userId)
         .single();
       
       if (error) throw error;
 
+      setIsOrgAdmin(['dono', 'admin', 'gestor'].includes(data.cargo) || data.is_admin === true);
       if (data.cargo === 'super_admin') {
          setPermissoes([...PERMISSOES_SUPER_ADMIN]);
       } else {
@@ -187,6 +190,9 @@ export function AuthProvider({ children }) {
     } catch (err) {
       console.error("Erro permissões:", err);
       setPermissoes([]); 
+      setIsOrgAdmin(false);
+    } finally {
+      setPermissoesProntas(true);
     }
   }
 
@@ -198,6 +204,9 @@ export function AuthProvider({ children }) {
     // Super admin sempre tem acesso
     if (permissoes.includes('admin')) return true;
     
+    // Admin da organização acessa todo módulo contratado pela empresa
+    if (isOrgAdmin) return temModulo(empresa, moduloId);
+
     // Verificar permissão do usuário
     if (!permissoes.includes(moduloId)) return false;
     
@@ -272,6 +281,8 @@ export function AuthProvider({ children }) {
         setAssinatura(null);
         setPlano(null);
         setPermissoes([]);
+        setIsOrgAdmin(false);
+        setPermissoesProntas(false);
       }
     });
 
@@ -293,6 +304,8 @@ export function AuthProvider({ children }) {
       voltarEmpresaOriginal,
       signOut,
       verificarAcessoModulo,
+      isOrgAdmin,
+      permissoesProntas,
       podeAdicionarUsuario,
       podeAdicionarProduto,
       refreshEmpresa,

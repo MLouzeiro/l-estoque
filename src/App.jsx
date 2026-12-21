@@ -75,6 +75,19 @@ const ModuloBloqueado = ({ modulo }) => (
   </div>
 );
 
+const SemPermissaoModulo = () => (
+  <div className="min-h-[400px] flex items-center justify-center p-8">
+    <div className="max-w-md w-full bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 p-8 text-center">
+      <div className="w-16 h-16 mx-auto mb-6 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center">
+        <span className="text-3xl">🔒</span>
+      </div>
+      <h2 className="text-xl font-bold text-slate-800 dark:text-white mb-2">Sem permissão para esta tela</h2>
+      <p className="text-slate-500 dark:text-slate-400 mb-6">Seu usuário não tem acesso a este módulo. Peça ao administrador da empresa para liberar em Equipe &amp; Permissões.</p>
+      <a href="/" className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-purple-600 text-white rounded-lg font-bold hover:bg-purple-700 transition-colors">Voltar ao início</a>
+    </div>
+  </div>
+);
+
 // --- COMPONENTES DE PROTEÇÃO ---
 
 const PrivateRoute = () => {
@@ -96,12 +109,12 @@ const PrivateRoute = () => {
 
 /**
  * Rota protegida por módulo (assinatura + edição)
- * Verifica se a empresa tem acesso ao módulo e se ele está disponível na edição
+ * Verifica edição, módulo contratado pela empresa e permissão do usuário
  */
 const ModuloRoute = ({ modulo, children }) => {
-  const { empresa, loading } = useAuth();
+  const { empresa, loading, user, permissoesProntas, verificarAcessoModulo } = useAuth();
 
-  if (loading) {
+  if (loading || (user && !permissoesProntas)) {
     return (
       <div className="min-h-[400px] flex items-center justify-center">
         <div className="w-10 h-10 border-4 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
@@ -117,6 +130,11 @@ const ModuloRoute = ({ modulo, children }) => {
   // Verificar se a empresa tem acesso ao módulo
   if (!temModulo(empresa, modulo)) {
     return <ModuloBloqueado modulo={modulo} />;
+  }
+
+  // Verificar a permissão do usuário (mesma regra do menu)
+  if (!verificarAcessoModulo(modulo)) {
+    return <SemPermissaoModulo />;
   }
 
   return children || <Outlet />;
