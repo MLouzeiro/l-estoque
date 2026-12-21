@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabaseClient";
+import { normalizarFoodConfig } from "../utils/foodConfig";
 
 export async function listarEmpresas() {
   const { data, error } = await supabase
@@ -58,4 +59,50 @@ export async function uploadLogo(empresaId, file) {
   await atualizarOrganizacao(empresaId, { logo_url: urlData.publicUrl });
 
   return urlData.publicUrl;
+}
+
+// --- Configuração de atendimento (food service, migration 026) ---------------
+
+const CODIGOS_RECURSO_AUSENTE = ["42703", "PGRST204", "PGRST205", "42P01"];
+
+function recursoAusente(error) {
+  if (!error) return false;
+  if (CODIGOS_RECURSO_AUSENTE.includes(String(error.code || ""))) return true;
+  return /food_config/i.test(String(error.message || "")) &&
+    /does not exist|could not find|schema cache/i.test(String(error.message || ""));
+}
+
+export async function obterFoodConfig(organizacaoId) {
+  if (!organizacaoId) return normalizarFoodConfig(null);
+  const { data, error } = await supabase
+    .from("organizacoes")
+    .select("food_config")
+    .eq("id", organizacaoId)
+    .maybeSingle();
+  if (error) {
+    if (recursoAusente(error)) return normalizarFoodConfig(null);
+    throw new Error("Não foi possível carregar a configuração de atendimento.");
+  }
+  return normalizarFoodConfig(data?.food_config);
+}
+
+export async function salvarFoodConfig(organizacaoId, config) {
+  if (!organizacaoId) throw new Error("Empresa inválida.");
+  const normalizado = normalizarFoodConfig(config);
+  const { data, error } = await supabase
+    .from("organizacoes")
+    .update({ food_config: normalizado })
+    .eq("id", organizacaoId)
+    .select("food_config");
+  if (error) {
+    if (recursoAusente(error)) {
+      throw new Error("Configuração de atendimento indisponível: atualize o banco de dados (migration 026).");
+    }
+    if (error.code === "P0001" && error.message) throw new Error(String(error.message));
+    throw new Error("Não foi possível salvar a configuração de atendimento.");
+  }
+  if (!data?.length) {
+    throw new Error("Somente o administrador da empresa pode alterar a configuração de atendimento.");
+  }
+  return normalizarFoodConfig(data[0]?.food_config ?? normalizado);
 }

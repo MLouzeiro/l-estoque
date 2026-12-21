@@ -73,6 +73,9 @@ export function montarItensPedidoUnificado(carrinho = []) {
   });
 }
 
+// Modalidades que o PDV pode lançar (delivery segue pelo catálogo/pedidos).
+export const MODALIDADES_PDV = Object.freeze(["pdv", "consumo_local", "retirada", "mesa", "comanda"]);
+
 export function montarPayloadVendaPdv({
   organizacaoId,
   carrinho = [],
@@ -83,34 +86,49 @@ export function montarPayloadVendaPdv({
   unidadeId = null,
   cliente = "Consumidor Final",
   idempotencyKey = null,
+  modalidade = "pdv",
+  mesaRef = null,
+  comandaRef = null,
 } = {}) {
   if (!organizacaoId) throw new Error("Organização não informada.");
   const itens = montarItensPedidoUnificado(carrinho);
   if (!itens.length) throw new Error("Carrinho vazio.");
+  const mod = MODALIDADES_PDV.includes(modalidade) ? modalidade : "pdv";
+  // Mesa/comanda: lança na conta e paga no fim (fecharConta).
+  const lancaNaConta = mod === "mesa" || mod === "comanda";
   const forma = String(formaPagamento ?? "").trim();
-  if (!forma) throw new Error("Forma de pagamento obrigatória.");
+  if (!forma && !lancaNaConta) throw new Error("Forma de pagamento obrigatória.");
+  const mesa = String(mesaRef ?? "").trim();
+  const comanda = String(comandaRef ?? "").trim();
+  if (mod === "mesa" && !mesa) throw new Error("Selecione a mesa.");
+  if (mod === "comanda" && (!comanda || comanda.length > 20)) {
+    throw new Error("Informe o número da comanda (até 20 caracteres).");
+  }
 
   const payload = {
     organizacao_id: organizacaoId,
     origem: "pdv",
-    modalidade: "pdv",
+    modalidade: mod,
     forma_entrega: "retirada",
     cliente: String(cliente || "Consumidor Final").trim() || "Consumidor Final",
     itens,
     desconto: Math.max(0, normalizarNumero(desconto)),
     taxa_servico: 0,
-    forma_pagamento: forma,
+    forma_pagamento: forma || "pix",
     parcelas: Math.max(1, Math.floor(Number(parcelas) || 1)),
-    confirmar_pagamento: true,
+    confirmar_pagamento: !lancaNaConta,
     exigir_disponivel: false,
     idempotency_key: idempotencyKey || gerarChaveIdempotencia("pdv"),
   };
 
   const unidade = String(unidadeId ?? "").trim();
   if (unidade) payload.unidade_id = unidade;
+  if (mod === "mesa") payload.mesa_ref = mesa.slice(0, 80);
+  if (mod === "comanda") payload.comanda_ref = comanda;
 
   if (
-    valorRecebido !== null
+    !lancaNaConta
+    && valorRecebido !== null
     && valorRecebido !== undefined
     && String(valorRecebido).trim() !== ""
   ) {
@@ -364,4 +382,177 @@ export async function consultarStatusPedido(vendaId) {
   });
   if (error) throw error;
   return data || null;
+}
+
+// --- Food service: contas (mesa/comanda) e cozinha (migration 026) -----------
+
+const CODIGOS_RECURSO_AUSENTE = ["42703", "PGRST202", "PGRST204", "PGRST205", "42883", "42P01"];
+
+function recursoAusente(error) {
+  return !!error && CODIGOS_RECURSO_AUSENTE.includes(String(error.code || ""));
+}
+
+// Só mensagens das nossas RPCs (raise exception, P0001) chegam ao usuário.
+function erroAmigavel(error, padrao) {
+  if (error?.code === "P0001" && error?.message) return new Error(String(error.message));
+  if (String(error?.code || "") === "42501") {
+    return new Error("Você não tem permissão para esta ação. Fale com o administrador.");
+  }
+  return new Error(padrao);
+}
+
+export const TIPOS_CONTA = Object.freeze(["mesa", "comanda"]);
+export const STATUS_COZINHA = Object.freeze(["aguardando_confirmacao", "em_preparo", "pronto"]);
+
+export async function listarContasAbertas(organizacaoId) {
+  if (!organizacaoId) return [];
+  const orgId = validarUuid(organizacaoId, "Empresa inválida.");
+  const { data, error } = await supabase.rpc("listar_contas_abertas", {
+    p_organizacao_id: orgId,
+  });
+  if (error) {
+    if (recursoAusente(error)) return [];
+    throw erroAmigavel(error, "Não foi possível carregar as contas abertas.");
+  }
+  const lista = typeof data === "string" ? JSON.parse(data) : data;
+  if (!Array.isArray(lista)) return [];
+  return lista.map((conta) => ({
+    tipo: conta.tipo === "comanda" ? "comanda" : "mesa",
+    ref: String(conta.ref ?? ""),
+    pedidos: Number(conta.pedidos) || 0,
+    total: Math.round((Number(conta.total) || 0) * 100) / 100,
+    aberta_desde: conta.aberta_desde || null,
+    venda_ids: Array.isArray(conta.venda_ids) ? conta.venda_ids : [],
+  }));
+}
+
+export async function fecharConta({
+  organizacaoId,
+  tipo,
+  ref,
+  formaPagamento,
+  valorRecebido = null,
+} = {}) {
+  const orgId = validarUuid(organizacaoId, "Empresa inválida.");
+  if (!TIPOS_CONTA.includes(tipo)) throw new Error("Tipo de conta inválido.");
+  const referencia = String(ref ?? "").trim();
+  if (!referencia || referencia.length > 80) throw new Error("Informe a mesa ou a comanda.");
+  const forma = String(formaPagamento ?? "").trim();
+  if (!forma) throw new Error("Informe a forma de pagamento.");
+
+  let recebido = null;
+  if (valorRecebido !== null && valorRecebido !== undefined && valorRecebido !== "") {
+    recebido = normalizarNumero(valorRecebido);
+    if (recebido < 0) throw new Error("Valor recebido inválido.");
+    recebido = Math.round(recebido * 100) / 100;
+  }
+
+  const { data, error } = await supabase.rpc("fechar_conta", {
+    p_organizacao_id: orgId,
+    p_tipo: tipo,
+    p_ref: referencia,
+    p_forma_pagamento: forma,
+    p_valor_recebido: recebido,
+  });
+  if (error) {
+    if (recursoAusente(error)) {
+      throw new Error("Fechamento de conta indisponível: atualize o banco de dados (migration 026).");
+    }
+    throw erroAmigavel(error, "Não foi possível fechar a conta. Tente novamente.");
+  }
+  const r = typeof data === "string" ? JSON.parse(data) : data || {};
+  return {
+    vendas_pagas: Number(r.vendas_pagas) || 0,
+    total: Number(r.total) || 0,
+    troco: Number(r.troco) || 0,
+  };
+}
+
+const SELECT_COZINHA_BASE = `
+  id, organizacao_id, cliente, status, status_operacional, pagamento_status,
+  modalidade, origem, forma_entrega, mesa_ref, comanda_ref, observacoes, total, created_at,
+  venda_itens ( id, nome_produto, qtd, opcoes, observacoes )
+`;
+const SELECT_COZINHA = SELECT_COZINHA_BASE.replace("created_at,", "created_at, senha_chamada,");
+
+function mapearPedidoCozinha(v) {
+  return {
+    id: v.id,
+    cliente: v.cliente || null,
+    status_operacional: v.status_operacional,
+    pagamento_status: v.pagamento_status || null,
+    modalidade: v.modalidade || "pdv",
+    origem: v.origem || null,
+    forma_entrega: v.forma_entrega || null,
+    mesa_ref: v.mesa_ref || null,
+    comanda_ref: v.comanda_ref || null,
+    senha_chamada: v.senha_chamada ?? null,
+    observacoes: v.observacoes || null,
+    total: v.total === null || v.total === undefined ? null : Number(v.total),
+    created_at: v.created_at,
+    itens: (v.venda_itens || []).map((i) => ({
+      id: i.id,
+      nome: i.nome_produto || "Item",
+      quantidade: Number(i.qtd) || 1,
+      opcoes: i.opcoes ?? null,
+      observacoes: i.observacoes || null,
+    })),
+  };
+}
+
+export async function listarPedidosCozinha(organizacaoId) {
+  if (!organizacaoId) return [];
+  const orgId = validarUuid(organizacaoId, "Empresa inválida.");
+  const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const consultar = (select) =>
+    supabase
+      .from("vendas")
+      .select(select)
+      .eq("organizacao_id", orgId)
+      .in("status_operacional", STATUS_COZINHA)
+      .gte("created_at", desde)
+      .order("created_at", { ascending: true })
+      .limit(200);
+
+  let { data, error } = await consultar(SELECT_COZINHA);
+  if (error && recursoAusente(error)) {
+    ({ data, error } = await consultar(SELECT_COZINHA_BASE));
+  }
+  if (error) throw erroAmigavel(error, "Não foi possível carregar os pedidos da cozinha.");
+  return (data || [])
+    .filter((v) => !["cancelada", "cancelado"].includes(v.status))
+    .map(mapearPedidoCozinha);
+}
+
+// Busca um pedido no formato da cozinha (usado para imprimir o cupom fora da tela da cozinha).
+export async function obterPedidoCozinha(vendaId) {
+  const id = validarUuid(vendaId, "Pedido inválido.");
+  const consultar = (select) => supabase.from("vendas").select(select).eq("id", id).maybeSingle();
+  let { data, error } = await consultar(SELECT_COZINHA);
+  if (error && recursoAusente(error)) {
+    ({ data, error } = await consultar(SELECT_COZINHA_BASE));
+  }
+  if (error) throw erroAmigavel(error, "Não foi possível carregar o pedido para impressão.");
+  return data ? mapearPedidoCozinha(data) : null;
+}
+
+// onStatus (opcional) recebe "SUBSCRIBED" | "CHANNEL_ERROR" | "TIMED_OUT" | "CLOSED";
+// em erro o chamador deve cair para polling (listarPedidosCozinha).
+export function assinarPedidosCozinha(organizacaoId, onChange, onStatus) {
+  if (!organizacaoId || typeof onChange !== "function") return () => {};
+  if (typeof supabase.channel !== "function") return () => {};
+  const orgId = validarUuid(organizacaoId, "Empresa inválida.");
+  const canal = supabase
+    .channel(`cozinha-vendas-${orgId}`)
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "vendas", filter: `organizacao_id=eq.${orgId}` },
+      (payload) => onChange(payload),
+    )
+    .subscribe((status) => {
+      if (typeof onStatus === "function") onStatus(status);
+    });
+  return () => {
+    if (typeof supabase.removeChannel === "function") supabase.removeChannel(canal);
+  };
 }
