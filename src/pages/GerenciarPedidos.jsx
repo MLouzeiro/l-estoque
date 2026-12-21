@@ -121,7 +121,22 @@ const FILTROS_STATUS = [
   { id: "cancelados", label: "Cancelados" },
 ];
 
+const CONFIRMA_PAGAMENTO_MESA = "Confirmar que o pagamento foi recebido e baixar o estoque?";
+
+function pedidoDeMesa(pedido) {
+  return Boolean(pedido?.mesa_ref);
+}
+
 function statusEfetivo(pedido) {
+  // Pedido de mesa paga no fim: o status operacional anda antes do pagamento.
+  if (
+    pedidoDeMesa(pedido)
+    && pedido.status === "pendente_pagamento"
+    && pedido.status_operacional
+    && pedido.status_operacional !== "aguardando_confirmacao"
+  ) {
+    return pedido.status_operacional;
+  }
   if (pedido.status === "pendente_pagamento") return "pendente_pagamento";
   if (pedido.status_operacional) return pedido.status_operacional;
   if (pedido.status === "concluida") return "finalizado";
@@ -145,6 +160,21 @@ function passaFiltroStatus(pedido, filtro) {
 
 function proximaAcao(pedido) {
   const status = statusEfetivo(pedido);
+  if (pedidoDeMesa(pedido)) {
+    const pago = pedido.pagamento_status === "pago";
+    if (STATUS_PENDENTES.includes(status)) {
+      return {
+        tipo: "status",
+        status: "em_preparo",
+        label: "Aceitar pedido",
+        confirmacao: "Enviar este pedido para preparo?",
+        Icone: CheckCircle,
+      };
+    }
+    if (status === "pronto" && !pago) {
+      return { tipo: "confirmar", label: "Receber pagamento", confirmacao: CONFIRMA_PAGAMENTO_MESA, Icone: CheckCircle };
+    }
+  }
   if (STATUS_PENDENTES.includes(status)) {
     const aceitarOnline = pedido.origem === "online" && status !== "pendente_pagamento";
     return {
@@ -183,6 +213,7 @@ export default function GerenciarPedidos() {
   const [filtroStatus, setFiltroStatus] = useState("todos");
   const [filtroCanal, setFiltroCanal] = useState("todos");
   const [filtroModalidade, setFiltroModalidade] = useState("todos");
+  const [soMesa, setSoMesa] = useState(false);
   const [acaoId, setAcaoId] = useState(null);
   const orgIdRef = useRef(null);
 
@@ -253,14 +284,18 @@ export default function GerenciarPedidos() {
 
   async function executarAcao(pedido, acao) {
     if (!acao || acaoId) return;
-    if (acao.tipo === "confirmar") {
+    if (acao.confirmacao) {
+      if (!window.confirm(acao.confirmacao)) return;
+    } else if (acao.tipo === "confirmar") {
       if (!window.confirm("Confirmar o pagamento e baixar o estoque deste pedido?")) return;
     }
 
     setAcaoId(pedido.id);
     try {
       if (acao.tipo === "confirmar") {
-        if (pedido.origem === "online" && statusEfetivo(pedido) !== "pendente_pagamento") {
+        if (pedidoDeMesa(pedido)) {
+          await confirmarPagamentoPedido(pedido.id);
+        } else if (pedido.origem === "online" && statusEfetivo(pedido) !== "pendente_pagamento") {
           await aceitarPedidoOnline(pedido.id);
         } else {
           await confirmarPagamentoPedido(pedido.id);
@@ -270,7 +305,12 @@ export default function GerenciarPedidos() {
       }
       await carregarPedidos(true);
     } catch (error) {
-      alert(error.message || "Não foi possível atualizar o pedido.");
+      const msg = String(error?.message || "");
+      if (pedidoDeMesa(pedido) && /confirme o pagamento/i.test(msg)) {
+        alert("Este pedido de mesa ainda precisa do pagamento antes de avançar. Use \"Receber pagamento\".");
+      } else {
+        alert(msg || "Não foi possível atualizar o pedido.");
+      }
     } finally {
       setAcaoId(null);
     }
@@ -299,6 +339,7 @@ export default function GerenciarPedidos() {
     if (!passaFiltroStatus(pedido, filtroStatus)) return false;
     if (filtroCanal !== "todos" && pedido.origem !== filtroCanal) return false;
     if (filtroModalidade !== "todos" && pedido.modalidade !== filtroModalidade) return false;
+    if (soMesa && !pedido.mesa_ref) return false;
     return true;
   });
 
@@ -371,6 +412,11 @@ export default function GerenciarPedidos() {
             ))}
           </select>
 
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <input type="checkbox" checked={soMesa} onChange={(event) => setSoMesa(event.target.checked)} />
+            Só pedidos de mesa
+          </label>
+
           <button
             type="button"
             onClick={() => carregarPedidos()}
@@ -410,6 +456,11 @@ export default function GerenciarPedidos() {
                   <div className="flex flex-col justify-between gap-4 md:flex-row">
                     <div className="min-w-0 flex-1">
                       <div className="mb-2 flex flex-wrap items-center gap-2">
+                        {pedido.mesa_ref && (
+                          <span className="rounded-full bg-violet-600 px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
+                            {/^mesa\b/i.test(pedido.mesa_ref) ? pedido.mesa_ref : `Mesa ${pedido.mesa_ref}`}
+                          </span>
+                        )}
                         <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${info.classe}`}>
                           <Icone size={14} /> {info.label}
                         </span>
@@ -433,11 +484,6 @@ export default function GerenciarPedidos() {
                           {" · "}
                           {MODALIDADES[pedido.modalidade] || pedido.modalidade || "Modalidade não informada"}
                         </p>
-                        {pedido.mesa_ref && (
-                          <p className="font-semibold text-violet-700 dark:text-violet-300">
-                            Mesa: {pedido.mesa_ref}
-                          </p>
-                        )}
                         {pedido.forma_entrega === "entrega" && endereco && (
                           <p>Entrega: {endereco}</p>
                         )}
@@ -483,6 +529,17 @@ export default function GerenciarPedidos() {
                         >
                           {ocupado ? <Loader2 size={16} className="animate-spin" /> : AcaoIcone ? <AcaoIcone size={16} /> : null}
                           {acao.label}
+                        </button>
+                      )}
+
+                      {pedidoDeMesa(pedido) && pedido.pagamento_status !== "pago" && !pedidoFinalizado(pedido) && acao?.tipo !== "confirmar" && (
+                        <button
+                          type="button"
+                          onClick={() => executarAcao(pedido, { tipo: "confirmar", label: "Receber pagamento", confirmacao: CONFIRMA_PAGAMENTO_MESA })}
+                          disabled={Boolean(acaoId)}
+                          className="rounded-lg border border-emerald-300 px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-500/40 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+                        >
+                          Receber pagamento
                         </button>
                       )}
 

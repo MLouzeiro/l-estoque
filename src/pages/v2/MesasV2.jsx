@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 import QRCode from 'react-qr-code'
 import {
   Copy,
@@ -6,12 +8,16 @@ import {
   Loader,
   Pencil,
   Plus,
+  Printer,
   QrCode,
   RefreshCw,
   Search,
   Trash2,
+  TriangleAlert,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
+import { supabase } from '../../lib/supabaseClient'
+import { listarPedidos } from '../../services/pedidoService'
 import {
   atualizarMesa,
   criarMesa,
@@ -31,6 +37,44 @@ const STATUS_BADGE = {
   reservada: 'blue',
 }
 
+const ATUALIZAR_MS = 20000
+const STATUS_ENCERRADO = ['cancelada', 'cancelado']
+const OPERACIONAL_ENCERRADO = ['finalizado', 'entregue', 'cancelado']
+const FILTROS = [
+  { id: 'todas', label: 'Todas' },
+  { id: 'livre', label: 'Livres' },
+  { id: 'ocupada', label: 'Ocupadas' },
+  { id: 'reservada', label: 'Reservadas' },
+]
+const MSG_NOME_DUPLICADO = 'Já existe uma mesa com esse nome. Use outro nome ou número (ex.: Mesa 12, Varanda 3).'
+const MSG_SALVAR_GENERICO = 'Não foi possível salvar a mesa. Tente novamente.'
+const AVISO_CATALOGO = 'Seu catálogo online está desligado. Os QR Codes das mesas não vão abrir o cardápio até você ativá-lo.'
+
+// Nunca repassa texto do Postgres para a UI.
+function mensagemErroMesa(error, padrao = MSG_SALVAR_GENERICO) {
+  const msg = String(error?.message || '')
+  if (error?.code === '23505' || /mesas_org_nome_unico|duplicate key/i.test(msg)) {
+    return { texto: MSG_NOME_DUPLICADO, campoNome: true }
+  }
+  if (!msg || error?.code || /violates|constraint|relation|column|syntax|permission denied|jwt/i.test(msg)) {
+    return { texto: padrao, campoNome: false }
+  }
+  return { texto: msg, campoNome: /nome/i.test(msg) }
+}
+
+function minutosDesde(iso) {
+  const t = Date.parse(iso || '')
+  if (!Number.isFinite(t)) return null
+  return Math.max(0, Math.round((Date.now() - t) / 60000))
+}
+
+function textoTempo(min) {
+  if (min == null) return ''
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  return `${h}h${String(min % 60).padStart(2, '0')}`
+}
+
 function linkDaMesa(empresaId, mesa) {
   if (!empresaId || !mesa?.token) return ''
   return montarLinkMesa(window.location.origin, empresaId, mesa.token)
@@ -38,6 +82,7 @@ function linkDaMesa(empresaId, mesa) {
 
 export default function MesasV2() {
   const { empresa } = useAuth()
+  const navigate = useNavigate()
   const [mesas, setMesas] = useState([])
   const [loading, setLoading] = useState(true)
   const [busca, setBusca] = useState('')
@@ -47,20 +92,39 @@ export default function MesasV2() {
   const [salvando, setSalvando] = useState(false)
   const [mesaQr, setMesaQr] = useState(null)
   const [acaoId, setAcaoId] = useState(null)
+  const [nomeErro, setNomeErro] = useState('')
+  const [filtro, setFiltro] = useState('todas')
+  const [catalogoAtivo, setCatalogoAtivo] = useState(empresa?.catalogo_ativo !== false)
+  const [abertosPorMesa, setAbertosPorMesa] = useState({})
+  const [impressao, setImpressao] = useState(null) // { modo: 'uma' | 'todas', mesas: [] }
+  const carregouRef = useRef(false)
 
   const empresaId = empresa?.id
 
-  const carregar = useCallback(async () => {
+  const carregar = useCallback(async ({ silencioso = false } = {}) => {
     if (!empresaId) return
     try {
-      setLoading(true)
-      const dados = await listarMesas(empresaId)
+      if (!silencioso) setLoading(true)
+      const [dados, org, pedidos] = await Promise.all([
+        listarMesas(empresaId),
+        supabase.from('organizacoes').select('catalogo_ativo').eq('id', empresaId).maybeSingle(),
+        listarPedidos(empresaId, { modalidade: 'mesa', limite: 100 }).catch(() => []),
+      ])
       setMesas(dados)
+      if (!org?.error && org?.data) setCatalogoAtivo(org.data.catalogo_ativo !== false)
+      const contagem = {}
+      for (const p of pedidos || []) {
+        if (!p?.mesa_ref) continue
+        if (STATUS_ENCERRADO.includes(p.status) || OPERACIONAL_ENCERRADO.includes(p.status_operacional)) continue
+        contagem[p.mesa_ref] = (contagem[p.mesa_ref] || 0) + 1
+      }
+      setAbertosPorMesa(contagem)
     } catch (error) {
       console.error('Erro ao carregar mesas:', error)
-      toast(error?.message || 'Não foi possível carregar as mesas.')
+      if (!silencioso) toast('Não foi possível carregar as mesas.')
     } finally {
-      setLoading(false)
+      if (!silencioso) setLoading(false)
+      carregouRef.current = true
     }
   }, [empresaId])
 
@@ -68,30 +132,84 @@ export default function MesasV2() {
     carregar()
   }, [carregar])
 
+  // Atualiza o salão sozinho, só com a aba visível.
+  useEffect(() => {
+    if (!empresaId) return undefined
+    let timer = null
+    const parar = () => { if (timer) { clearInterval(timer); timer = null } }
+    const iniciar = () => {
+      parar()
+      if (document.visibilityState === 'visible') {
+        timer = setInterval(() => carregar({ silencioso: true }), ATUALIZAR_MS)
+      }
+    }
+    const aoMudarVisibilidade = () => {
+      if (document.visibilityState === 'visible' && carregouRef.current) carregar({ silencioso: true })
+      iniciar()
+    }
+    iniciar()
+    document.addEventListener('visibilitychange', aoMudarVisibilidade)
+    return () => {
+      parar()
+      document.removeEventListener('visibilitychange', aoMudarVisibilidade)
+    }
+  }, [empresaId, carregar])
+
+  // Dispara a impressão depois que o layout de impressão foi montado.
+  useEffect(() => {
+    if (!impressao) return undefined
+    const limpar = () => setImpressao(null)
+    window.addEventListener('afterprint', limpar)
+    const t = setTimeout(() => window.print(), 150)
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('afterprint', limpar)
+    }
+  }, [impressao])
+
   const mesasFiltradas = useMemo(() => {
     const termo = busca.trim().toLowerCase()
-    if (!termo) return mesas
-    return mesas.filter((mesa) =>
+    const porStatus = filtro === 'todas' ? mesas : mesas.filter((m) => m.status === filtro)
+    if (!termo) return porStatus
+    return porStatus.filter((mesa) =>
       [mesa.nome, MESA_STATUS_LABEL[mesa.status], mesa.observacao]
         .filter(Boolean)
         .some((valor) => String(valor).toLowerCase().includes(termo))
     )
-  }, [mesas, busca])
+  }, [mesas, busca, filtro])
 
   const resumo = useMemo(() => ({
     total: mesas.length,
     livres: mesas.filter((m) => m.ativa && m.status === 'livre').length,
     ocupadas: mesas.filter((m) => m.ativa && m.status === 'ocupada').length,
+    reservadas: mesas.filter((m) => m.status === 'reservada').length,
     inativas: mesas.filter((m) => !m.ativa).length,
   }), [mesas])
 
+  function fecharForm() {
+    setModalForm(false)
+    setEditando(null)
+    setNomeErro('')
+  }
+
+  function imprimirMesas(lista, modo) {
+    const ativas = lista.filter((m) => m.ativa && m.token)
+    if (ativas.length === 0) {
+      toast('Nenhuma mesa com QR ativo para imprimir.')
+      return
+    }
+    setImpressao({ modo, mesas: ativas })
+  }
+
   function abrirNova() {
+    setNomeErro('')
     setEditando(null)
     setForm(FORM_VAZIO)
     setModalForm(true)
   }
 
   function abrirEdicao(mesa) {
+    setNomeErro('')
     setEditando(mesa)
     setForm({
       nome: mesa.nome || '',
@@ -117,12 +235,13 @@ export default function MesasV2() {
         setMesas((prev) => [...prev, criada].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')))
         toast('Mesa criada.')
       }
-      setModalForm(false)
-      setEditando(null)
+      fecharForm()
       setForm(FORM_VAZIO)
     } catch (error) {
-      console.error('Erro ao salvar mesa:', error)
-      toast(error?.message || 'Não foi possível salvar a mesa.')
+      console.error('Erro ao salvar mesa:', error?.code || error)
+      const { texto, campoNome } = mensagemErroMesa(error)
+      setNomeErro(campoNome ? texto : '')
+      toast(texto)
     } finally {
       setSalvando(false)
     }
@@ -136,8 +255,8 @@ export default function MesasV2() {
       if (mesaQr?.id === atualizada.id) setMesaQr(atualizada)
       toast(atualizada.ativa ? 'QR da mesa ativado.' : 'QR da mesa desativado.')
     } catch (error) {
-      console.error('Erro ao alterar mesa:', error)
-      toast(error?.message || 'Não foi possível alterar a mesa.')
+      console.error('Erro ao alterar mesa:', error?.code || error)
+      toast(mensagemErroMesa(error, 'Não foi possível alterar a mesa. Tente novamente.').texto)
     } finally {
       setAcaoId(null)
     }
@@ -152,8 +271,8 @@ export default function MesasV2() {
       if (mesaQr?.id === atualizada.id) setMesaQr(atualizada)
       toast('Novo QR gerado.')
     } catch (error) {
-      console.error('Erro ao regenerar QR:', error)
-      toast(error?.message || 'Não foi possível regenerar o QR.')
+      console.error('Erro ao regenerar QR:', error?.code || error)
+      toast(mensagemErroMesa(error, 'Não foi possível gerar um novo QR. Tente novamente.').texto)
     } finally {
       setAcaoId(null)
     }
@@ -168,8 +287,8 @@ export default function MesasV2() {
       if (mesaQr?.id === mesa.id) setMesaQr(null)
       toast('Mesa excluída.')
     } catch (error) {
-      console.error('Erro ao excluir mesa:', error)
-      toast(error?.message || 'Não foi possível excluir a mesa.')
+      console.error('Erro ao excluir mesa:', error?.code || error)
+      toast(mensagemErroMesa(error, 'Não foi possível excluir a mesa. Tente novamente.').texto)
     } finally {
       setAcaoId(null)
     }
@@ -188,17 +307,42 @@ export default function MesasV2() {
 
   const qrLink = linkDaMesa(empresaId, mesaQr)
 
+  const avisoCatalogo = !catalogoAtivo && (
+    <div
+      role="alert"
+      className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-800 sm:flex-row sm:items-center dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+    >
+      <TriangleAlert size={20} className="shrink-0" />
+      <p className="flex-1 text-sm font-semibold">{AVISO_CATALOGO}</p>
+      <button type="button" className="btn btn-primary shrink-0" onClick={() => navigate('/pdv?config=1')}>
+        Ativar catálogo
+      </button>
+    </div>
+  )
+
   return (
     <>
       <PageHead
         title="Mesas & QR Code"
         sub="Crie mesas, imprima o QR de cada uma e receba pedidos pelo catálogo online."
         actions={(
-          <button type="button" className="btn btn-primary" onClick={abrirNova}>
-            <Plus size={16} /> Nova mesa
-          </button>
+          <>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => imprimirMesas(mesas, 'todas')}
+              disabled={loading || mesas.length === 0}
+            >
+              <Printer size={16} /> Imprimir todos os QR
+            </button>
+            <button type="button" className="btn btn-primary" onClick={abrirNova}>
+              <Plus size={16} /> Nova mesa
+            </button>
+          </>
         )}
       />
+
+      {avisoCatalogo && <div className="mb-4">{avisoCatalogo}</div>}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-4">
         <Card className="p-4">
@@ -219,8 +363,30 @@ export default function MesasV2() {
         </Card>
       </div>
 
-      <Card className="p-4 mb-4">
-        <div className="relative max-w-md">
+      <Card className="p-4 mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar mesas por status">
+          {FILTROS.map((f) => {
+            const qtd = f.id === 'todas' ? resumo.total
+              : f.id === 'livre' ? resumo.livres
+                : f.id === 'ocupada' ? resumo.ocupadas
+                  : resumo.reservadas
+            const ativo = filtro === f.id
+            return (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={ativo}
+                onClick={() => setFiltro(f.id)}
+                className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors ${ativo
+                  ? 'border-violet-600 bg-violet-600 text-white'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-violet-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}
+              >
+                {f.label} <span className="opacity-75">({qtd})</span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="relative w-full max-w-md">
           <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
@@ -240,12 +406,12 @@ export default function MesasV2() {
         <Card className="p-10 text-center">
           <QrCode size={40} className="mx-auto mb-3 text-slate-300 dark:text-slate-600" />
           <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">
-            {mesas.length === 0 ? 'Nenhuma mesa cadastrada' : 'Nenhuma mesa encontrada'}
+            {mesas.length === 0 ? 'Nenhuma mesa cadastrada' : 'Nenhuma mesa neste filtro'}
           </h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
             {mesas.length === 0
               ? 'Cadastre a primeira mesa para gerar o QR Code e receber pedidos direto do catálogo.'
-              : 'Tente outro termo de busca.'}
+              : 'Tente outro filtro ou termo de busca.'}
           </p>
           {mesas.length === 0 && (
             <button type="button" className="btn btn-primary mx-auto mt-4" onClick={abrirNova}>
@@ -257,6 +423,8 @@ export default function MesasV2() {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {mesasFiltradas.map((mesa) => {
             const ocupada = acaoId === mesa.id
+            const abertos = abertosPorMesa[mesa.nome] || 0
+            const minutos = mesa.status === 'ocupada' ? minutosDesde(mesa.updated_at) : null
             return (
               <Card key={mesa.id} className="flex flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-3">
@@ -271,6 +439,14 @@ export default function MesasV2() {
                     {!mesa.ativa && <Badge color="red">QR inativo</Badge>}
                   </div>
                 </div>
+
+                {mesa.status === 'ocupada' && (
+                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    {minutos != null && `Último pedido há ${textoTempo(minutos)}`}
+                    {minutos != null && abertos > 0 && ' · '}
+                    {abertos > 0 && `${abertos} ${abertos === 1 ? 'pedido aberto' : 'pedidos abertos'}`}
+                  </p>
+                )}
 
                 <p className="truncate font-mono text-[11px] text-slate-400 dark:text-slate-500">
                   {`?mesa=${mesa.token}`}
@@ -330,13 +506,13 @@ export default function MesasV2() {
         <Modal
           title={editando ? 'Editar mesa' : 'Nova mesa'}
           subtitle="O QR Code é gerado automaticamente para cada mesa."
-          onClose={() => { if (!salvando) { setModalForm(false); setEditando(null) } }}
+          onClose={() => { if (!salvando) fecharForm() }}
           footer={(
             <>
               <button
                 type="button"
                 className="btn btn-ghost"
-                onClick={() => { setModalForm(false); setEditando(null) }}
+                onClick={fecharForm}
                 disabled={salvando}
               >
                 Cancelar
@@ -352,11 +528,20 @@ export default function MesasV2() {
               <input
                 autoFocus
                 value={form.nome}
-                onChange={(event) => setForm((prev) => ({ ...prev, nome: event.target.value }))}
+                onChange={(event) => {
+                  setNomeErro('')
+                  setForm((prev) => ({ ...prev, nome: event.target.value }))
+                }}
                 placeholder="Ex.: Mesa 1, Varanda 3"
                 maxLength={80}
                 required
+                aria-invalid={nomeErro ? 'true' : undefined}
+                aria-describedby={nomeErro ? 'mesa-nome-erro' : undefined}
+                style={nomeErro ? { borderColor: '#dc2626', boxShadow: '0 0 0 2px rgba(220,38,38,.2)' } : undefined}
               />
+              {nomeErro && (
+                <p id="mesa-nome-erro" className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">{nomeErro}</p>
+              )}
             </Field>
             <Field label="Status">
               <select
@@ -400,6 +585,14 @@ export default function MesasV2() {
               <button type="button" className="btn btn-ghost" onClick={() => copiarLink(mesaQr)}>
                 <Copy size={15} /> Copiar link
               </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => imprimirMesas([mesaQr], 'uma')}
+                disabled={!mesaQr.ativa}
+              >
+                <Printer size={15} /> Imprimir QR
+              </button>
               <a
                 className="btn btn-primary"
                 href={qrLink}
@@ -412,6 +605,7 @@ export default function MesasV2() {
           )}
         >
           <div className="flex flex-col items-center gap-4">
+            {avisoCatalogo && <div className="w-full">{avisoCatalogo}</div>}
             {mesaQr.ativa ? (
               <div className="rounded-xl bg-white p-4 shadow-sm">
                 <QRCode value={qrLink} size={240} />
@@ -435,6 +629,48 @@ export default function MesasV2() {
             </p>
           </div>
         </Modal>
+      )}
+
+      {impressao && createPortal(
+        <div id="mesa-print-root" aria-hidden="true">
+          <style>{`
+            #mesa-print-root { display: none; }
+            @media print {
+              @page { size: ${impressao.modo === 'uma' ? 'A6 portrait' : 'A4 portrait'}; margin: ${impressao.modo === 'uma' ? '6mm' : '8mm'}; }
+              body > *:not(#mesa-print-root) { display: none; }
+              #mesa-print-root { display: block; color: #0f172a; background: #fff; font-family: inherit; }
+              #mesa-print-root .mp-pagina { display: grid; grid-template-columns: ${impressao.modo === 'uma' ? '1fr' : '1fr 1fr'}; gap: 6mm; page-break-after: always; break-after: page; }
+              #mesa-print-root .mp-pagina:last-child { page-break-after: auto; break-after: auto; }
+              #mesa-print-root .mp-cartao { border: ${impressao.modo === 'uma' ? '0' : '1px dashed #94a3b8'}; border-radius: 4mm; padding: 5mm; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5mm; min-height: ${impressao.modo === 'uma' ? '130mm' : '132mm'}; break-inside: avoid; }
+              #mesa-print-root .mp-logo { max-height: 14mm; max-width: 40mm; object-fit: contain; }
+              #mesa-print-root .mp-empresa { font-size: 11pt; font-weight: 700; color: #475569; }
+              #mesa-print-root .mp-mesa { font-size: 26pt; font-weight: 900; line-height: 1.1; }
+              #mesa-print-root .mp-qr { width: 6.5cm; height: 6.5cm; }
+              #mesa-print-root .mp-chamada { font-size: 13pt; font-weight: 800; }
+              #mesa-print-root .mp-rodape { font-size: 9pt; color: #64748b; }
+            }
+          `}</style>
+          {Array.from({ length: Math.ceil(impressao.mesas.length / (impressao.modo === 'uma' ? 1 : 4)) }, (_, i) => {
+            const porPagina = impressao.modo === 'uma' ? 1 : 4
+            return (
+              <div key={i} className="mp-pagina">
+                {impressao.mesas.slice(i * porPagina, (i + 1) * porPagina).map((mesa) => (
+                  <div key={mesa.id} className="mp-cartao">
+                    {empresa?.logo_url
+                      ? <img src={empresa.logo_url} alt="" className="mp-logo" />
+                      : <div className="mp-empresa">{empresa?.nome}</div>}
+                    {empresa?.logo_url && <div className="mp-empresa">{empresa?.nome}</div>}
+                    <div className="mp-mesa">{mesa.nome}</div>
+                    <QRCode value={linkDaMesa(empresaId, mesa)} size={256} className="mp-qr" />
+                    <div className="mp-chamada">Aponte a câmera e faça seu pedido</div>
+                    <div className="mp-rodape">Sem fila, sem espera. Peça direto do celular.</div>
+                  </div>
+                ))}
+              </div>
+            )
+          })}
+        </div>,
+        document.body
       )}
     </>
   )

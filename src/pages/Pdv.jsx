@@ -150,6 +150,17 @@ export default function Sistema() {
 
   useEffect(() => { if (user) carregarDados(); }, [user]);
 
+  // Atalho vindo de Mesas & QR (/pdv?config=1): abre as Configurações (catálogo online).
+  useEffect(() => {
+    if (!podeConfigurar) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('config') !== '1') return;
+    setModalConfigOpen(true);
+    params.delete('config');
+    const resto = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${resto ? `?${resto}` : ''}`);
+  }, [podeConfigurar]);
+
     // --- REALTIME E POLLING ---
   useEffect(() => {
     if (!empresa?.id) return;

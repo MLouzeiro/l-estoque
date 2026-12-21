@@ -19,6 +19,12 @@ import {
   resumirOpcoesSalvas,
 } from "../utils/cardapioConfig";
 
+const MSG_MESA_INVALIDA = "Este QR Code não está mais ativo. Chame um atendente para pedir.";
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+function formatBRL(valor) {
+  return BRL.format(Number(valor) || 0);
+}
+
 export default function Catalogo() {
   const { organizacaoSlug } = useParams(); // URL: /catalogo/:organizacaoSlug
   const [searchParams] = useSearchParams();
@@ -43,6 +49,7 @@ export default function Catalogo() {
   const [etapa, setEtapa] = useState("catalogo"); // catalogo | checkout | pagamento | sucesso
   const [pedidoAtual, setPedidoAtual] = useState(null);
   const checkoutIdempotenciaRef = useRef({ assinatura: "", chave: "" });
+  const [mostrarPixMesa, setMostrarPixMesa] = useState(false);
   
   useEffect(() => {
     carregarCatalogo();
@@ -66,7 +73,7 @@ export default function Catalogo() {
       });
 
       if (errCatalogo || !data?.organizacao) {
-        throw new Error(errCatalogo?.message || "Catǭlogo nǜo encontrado");
+        throw new Error("Catálogo não encontrado ou desativado.");
       }
 
       setEmpresa(data.organizacao);
@@ -82,7 +89,8 @@ export default function Catalogo() {
           setMesaErro("");
         } catch (errMesa) {
           setMesa(null);
-          setMesaErro(errMesa?.message || "Mesa inválida ou indisponível.");
+          console.error("Mesa indisponível:", errMesa);
+          setMesaErro(MSG_MESA_INVALIDA);
         }
       } else {
         setMesa(null);
@@ -109,7 +117,7 @@ export default function Catalogo() {
   }
 
   async function finalizarPedido() {
-    if (mesaToken && !mesa) return alert(mesaErro || "Mesa inválida ou indisponível.");
+    if (mesaToken && !mesa) return alert(mesaErro || MSG_MESA_INVALIDA);
     if (!nome) return alert("Preencha seu nome!");
     if (!mesa && !telefone) return alert("Preencha seu WhatsApp!");
     if (!mesa && formaEntrega === 'entrega' && !endereco.trim()) return alert("Informe o endereço de entrega!");
@@ -172,7 +180,7 @@ export default function Catalogo() {
         ? `*Mesa:* ${mesa.nome}`
         : `*Endereço:* ${formaEntrega === 'entrega' ? endereco : 'Retirada no balcão'}`;
       const telefoneLinha = telefone ? `\n*Telefone:* ${telefone}` : '';
-      const msgZap = `*NOVO PEDIDO ${mesa ? 'NA MESA' : 'ONLINE'}!*\nPedido: #${pedido.venda_id.slice(0, 6)}\n\n*Cliente:* ${nome}${telefoneLinha}\n${localPedido}\n\n*Itens:*\n${resumoItens}\n\n*Total:* R$ ${totalPedido.toFixed(2)}\n*Pagamento:* PIX (Aguardando)\n\n_Enviado pelo Catálogo Online_`;
+      const msgZap = `*NOVO PEDIDO ${mesa ? 'NA MESA' : 'ONLINE'}!*\nPedido: #${pedido.venda_id.slice(0, 6)}\n\n*Cliente:* ${nome}${telefoneLinha}\n${localPedido}\n\n*Itens:*\n${resumoItens}\n\n*Total:* ${formatBRL(totalPedido)}\n*Pagamento:* ${mesa ? 'no local' : 'PIX (Aguardando)'}\n\n_Enviado pelo Catálogo Online_`;
 
       const numeroLoja = empresa.telefone;
       let linkZap = null;
@@ -190,13 +198,25 @@ export default function Catalogo() {
         linkZap,
         mesa: mesa?.nome || null,
       });
-      
-      setEtapa('pagamento');
+
+      if (mesa) {
+        setCarrinho([]);
+        setObservacoes("");
+        setMostrarPixMesa(false);
+        setEtapa('mesa_enviado');
+      } else {
+        setEtapa('pagamento');
+      }
       checkoutIdempotenciaRef.current = { assinatura: "", chave: "" };
       
     } catch (error) {
       console.error(error);
-      alert("Erro ao criar pedido: " + error.message);
+      const msg = String(error?.message || "");
+      if (mesa && /mesa/i.test(msg)) {
+        alert(MSG_MESA_INVALIDA);
+      } else {
+        alert("Erro ao criar pedido: " + (msg || "tente novamente."));
+      }
     } finally {
       setLoading(false);
     }
@@ -294,19 +314,19 @@ export default function Catalogo() {
       <div className="max-w-4xl mx-auto p-4">
         {mesa && (
           <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">
-            Você está pedindo na {mesa.nome}. Seu pedido será enviado direto para a cozinha.
+            Você está na {mesa.nome}. Escolha seus itens e envie: a gente leva até você.
           </div>
         )}
         {mesaErro && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-bold text-red-700">
-            {mesaErro} Peça ajuda a um atendente ou escaneie o QR Code novamente.
+            {mesaErro}
           </div>
         )}
 
         {/* ETAPA: CATÁLOGO */}
         {etapa === 'catalogo' && (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-20">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-28">
               {produtos.map(prod => {
                 const imagem = prod.imagemurl || prod.img_url || prod.imagem_url;
                 const comOpcoes = produtoTemOpcoes(prod);
@@ -328,11 +348,11 @@ export default function Catalogo() {
                     <div className="flex justify-between items-center">
                       <div>
                         {comOpcoes && <p className="text-[10px] font-bold uppercase text-slate-400">A partir de</p>}
-                        <span className="text-emerald-600 font-black text-lg">R$ {Number(precoExibido).toFixed(2)}</span>
+                        <span className="text-emerald-600 font-black text-lg">{formatBRL(precoExibido)}</span>
                       </div>
                       <button
                         onClick={() => escolherProduto(prod)}
-                        className="bg-emerald-600 text-white px-3 py-1 rounded-full text-xs font-bold hover:bg-emerald-700"
+                        className="min-h-[44px] bg-emerald-600 text-white px-4 rounded-full text-sm font-bold hover:bg-emerald-700"
                       >
                         Adicionar
                       </button>
@@ -348,17 +368,17 @@ export default function Catalogo() {
               <div className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-2xl p-4">
                 <div className="max-w-4xl mx-auto flex justify-between items-center gap-4">
                   <div className="flex-1">
-                    <p className="text-xs text-slate-500">{totalItens} item(ns)</p>
-                    <p className="text-2xl font-black text-slate-800">R$ {totalCarrinho.toFixed(2)}</p>
+                    <p className="text-xs text-slate-500">{totalItens} {totalItens === 1 ? 'item' : 'itens'}</p>
+                    <p className="text-2xl font-black text-slate-800">{formatBRL(totalCarrinho)}</p>
                   </div>
                   <button
                     onClick={() => {
-                      if (mesaToken && !mesa) return alert(mesaErro || "Mesa inválida ou indisponível.");
+                      if (mesaToken && !mesa) return alert(mesaErro || MSG_MESA_INVALIDA);
                       setEtapa('checkout');
                     }}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-lg font-bold flex items-center gap-2"
+                    className="min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-lg font-bold flex items-center gap-2"
                   >
-                    <ShoppingCart size={20} /> Finalizar Pedido
+                    <ShoppingCart size={20} /> Ver pedido
                   </button>
                 </div>
               </div>
@@ -381,7 +401,7 @@ export default function Catalogo() {
                 <div key={item.cartKey || item.id} className="flex justify-between items-center pb-3 border-b">
                   <div className="flex-1">
                     <p className="font-bold text-sm">{item.nome}</p>
-                    <p className="text-xs text-slate-500">{item.qtd}x R$ {item.preco.toFixed(2)}</p>
+                    <p className="text-xs text-slate-500">{item.qtd}x {formatBRL(item.preco)}</p>
                     {(item.resumo || resumirOpcoesSalvas(item.opcoes)) && (
                       <p className="mt-0.5 text-xs text-slate-500">{item.resumo || resumirOpcoesSalvas(item.opcoes)}</p>
                     )}
@@ -389,26 +409,26 @@ export default function Catalogo() {
                       <p className="mt-0.5 text-xs text-amber-700">Obs.: {item.observacoes}</p>
                     )}
                   </div>
-                  <span className="font-bold">R$ {(item.qtd * item.preco).toFixed(2)}</span>
+                  <span className="font-bold">{formatBRL(item.qtd * item.preco)}</span>
                 </div>
               ))}
               <div className="flex justify-between items-center text-lg font-black pt-2">
                 <span>Total</span>
-                <span className="text-emerald-600">R$ {totalCarrinho.toFixed(2)}</span>
+                <span className="text-emerald-600">{formatBRL(totalCarrinho)}</span>
               </div>
             </div>
 
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1 flex items-center gap-2">
-                  <User size={16} /> Seu Nome *
+                  <User size={16} /> {mesa ? "Seu nome, para chamarmos você *" : "Seu Nome *"}
                 </label>
                 <input
                   type="text"
                   value={nome}
                   onChange={e => setNome(e.target.value)}
                   className="w-full border border-slate-300 rounded-lg p-3"
-                  placeholder="Nome completo"
+                  placeholder={mesa ? "Ex.: Ana" : "Nome completo"}
                   required
                 />
               </div>
@@ -482,7 +502,7 @@ export default function Catalogo() {
                 disabled={loading}
                 className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-lg font-bold text-lg disabled:opacity-50"
               >
-                {loading ? "Processando..." : "Gerar PIX para Pagamento"}
+                {loading ? "Processando..." : mesa ? "Enviar pedido para a cozinha" : "Gerar PIX para Pagamento"}
               </button>
             </div>
           </div>
@@ -492,7 +512,7 @@ export default function Catalogo() {
         {etapa === 'pagamento' && pedidoAtual && (
           <div className="bg-white rounded-xl shadow-lg p-6 max-w-lg mx-auto text-center">
             <h2 className="text-2xl font-bold text-slate-800 mb-2">Pague com PIX</h2>
-            <p className="text-4xl font-black text-emerald-600 mb-6">R$ {Number(pedidoAtual.total ?? totalCarrinho).toFixed(2)}</p>
+            <p className="text-4xl font-black text-emerald-600 mb-6">{formatBRL(pedidoAtual.total ?? totalCarrinho)}</p>
             
             {/* BOTÃO WHATSAPP - NOVO */}
             {pedidoAtual.linkZap && (
@@ -513,7 +533,11 @@ export default function Catalogo() {
               </div>
             )}
             
-            <p className="text-sm text-slate-600 mb-4">Escaneie o QR Code com o app do seu banco</p>
+            {pedidoAtual.pix_qrcode ? (
+              <p className="text-sm text-slate-600 mb-4">Escaneie o QR Code com o app do seu banco</p>
+            ) : (
+              <p className="text-sm text-slate-600 mb-4">A loja vai combinar a forma de pagamento com você.</p>
+            )}
             
             {pedidoAtual.pix_codigo && (
               <div className="bg-slate-50 p-3 rounded-lg mb-4">
@@ -535,6 +559,68 @@ export default function Catalogo() {
               <Loader className="animate-spin" size={16} />
               <span>Aguardando confirmação da loja...</span>
             </div>
+          </div>
+        )}
+
+        {/* ETAPA: PEDIDO DA MESA ENVIADO */}
+        {etapa === 'mesa_enviado' && pedidoAtual && (
+          <div className="bg-white rounded-xl shadow-lg p-6 sm:p-8 max-w-lg mx-auto text-center">
+            <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle className="text-emerald-600" size={48} />
+            </div>
+            <h2 className="text-2xl font-bold text-slate-800 mb-2">Pedido enviado!</h2>
+            <p className="text-slate-600 mb-2">
+              Seu pedido #{String(pedidoAtual.venda_id || '').slice(0, 6)} foi para a cozinha. O pagamento é feito no final, com o atendente.
+            </p>
+            <p className="text-3xl font-black text-emerald-600 mb-6">{formatBRL(pedidoAtual.total)}</p>
+
+            <button
+              type="button"
+              onClick={() => { setPedidoAtual(null); setMostrarPixMesa(false); setEtapa('catalogo'); }}
+              className="min-h-[44px] w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg mb-3"
+            >
+              Pedir mais itens
+            </button>
+
+            {pedidoAtual.linkZap && (
+              <a
+                href={pedidoAtual.linkZap}
+                target="_blank"
+                rel="noreferrer"
+                className="min-h-[44px] w-full border border-emerald-200 text-emerald-700 font-bold py-3 rounded-lg mb-3 flex items-center justify-center gap-2"
+              >
+                <MessageSquare size={18} /> Avisar a loja no WhatsApp
+              </a>
+            )}
+
+            {pedidoAtual.pix_codigo && (
+              <div className="mt-2">
+                {!mostrarPixMesa ? (
+                  <button
+                    type="button"
+                    onClick={() => setMostrarPixMesa(true)}
+                    className="min-h-[44px] text-emerald-700 font-bold text-sm hover:underline"
+                  >
+                    Prefiro pagar agora com PIX
+                  </button>
+                ) : (
+                  <div className="bg-slate-50 p-4 rounded-lg">
+                    <div className="bg-white p-4 rounded-lg mb-3 inline-block border border-slate-100">
+                      <QRCode value={pedidoAtual.pix_qrcode} size={200} />
+                    </div>
+                    <p className="text-sm text-slate-600 mb-2">Escaneie o QR Code com o app do seu banco ou copie o código:</p>
+                    <p className="text-xs font-mono break-all text-slate-700 mb-2 p-2 bg-white rounded border border-slate-200">{pedidoAtual.pix_codigo}</p>
+                    <button
+                      type="button"
+                      onClick={() => { navigator.clipboard.writeText(pedidoAtual.pix_codigo); alert("Código copiado!"); }}
+                      className="min-h-[44px] text-emerald-700 font-bold text-sm"
+                    >
+                      Copiar código
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
