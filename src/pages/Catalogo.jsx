@@ -427,7 +427,7 @@ export default function Catalogo() {
                   type="text"
                   value={nome}
                   onChange={e => setNome(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-3"
+                  className="w-full border border-slate-300 rounded-lg p-3 bg-white text-black placeholder:text-slate-400"
                   placeholder={mesa ? "Ex.: Ana" : "Nome completo"}
                   required
                 />
@@ -441,7 +441,7 @@ export default function Catalogo() {
                   type="tel"
                   value={telefone}
                   onChange={e => setTelefone(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-3"
+                  className="w-full border border-slate-300 rounded-lg p-3 bg-white text-black placeholder:text-slate-400"
                   placeholder="(00) 00000-0000"
                   required={!mesa}
                 />
@@ -475,7 +475,7 @@ export default function Catalogo() {
                       <textarea
                         value={endereco}
                         onChange={e => setEndereco(e.target.value)}
-                        className="w-full border border-slate-300 rounded-lg p-3"
+                        className="w-full border border-slate-300 rounded-lg p-3 bg-white text-black placeholder:text-slate-400"
                         rows={2}
                         placeholder="Rua, número, bairro"
                       />
@@ -491,7 +491,7 @@ export default function Catalogo() {
                 <textarea
                   value={observacoes}
                   onChange={e => setObservacoes(e.target.value)}
-                  className="w-full border border-slate-300 rounded-lg p-3"
+                  className="w-full border border-slate-300 rounded-lg p-3 bg-white text-black placeholder:text-slate-400"
                   rows={2}
                   placeholder="Alguma observação sobre o pedido?"
                 />
