@@ -179,10 +179,10 @@ export const GUIAS_AUTOAJUDA = [
     rota: '/produtos',
     rotas: ['/produtos'],
     titulo: 'Produtos & Estoque',
-    subtitulo: 'Cadastro de itens, preços, estoque mínimo e opções do cardápio online',
+    subtitulo: 'Cadastro de itens, preços, imagens, estoque mínimo e opções do cardápio online',
     resumo:
       'Controle tudo que entra e sai do estoque, cadastre preços de custo e venda, defina estoque mínimo e monte opções de cardápio como tamanhos, sabores, bordas e adicionais.',
-    palavrasChave: ['produto', 'estoque', 'cadastro', 'preco', 'codigo', 'etiqueta', 'minimo', 'cardapio', 'pizzaria', 'tamanho', 'sabor', 'borda', 'adicional', 'opcional', 'obrigatorio'],
+    palavrasChave: ['produto', 'estoque', 'cadastro', 'preco', 'codigo', 'etiqueta', 'minimo', 'cardapio', 'pizzaria', 'tamanho', 'sabor', 'borda', 'adicional', 'opcional', 'obrigatorio', 'imagem', 'foto', 'openverse', 'unidade', 'sigla', 'categoria', 'marca'],
     prints: [
       {
         src: '/ajuda/prints/produtos.png',
@@ -193,7 +193,11 @@ export const GUIAS_AUTOAJUDA = [
     passos: [
       {
         titulo: 'Cadastre um produto em "+ Novo Produto"',
-        detalhe: 'Informe nome, código, preço de venda, custo, quantidade atual e estoque mínimo para alerta.',
+        detalhe: 'Informe nome, código, categoria, marca, preço de venda, custo, quantidade atual, estoque mínimo e a sigla da unidade (UN, CX, KG etc.). As categorias e marcas cadastradas na empresa já aparecem como sugestões.',
+      },
+      {
+        titulo: 'Adicione a imagem do produto',
+        detalhe: 'Envie uma imagem do seu computador ou celular (até 5 MB), cole uma URL ou use "Buscar online" para pesquisar imagens no Openverse. A imagem escolhida aparece na lista de produtos e no catálogo público.',
       },
       {
         titulo: 'Preencha descrição e disponibilidade no cardápio',
@@ -201,7 +205,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Monte as opções do cardápio',
-        detalhe: 'Na seção "Opções do cardápio", adicione grupos prontos de Tamanho, Sabores, Borda ou Adicionais. Defina se o grupo é obrigatório, a quantidade mínima e máxima, e se o preço soma as escolhas ou cobra o maior valor. Para preço por tamanho, deixe o preço do produto em 0 e informe o valor em cada opção.',
+        detalhe: 'Na seção "Opções do cardápio", use "Pizza completa" para adicionar de uma vez Tamanho, Sabores, Borda e Adicionais, ou adicione grupos individuais. Defina se o grupo é obrigatório, a quantidade mínima e máxima, e se o preço soma as escolhas ou cobra o maior valor. Para preço por tamanho, deixe o preço do produto em 0 e informe o valor em cada opção.',
       },
       {
         titulo: 'Filtre itens com estoque crítico',
@@ -219,7 +223,11 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         pergunta: 'Como montar um cardápio de pizzaria com tamanhos, sabores e bordas?',
-        resposta: 'Edite o produto, ative "Exibir no cardápio online" e adicione grupos como Tamanho (escolha única obrigatória, regra de maior valor), Sabores (múltiplo com limite de escolhas), Borda e Adicionais. O catálogo e o PDV passam a pedir as opções antes de adicionar o item.',
+        resposta: 'Edite o produto, ative "Exibir no cardápio online" e use o botão "Pizza completa" para criar Tamanho (escolha única obrigatória, regra de maior valor), Sabores (múltiplo com limite de escolhas), Borda e Adicionais. Ajuste os valores de cada opção. O catálogo e o PDV passam a pedir as opções antes de adicionar o item.',
+      },
+      {
+        pergunta: 'De onde vêm as categorias e marcas do produto?',
+        resposta: 'O formulário carrega as categorias e marcas cadastradas para a sua organização e as globais do sistema, além das que já aparecem nos produtos. Você pode digitar uma nova categoria ou marca diretamente no campo.',
       },
       {
         pergunta: 'Preciso controlar estoque de produtos feitos na hora?',
@@ -675,10 +683,10 @@ export const GUIAS_AUTOAJUDA = [
     rota: '/pedidos',
     rotas: ['/pedidos', '/catalogo', '/relatorios', '/relatorioscontratos'],
     titulo: 'Catálogo Online, Pedidos e Relatórios',
-    subtitulo: 'Pedidos do catálogo, PDV, delivery e retirada em um painel unificado, além de relatórios',
+    subtitulo: 'Pedidos do catálogo, mesas, PDV, delivery e retirada em um painel unificado, além de relatórios',
     resumo:
-      'Receba pedidos do catálogo online e acompanhe vendas de todos os canais no painel de Pedidos, com etapas de preparo, entrega e retirada, filtros e histórico legado somente leitura.',
-    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas', 'delivery', 'retirada', 'status', 'cozinha', 'entrega', 'balcao'],
+      'Receba pedidos do catálogo online e acompanhe vendas de todos os canais no painel de Pedidos, com etapas de preparo, entrega, retirada e mesas, filtros e histórico legado somente leitura.',
+    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas', 'delivery', 'retirada', 'status', 'cozinha', 'entrega', 'balcao', 'mesa', 'qr'],
     prints: [
       {
         src: '/ajuda/prints/pedidos.png',
@@ -694,7 +702,7 @@ export const GUIAS_AUTOAJUDA = [
     passos: [
       {
         titulo: 'Acompanhe pedidos em um painel único',
-        detalhe: 'Pedidos do catálogo online, PDV, balcão, delivery e retirada aparecem juntos, atualizados em tempo real. Use os filtros de status, canal e modalidade para encontrar cada atendimento.',
+        detalhe: 'Pedidos do catálogo online, PDV, balcão, delivery, retirada e mesas aparecem juntos, atualizados em tempo real. Use os filtros de status, canal e modalidade para encontrar cada atendimento.',
       },
       {
         titulo: 'Avance o atendimento até a conclusão',
@@ -729,6 +737,56 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'O que é o Histórico legado?',
         resposta: 'São pedidos antigos anteriores ao painel unificado. Eles ficam visíveis apenas para consulta, sem botões de alteração, enquanto os pedidos novos usam o fluxo unificado.',
+      },
+    ],
+  },
+  {
+    id: 'mesas-qr',
+    categoria: 'gestao',
+    rota: '/mesas',
+    rotas: ['/mesas'],
+    titulo: 'Mesas & QR Code',
+    subtitulo: 'Cadastre mesas, gere QR Codes e receba pedidos direto do salão',
+    resumo:
+      'Crie mesas, imprima o QR Code de cada uma e acompanhe os pedidos feitos pelos clientes no catálogo público com a modalidade Mesa.',
+    palavrasChave: ['mesa', 'mesas', 'qr', 'qrcode', 'salao', 'consumo', 'catalogo', 'pedido', 'garcom', 'cozinha'],
+    prints: [
+      {
+        src: '/ajuda/prints/mesas.png',
+        titulo: 'Gestão de Mesas e QR Codes',
+        legenda: 'Cadastre mesas, acompanhe o status e abra o QR Code para impressão.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Cadastre suas mesas',
+        detalhe: 'Clique em "Nova mesa", informe um nome ou número (ex.: Mesa 1, Varanda 3) e salve. O sistema gera um token exclusivo para o QR Code.',
+      },
+      {
+        titulo: 'Imprima e posicione o QR Code',
+        detalhe: 'Clique em "Ver QR" para abrir o código e o link público. Copie o link ou use o QR para imprimir e colocar na mesa.',
+      },
+      {
+        titulo: 'Acompanhe o status e os pedidos',
+        detalhe: 'Use o status Livre, Ocupada ou Reservada para organizar o salão. Pedidos feitos pelo QR chegam em Catálogo & Pedidos com a modalidade Mesa e o nome da mesa.',
+      },
+      {
+        titulo: 'Controle a disponibilidade do QR',
+        detalhe: 'Use "Desativar QR" para impedir novos pedidos por uma mesa sem excluí-la. "Novo QR" invalida o código anterior e gera outro token.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Como o cliente faz um pedido pela mesa?',
+        resposta: 'Ao escanear o QR Code, o cliente abre o catálogo da sua organização já vinculado à mesa. Ele escolhe os itens, informa o nome e o pedido é registrado com a modalidade Mesa e o nome da mesa.',
+      },
+      {
+        pergunta: 'O QR Code de uma mesa pode ser desativado?',
+        resposta: 'Sim. Desative o QR na tela de Mesas para bloquear novos pedidos daquela mesa. O histórico de pedidos já registrados permanece disponível.',
+      },
+      {
+        pergunta: 'Perdi o QR Code impresso. Como faço?',
+        resposta: 'Abra "Ver QR" novamente na tela de Mesas e imprima o mesmo código. Se precisar invalidar o antigo, use "Novo QR" e imprima o novo.',
       },
     ],
   },
@@ -791,6 +849,7 @@ export function resolverGuiaDaRota(pathname = '/', search = '') {
   if (path.startsWith('/notas-fiscais')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'notas-fiscais')
   if (path.startsWith('/financeiro')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'financeiro')
   if (path.startsWith('/produtos')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'produtos')
+  if (path.startsWith('/mesas')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'mesas-qr')
   if (path.startsWith('/catalogo')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'pedidos-relatorios')
   if (path.startsWith('/ordens-servico')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'ordens-servico')
   if (path.startsWith('/pdv')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'pdv')

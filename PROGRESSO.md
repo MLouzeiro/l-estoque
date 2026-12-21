@@ -98,3 +98,30 @@
 - Validação visual (widget em `http://localhost:8766/integracao/lia/exemplo.html`): personagem completo, mini-avatar no cabeçalho do painel e logo no rodapé; logo pública nítida.
 - Testes 115/115 e build OK; ESLint limpo nos arquivos alterados (restante são erros pré-existentes em telas antigas).
 - Pendente: regenerar `public/ajuda/prints/assistente-lia.png` com `npm run ajuda:prints` (exige app rodando/login).
+
+## Produtos/cardápio e Mesas com QR — 21/12/2026
+- Branch: `feat/food-service-orders-unification` (commits anteriores `21aa88e` e `2c2891b`; alterações desta rodada ainda não commitadas).
+- **Produtos/cardápio (concluído):**
+  - `ProdutosV2.jsx`: remove referências a `unidade`, usa `sigla`; integra `listarCategorias`/`listarMarcas` em vez de arrays fixos.
+  - Upload de imagem própria e URL em `produtoImagemService.js` (bucket assumido `imagens-produtos`, ainda sem validação de RLS/upload real); busca Openverse normalizada em `normalizarImagemOpenverse`.
+  - Normalização de formulário/payload em `src/utils/produtoForm.js` (`normalizarSiglaProduto`, `imagemProduto`, `produtoParaForm`, `montarPayloadProduto`).
+  - Botão `+ Pizza completa` em `EditorCardapioProduto.jsx`.
+  - Testes: `__tests__/utils/produtoForm.test.js` e `__tests__/services/produtoImagemService.test.js`.
+- **Migration 022:** já aplicada em produção; suporta `modalidade`, `mesa_ref`, `comanda_ref` e RPCs de catálogo/PDV.
+- **Mesas/QR Code (implementado, banco pendente):**
+  - `supabase/migrations/023_mesas_qr.sql`: tabela `public.mesas` (token UUID único, status `livre|ocupada|reservada`, `ativa`), RLS por `app_can_access_org`, RPCs públicas `obter_mesa_publica` e `criar_pedido_catalogo_mesa`. Pedido por mesa usa `modalidade='mesa'`, `mesa_ref=<nome>`, `origem='online'`, `forma_entrega='retirada'`, `forma_pagamento='pix'` e marca a mesa como `ocupada` (sem retorno automático para `livre` ao finalizar/cancelar).
+  - **NÃO APLICADA no Supabase remoto:** não há `SUPABASE_DB_PASSWORD`/conexão Postgres disponível neste ambiente. Runtime retorna `PGRST205: Could not find the table 'public.mesas' in the schema cache`. Aplicar manualmente ou disponibilizar credencial.
+  - `src/services/mesaService.js`: CRUD, link público `/catalogo/{orgId}?mesa={token}`, regeneração de token e consulta pública.
+  - `src/pages/v2/MesasV2.jsx`: tela administrativa com resumo, busca, criação/edição, ativação de QR, cópia/abertura do link e modal de QR.
+  - `src/pages/Catalogo.jsx`: lê `?mesa=`, valida token via RPC, exibe banner/erro, bloqueia checkout quando inválido, oculta entrega/endereço e usa `criarPedidoCatalogoMesa`.
+  - `src/pages/GerenciarPedidos.jsx`: exibe `Mesa: ...` e oculta “Retirada no balcão” quando há `mesa_ref`.
+  - `src/App.jsx`: rota `/mesas` criada inicialmente no layout antigo; **corrigido** para `LayoutV2`/`AppShell` sob `ModuloRoute modulo="catalogo"`. O print havia saído sem estilos por causa do layout errado; `mesas.png` foi recapturado e validado visualmente.
+  - `src/components/v2/AppShell.jsx`: ícone e item de menu `Mesas & QR`. O usuário QA não vê o item porque não tem permissão no módulo `catalogo`; owner/admin com acesso deve ver.
+  - `__tests__/services/mesaService.test.js`: 4 testes passando.
+- **Autoajuda/Lia:** novo guia `mesas-qr` e rota mapeada em `src/data/autoajudaGuias.js`; guia `pedidos-relatorios` atualizado; `scripts/ajuda/capturar-prints.mjs` captura `/mesas`; `npm run ajuda:prints` gerou `public/ajuda/prints/mesas.png` (demais prints recapturados; aviso pré-existente de `modal-corrida-uber.png` permanece); `npm run lia:exportar` atualizado (16 guias, 11 sugestões).
+- **Validação final desta rodada:** `npm test` — 20 arquivos / 179 testes passando; `npm run build` — sucesso (warnings pré-existentes de bundle/supabaseClient); ESLint limpo nos arquivos novos (erros restantes em `App.jsx`/`AppShell.jsx` são pré-existentes).
+- **Próximos passos:**
+  1. Aplicar `supabase/migrations/023_mesas_qr.sql` no Supabase e validar `/mesas`, QR público, criação de pedido, status `ocupada` e exibição em `/pedidos`.
+  2. Confirmar bucket/RLS de `imagens-produtos` para upload real de produtos.
+  3. Validar QA com usuário não-admin/owner e, se desejado, definir retorno automático da mesa para `livre` ao concluir/cancelar pedido.
+  4. Commitar as alterações quando aprovado (nada commitado nesta rodada).

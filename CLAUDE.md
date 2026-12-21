@@ -1,0 +1,43 @@
+# CLAUDE.md — L-Estoque / L-Sistema
+
+Leia isto primeiro. Detalhes de NFS-e, tema v2 e pendências estão em `AGENTS.md`; histórico das rodadas em `PROGRESSO.md` (ler só o final).
+
+## Stack
+SPA React 19 + Vite 7 + React Router 7, Tailwind 4, Supabase (Postgres + Auth + Storage + RLS), Vitest 5, Playwright (só prints da Autoajuda). Deploy Vercel (SPA rewrite + função `api/nfse.js`). JS/JSX puro, sem TypeScript.
+
+> ⚠️ `.claude/rules/backend|frontend|tests` falam de Next.js/Prisma/Jest/JWT — herdadas de outro projeto, **não se aplicam**. Valem `convencoes-gerais.md` (autoajuda, formato) e `seguranca.md` no espírito (sem segredos em log, nunca confiar no cliente).
+
+## Comandos
+```bash
+npm run dev                 # Vite
+npm test                    # vitest run (≈20 arquivos / 179 testes)
+npx vitest run <arquivo>    # teste focado
+npm run build && npm run lint   # lint tem erros pré-existentes em telas antigas
+npm run ajuda:prints        # Playwright; exige app rodando + .env.test
+npm run lia:exportar        # sincroniza guias -> integracao/lia
+```
+
+## Arquitetura
+- `src/main.jsx` → `src/App.jsx` (rotas). Telas novas usam `LayoutV2`/`src/components/v2/AppShell.jsx` (menu) + `ModuloRoute modulo="..."`.
+- Rotas públicas: `/login`, `/reset-senha`, `/catalogo/:organizacaoSlug` (aceita `?mesa=<token>`), `/assinar-os/:token`.
+- `src/pages/` (legado) e `src/pages/v2/` (atual: Dashboard, Produtos, Financeiro, Contratos, Notas, OS, CRM, Mesas, Equipe, Ajuda, saude/).
+- `src/services/*Service.js` — único lugar que fala com Supabase (`src/lib/supabaseClient.js`). Funções nomeadas em PT (`listarX`, `criarX`, `atualizarX`), validam entrada e lançam `Error("mensagem PT")`.
+- `src/utils/` — cálculos puros e testáveis (pdv, financeiro, IR, saúde, PDFs, `produtoForm`, `permissoes`).
+- `src/core/` — `moduleRegistry.js`, `ModuleGuard.jsx`, `featureFlags.js`, `editions.js`, `tenantContext.js`.
+- `src/contexts/` — `AuthContext` (perfil: `organizacao_id`, `cargo`; `super_admin`), `EmpresaContext`, `ThemeContext`.
+- `api/nfse.js` + `server/nfse/` — emissão NFS-e no servidor (ver AGENTS.md).
+
+## Banco (supabase/migrations, 001–023)
+- 001 planos · 002 notas · 003–008 financeiro · 009–015 saúde financeira/IR/comprovantes · 016 certificado A1 · 017 comprovantes financeiro · 018 opções de cardápio
+- 019 RLS multi-tenant · 020 catálogo público seguro · 021 RPCs transacionais · 022 pedidos+vendas unificados (`modalidade`, `mesa_ref`, `comanda_ref`) · 023 mesas/QR (**não aplicada no remoto**)
+- Helpers RLS (SQL): `app_can_access_org`, `app_is_org_admin`, `app_is_super_admin`, `app_pode_financeiro`, `app_can_see_pedido/venda/profile`. Políticas novas devem reutilizá-los.
+- Escrita sensível (venda, pedido, estoque) vai por RPC `security definer` (`app_criar_venda_unificada`, `criar_pedido_catalogo_*`), não por insert direto.
+- Nunca editar migration aplicada; criar a próxima numerada (`024_...`).
+
+## Convenções
+- Todo dado filtrado por `organizacao_id`; RLS é a defesa final, mas o service também filtra.
+- Dinheiro: `Number`, 2 casas (`src/utils/money.js`).
+- UI, mensagens, nomes de função e commits em português.
+- Testes em `__tests__/{lib,services,utils,server}/*.test.js`, com `describe`/`it` e mock do supabase quando é service.
+- **Autoajuda obrigatória**: qualquer mudança de tela/fluxo → `src/data/autoajudaGuias.js` + prints + `npx vitest run __tests__/lib/autoajuda.test.js __tests__/utils/assistenteConhecimento.test.js`.
+- Ignorar no contexto: `dist/`, `mockup*/`, `v2-shots/`, `*.pdf/*.png` na raiz, `_expxagents/`, `squads/`, `agents/`, `mcps/`, `sql_*.sql` (legado).
