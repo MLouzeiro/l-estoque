@@ -147,3 +147,11 @@
 - Cozinha `/cozinha`: kanban Novos/Em preparo/Prontos, cronômetro (âmbar >10 min, vermelho >20), som, tela cheia, realtime com polling de reserva, impressão 80/58 mm (automática opcional; silenciosa exige Chrome `--kiosk-printing`). `/pedidos` mostra senha e modalidade. Lia oculta em /cozinha.
 - Limitação: "Servido" na cozinha só esconde o card naquele aparelho; o pedido de conta fica `pronto` até `fechar_conta`.
 - Pendentes: aplicar 025 → 026; depois o agente Cliente testa ponta a ponta (balcão com senha, mesa/comanda + fechar conta, cozinha ao vivo, impressão) e recapturar `pdv.png`/`cozinha.png` com dados.
+
+## 2026-12-21 — Teste ponta a ponta da lanchonete, mesas ao vivo e Super Admin
+- E2E real (org QA) com 025/026: balcão/viagem com senha, cozinha ao vivo, mesa sem pagamento antecipado, comanda, contas abertas com troco, segurança anon/cross-org OK. Dados QA limpos.
+- 027: pedido aberto em mesa (PDV ou QR) marca a mesa Ocupada; 024 passa a liberar mesas do PDV. Validado no banco real.
+- Número do pedido único (#8 primeiros do id) em PDV, cupom, cozinha e /pedidos; senha sempre com 3 dígitos; cozinha mostra "Conta paga" e o número do pedido no card.
+- /mesas ao vivo (realtime mesas + vendas, listar_mesas_salao, fallback 20s).
+- Super Admin refeito: editar empresa (dados, plano, status, módulos), usuários/cargos/permissões, solicitações de adesão; página pública /quero-assinar (028). Super Admin vê todos os módulos.
+- Pendências: aplicar 028; promover o usuário master a super_admin via SQL; regerar pdv.png (script agora abre a aba Caixa) quando houver dados de exemplo.

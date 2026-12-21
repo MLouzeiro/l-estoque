@@ -95,7 +95,11 @@ try {
   await esperarTela()
 
   await salvar('dashboard.png')
-  await irESalvar('/pdv', 'pdv.png')
+  await page.goto(BASE + '/pdv', { waitUntil: 'domcontentloaded' })
+  await esperarTela()
+  await page.getByRole('button', { name: /^Caixa$/ }).first().click().catch(() => {})
+  await esperarTela()
+  await salvar('pdv.png')
   await irESalvar('/produtos', 'produtos.png')
   await irESalvar('/ordens-servico', 'ordens-servico.png')
   await irESalvar('/financeiro', 'financeiro.png')

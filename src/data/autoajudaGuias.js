@@ -714,7 +714,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Mesa e Comanda: paga no fim',
-        detalhe: 'Escolha a mesa ou digite o número da comanda e lance os itens quantas vezes precisar. Cada lançamento vai para a cozinha. No fim, feche a conta no PDV: o sistema soma tudo, recebe o pagamento e calcula o troco.',
+        detalhe: 'Escolha a mesa ou digite o número da comanda e lance os itens quantas vezes precisar. Cada lançamento vai para a cozinha e a mesa passa a aparecer como Ocupada em Mesas & QR. No fim, feche a conta no PDV: o sistema soma tudo, recebe o pagamento e calcula o troco. A mesa volta a Livre quando o último pedido dela é finalizado.',
       },
       {
         titulo: 'Delivery',
@@ -722,7 +722,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Ligue só o que sua loja usa',
-        detalhe: 'Nas configurações do PDV, o administrador da empresa escolhe quais jeitos de atender aparecem, se usa senha de chamada e como a cozinha recebe os pedidos.',
+        detalhe: 'No botão "Ajustes" do PDV, o administrador da empresa escolhe quais jeitos de atender aparecem, se usa senha de chamada e como a cozinha recebe os pedidos.',
       },
       {
         titulo: 'Três opções de cozinha',
@@ -732,7 +732,7 @@ export const GUIAS_AUTOAJUDA = [
     duvidas: [
       {
         pergunta: 'Preciso de uma impressora especial?',
-        resposta: 'Qualquer impressora térmica instalada no computador funciona (papel de 80 mm ou 58 mm). Escolha a largura do papel na tela da cozinha. O cupom sai com a senha, mesa ou comanda, os itens, as observações e o total.',
+        resposta: 'Qualquer impressora térmica instalada no computador funciona (papel de 80 mm ou 58 mm). Escolha a largura do papel na tela da cozinha. O cupom sai com a senha, mesa ou comanda, os itens, as observações, o total e o número do pedido (ex.: #4EEE3133), o mesmo mostrado no PDV, na cozinha e em Catálogo & Pedidos.',
       },
       {
         pergunta: 'Dá para imprimir sozinho, sem clicar?',
@@ -784,7 +784,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Mesa e comanda pagam no fim',
-        detalhe: 'Pedidos de mesa ou comanda só são finalizados depois do pagamento no caixa. Quando já foram servidos, toque em "Servido" para tirá-los da tela; a conta continua aberta.',
+        detalhe: 'Pedidos de mesa ou comanda só são finalizados depois do pagamento no caixa. Quando já foram servidos, toque em "Servido" para tirá-los da tela; a conta continua aberta. Se a conta for fechada com o pedido ainda em preparo, o card mostra "Conta paga": é só terminar e servir.',
       },
       {
         titulo: 'Imprima o cupom',
@@ -950,6 +950,10 @@ export const GUIAS_AUTOAJUDA = [
         resposta: 'Sim. Quando o último pedido aberto da mesa é finalizado ou cancelado em Catálogo & Pedidos, ela volta para Livre automaticamente. Se a mesa tiver mais de um pedido em andamento, continua Ocupada até todos terminarem. Mesas marcadas como Reservada não mudam sozinhas. Evite renomear uma mesa com pedidos abertos: o vínculo é feito pelo nome.',
       },
       {
+        pergunta: 'Preciso atualizar a tela para ver a mesa mudar de status?',
+        resposta: 'Não. Com a marca verde "Ao vivo" no topo de Mesas & QR, a tela muda sozinha quando chega pedido, a conta é fechada ou a mesa é liberada, e cada mesa ocupada mostra há quanto tempo está assim. Se aparecer "Atualização automática", a conexão ao vivo caiu e a tela se atualiza a cada 20 segundos.',
+      },
+      {
         pergunta: 'Perdi o QR Code impresso. Como faço?',
         resposta: 'Abra "Ver QR" novamente na tela de Mesas e imprima o mesmo código. Se precisar invalidar o antigo, use "Novo QR" e imprima o novo.',
       },
@@ -990,6 +994,48 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Como sei quais módulos cada cliente contratou?',
         resposta: 'No Super Admin, cada empresa mostra o plano atual e a lista completa de módulos adquiridos. O status da assinatura (Ativo, Atrasado ou Suspenso) aparece na mesma linha.',
+      },
+    ],
+  },
+  {
+    id: 'super-admin',
+    categoria: 'gestao',
+    rota: '/admin',
+    rotas: ['/admin', '/quero-assinar'],
+    titulo: 'Super Admin & novos clientes',
+    subtitulo: 'Empresas, módulos contratados, usuários e solicitações de adesão',
+    resumo:
+      'Só o usuário Super Admin vê esta tela. Nela você cria e edita empresas, escolhe os módulos contratados, cria usuários com cargo e permissões e acompanha quem pediu para assinar pela página pública Quero assinar.',
+    palavrasChave: ['admin', 'super admin', 'empresa', 'cliente', 'modulos', 'usuario', 'permissao', 'adesao', 'assinar', 'lead', 'plano'],
+    prints: [
+      {
+        src: '/ajuda/prints/quero-assinar.png',
+        titulo: 'Página pública Quero assinar',
+        legenda: 'O interessado preenche os dados e os módulos desejados; o pedido aparece em Super Admin → Solicitações de adesão.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Editar uma empresa',
+        detalhe: 'Na lista de empresas, clique no lápis. Na aba Dados e plano ajuste nome, CNPJ, plano, status e bloqueio; na aba Módulos marque o que o cliente contratou e clique em Salvar empresa.',
+      },
+      {
+        titulo: 'Criar usuários e dar permissões',
+        detalhe: 'Na aba Usuários e permissões, crie o usuário com e-mail, senha inicial e cargo. Dono, Administrador e Gestor veem todos os módulos contratados; para Vendedor/operador, toque nos módulos que ele pode usar.',
+      },
+      {
+        titulo: 'Ver quem quer assinar',
+        detalhe: 'Divulgue o link /quero-assinar (também aparece no login como "Ainda não é cliente? Quero assinar"). Cada pedido entra em Solicitações de adesão; mude o status para Em contato e, quando fechar, clique em Criar empresa: o e-mail vira convite de Dono.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Como vejo os clientes que querem aderir?',
+        resposta: 'Em Super Admin, o cartão "Querem assinar" mostra quantos pedidos novos existem. A aba Solicitações de adesão lista nome, e-mail, telefone, segmento, módulos de interesse e mensagem.',
+      },
+      {
+        pergunta: 'O Super Admin vê todos os módulos?',
+        resposta: 'Sim. O Super Admin acessa todos os módulos em qualquer empresa, mesmo os que a empresa não contratou, e pode entrar como qualquer empresa pelo botão do olho.',
       },
     ],
   },
