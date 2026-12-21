@@ -23,6 +23,7 @@ import ResetSenha from "./pages/ResetSenha";
 import DashboardV2 from "./pages/v2/DashboardV2";
 import ProdutosV2 from './pages/v2/ProdutosV2';
 import MesasV2 from './pages/v2/MesasV2';
+import CozinhaV2 from './pages/v2/CozinhaV2';
 import FinanceiroV2 from './pages/v2/FinanceiroV2';
 import ContratosV2 from './pages/v2/ContratosV2';
 import OrdensServicoV2 from './pages/v2/OrdensServicoV2';
@@ -325,6 +326,11 @@ export default function App() {
             {/* === MÓDULO: PDV (Tela Cheia) === */}
             <Route element={<ModuloRoute modulo="pdv" />}>
               <Route path="/pdv" element={<Pdv />} />
+            </Route>
+
+            {/* === COZINHA (Tela Cheia, sem menu, para TV/tablet) === */}
+            <Route element={<ModuloRoute modulo="catalogo" />}>
+              <Route path="/cozinha" element={<CozinhaV2 />} />
             </Route>
 
           </Route>

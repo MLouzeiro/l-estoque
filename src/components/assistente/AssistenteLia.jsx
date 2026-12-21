@@ -63,7 +63,8 @@ export default function AssistenteLia() {
     window.clearTimeout(abrirTimer.current)
   }, [])
 
-  if (location.pathname.startsWith('/pdv')) return null
+  // PDV e Cozinha (TV/tablet) ficam sem a Lia para não cobrir botões e cards
+  if (location.pathname.startsWith('/pdv') || location.pathname.startsWith('/cozinha')) return null
 
   function irPara(rota) {
     setAberto(false)

@@ -3,9 +3,16 @@ import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import { getOrganizacaoID } from "../utils/authHelper";
 import Header from "../components/Header";
+import { Link } from "react-router-dom";
+import { obterFoodConfig } from "../services/empresaService";
+import { normalizarFoodConfig } from "../utils/foodConfig";
+import { etiquetaModalidade } from "../components/cozinha/pedidoCozinha";
+import { BotaoImprimirPedido } from "../components/cozinha/CupomPedido";
+import { useOuvinteImpressaoPedido } from "../components/cozinha/useOuvinteImpressaoPedido";
 import {
   Ban,
   Bell,
+  ChefHat,
   CheckCircle,
   Clock,
   ExternalLink,
@@ -97,13 +104,19 @@ const STATUS_PADRAO = {
 };
 
 const MODALIDADES = {
-  pdv: "PDV",
+  pdv: "Venda direta",
   delivery: "Delivery",
-  retirada: "Retirada",
-  consumo_local: "Consumo local",
+  retirada: "Para viagem",
+  consumo_local: "Balcão (comer aqui)",
   mesa: "Mesa",
   comanda: "Comanda",
 };
+
+// Atendimentos de salão/balcão (escondidos por padrão quando cozinha_painel = false).
+function pedidoDeSalao(pedido) {
+  return Boolean(pedido?.mesa_ref || pedido?.comanda_ref)
+    || ["consumo_local", "retirada", "mesa", "comanda"].includes(pedido?.modalidade);
+}
 
 const CANAIS = {
   pdv: "PDV",
@@ -123,8 +136,9 @@ const FILTROS_STATUS = [
 
 const CONFIRMA_PAGAMENTO_MESA = "Confirmar que o pagamento foi recebido e baixar o estoque?";
 
+// Pedido de conta (mesa ou comanda): paga no fim.
 function pedidoDeMesa(pedido) {
-  return Boolean(pedido?.mesa_ref);
+  return Boolean(pedido?.mesa_ref || pedido?.comanda_ref);
 }
 
 function statusEfetivo(pedido) {
@@ -204,7 +218,7 @@ function pedidoFinalizado(pedido) {
 }
 
 export default function GerenciarPedidos() {
-  const { user } = useAuth();
+  const { user, empresa } = useAuth();
   const [pedidos, setPedidos] = useState([]);
   const [legados, setLegados] = useState([]);
   const [organizacaoId, setOrganizacaoId] = useState(null);
@@ -215,7 +229,30 @@ export default function GerenciarPedidos() {
   const [filtroModalidade, setFiltroModalidade] = useState("todos");
   const [soMesa, setSoMesa] = useState(false);
   const [acaoId, setAcaoId] = useState(null);
+  const [foodConfig, setFoodConfig] = useState(() => normalizarFoodConfig({}));
+  const [mostrarSalao, setMostrarSalao] = useState(true);
   const orgIdRef = useRef(null);
+  const pedidosRef = useRef(pedidos);
+  pedidosRef.current = pedidos;
+
+  useOuvinteImpressaoPedido(
+    (vendaId) => pedidosRef.current.find((pedido) => pedido.id === vendaId),
+    empresa?.nome || "",
+  );
+
+  useEffect(() => {
+    if (!organizacaoId) return undefined;
+    let ativo = true;
+    obterFoodConfig(organizacaoId)
+      .then((cfg) => {
+        if (!ativo) return;
+        const normalizado = normalizarFoodConfig(cfg);
+        setFoodConfig(normalizado);
+        setMostrarSalao(normalizado.cozinha_painel !== false);
+      })
+      .catch(() => {});
+    return () => { ativo = false; };
+  }, [organizacaoId]);
 
   const carregarPedidos = useCallback(async (silencioso = false) => {
     if (!user?.id) return;
@@ -307,7 +344,7 @@ export default function GerenciarPedidos() {
     } catch (error) {
       const msg = String(error?.message || "");
       if (pedidoDeMesa(pedido) && /confirme o pagamento/i.test(msg)) {
-        alert("Este pedido de mesa ainda precisa do pagamento antes de avançar. Use \"Receber pagamento\".");
+        alert("Esta conta (mesa ou comanda) ainda precisa do pagamento antes de finalizar. Use \"Receber pagamento\" ou feche a conta no PDV.");
       } else {
         alert(msg || "Não foi possível atualizar o pedido.");
       }
@@ -339,7 +376,8 @@ export default function GerenciarPedidos() {
     if (!passaFiltroStatus(pedido, filtroStatus)) return false;
     if (filtroCanal !== "todos" && pedido.origem !== filtroCanal) return false;
     if (filtroModalidade !== "todos" && pedido.modalidade !== filtroModalidade) return false;
-    if (soMesa && !pedido.mesa_ref) return false;
+    if (soMesa && !pedidoDeMesa(pedido)) return false;
+    if (!mostrarSalao && pedidoDeSalao(pedido)) return false;
     return true;
   });
 
@@ -354,10 +392,19 @@ export default function GerenciarPedidos() {
               <Package className="text-emerald-600" /> Pedidos
             </h1>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Catálogo online, PDV, delivery e retirada em um só painel.
+              Catálogo online, balcão, viagem, mesas, comandas e delivery em um só painel.
             </p>
           </div>
 
+          <div className="flex flex-col gap-2 sm:flex-row">
+          {foodConfig.cozinha_tela && (
+            <Link
+              to="/cozinha"
+              className="flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 font-bold text-white hover:bg-slate-800 dark:bg-amber-400 dark:text-black dark:hover:bg-amber-300"
+            >
+              <ChefHat size={18} /> Abrir tela da cozinha
+            </Link>
+          )}
           {organizacaoId && (
             <a
               href={`/catalogo/${organizacaoId}`}
@@ -368,6 +415,7 @@ export default function GerenciarPedidos() {
               <ExternalLink size={18} /> Ver Catálogo
             </a>
           )}
+          </div>
         </div>
 
         <div className="mb-4 flex flex-wrap gap-2 overflow-x-auto pb-1">
@@ -414,7 +462,12 @@ export default function GerenciarPedidos() {
 
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
             <input type="checkbox" checked={soMesa} onChange={(event) => setSoMesa(event.target.checked)} />
-            Só pedidos de mesa
+            Só mesas e comandas
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <input type="checkbox" checked={mostrarSalao} onChange={(event) => setMostrarSalao(event.target.checked)} />
+            Mostrar balcão e mesas
           </label>
 
           <button
@@ -456,9 +509,24 @@ export default function GerenciarPedidos() {
                   <div className="flex flex-col justify-between gap-4 md:flex-row">
                     <div className="min-w-0 flex-1">
                       <div className="mb-2 flex flex-wrap items-center gap-2">
+                        {pedido.senha_chamada ? (
+                          <span className="rounded-full bg-amber-400 px-3 py-1 text-sm font-black text-black" title="Senha de chamada">
+                            Senha #{pedido.senha_chamada}
+                          </span>
+                        ) : null}
                         {pedido.mesa_ref && (
                           <span className="rounded-full bg-violet-600 px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
                             {/^mesa\b/i.test(pedido.mesa_ref) ? pedido.mesa_ref : `Mesa ${pedido.mesa_ref}`}
+                          </span>
+                        )}
+                        {pedido.comanda_ref && (
+                          <span className="rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
+                            Comanda {pedido.comanda_ref}
+                          </span>
+                        )}
+                        {!pedido.mesa_ref && !pedido.comanda_ref && etiquetaModalidade(pedido) && (
+                          <span className="rounded-full bg-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-100">
+                            {etiquetaModalidade(pedido)}
                           </span>
                         )}
                         <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${info.classe}`}>
@@ -541,6 +609,14 @@ export default function GerenciarPedidos() {
                         >
                           Receber pagamento
                         </button>
+                      )}
+
+                      {foodConfig.cozinha_impressao && (
+                        <BotaoImprimirPedido
+                          pedido={pedido}
+                          empresa={empresa?.nome || ""}
+                          className="border border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+                        />
                       )}
 
                       {pedido.telefone_contato && (
