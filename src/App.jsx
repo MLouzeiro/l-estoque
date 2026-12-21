@@ -1,5 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense } from "react";
-import { BrowserRouter as Router, Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./contexts/AuthContext";
 import { supabase } from "./lib/supabaseClient";
 import { temModulo, moduloDisponivelNaEdicao } from "./core/featureFlags";
@@ -21,6 +21,7 @@ import LoginV2 from "./pages/v2/LoginV2";
 import Header from "./components/Header";
 import ResetSenha from "./pages/ResetSenha";
 import QueroAssinar from "./pages/v2/QueroAssinar";
+import Apresentacao from "./pages/v2/Apresentacao";
 import DashboardV2 from "./pages/v2/DashboardV2";
 import ProdutosV2 from './pages/v2/ProdutosV2';
 import MesasV2 from './pages/v2/MesasV2';
@@ -94,6 +95,7 @@ const SemPermissaoModulo = () => (
 
 const PrivateRoute = () => {
   const { user, loading } = useAuth();
+  const { pathname } = useLocation();
   
   if (loading) {
     return (
@@ -106,7 +108,9 @@ const PrivateRoute = () => {
     );
   }
   
-  return user ? <Outlet /> : <Navigate to="/login" replace />;
+  if (user) return <Outlet />;
+  // Visitante na raiz vê a página de apresentação do sistema.
+  return pathname === "/" ? <Apresentacao /> : <Navigate to="/login" replace />;
 };
 
 /**
@@ -320,8 +324,8 @@ export default function App() {
               {/* Rotas de Admin (Master) */}
               <Route element={<AdminRoute />}>
                 <Route path="/admin/empresa/:id" element={<DetalhesEmpresa />} />
-                <Route path="/admin/planos" element={<AdminPlanos />} />
-                <Route path="/admin/empresas" element={<AdminEmpresas />} />
+                <Route path="/admin/planos" element={<Navigate to="/admin" replace />} />
+                <Route path="/admin/empresas" element={<Navigate to="/admin" replace />} />
               </Route>
             </Route>
 
@@ -359,8 +363,6 @@ import DetalhesOrdemServico from './pages/DetalhesOrdemServico';
 import CrmClienteDetalhes from './pages/CrmClienteDetalhes';
 import CrmTarefas from './pages/CrmTarefas';
 import Catalogo from './pages/Catalogo';
-import AdminPlanos from './pages/AdminPlanos';
-import AdminEmpresas from './pages/AdminEmpresas';
 import AppShell from './components/v2/AppShell';
 import AssistenteLia from './components/assistente/AssistenteLia';
 import MarcaDesenvolvedor from './components/marca/MarcaDesenvolvedor';
