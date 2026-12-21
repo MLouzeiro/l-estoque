@@ -27,12 +27,12 @@ npm run lia:exportar        # sincroniza guias -> integracao/lia
 - `src/contexts/` — `AuthContext` (perfil: `organizacao_id`, `cargo`; `super_admin`), `EmpresaContext`, `ThemeContext`.
 - `api/nfse.js` + `server/nfse/` — emissão NFS-e no servidor (ver AGENTS.md).
 
-## Banco (supabase/migrations, 001–024)
+## Banco (supabase/migrations, 001–025)
 - 001 planos · 002 notas · 003–008 financeiro · 009–015 saúde financeira/IR/comprovantes · 016 certificado A1 · 017 comprovantes financeiro · 018 opções de cardápio
-- 019 RLS multi-tenant · 020 catálogo público seguro · 021 RPCs transacionais · 022 pedidos+vendas unificados (`modalidade`, `mesa_ref`, `comanda_ref`) · 023 mesas/QR · 024 libera mesa ao finalizar/cancelar (**023 e 024 não aplicadas no remoto**)
+- 019 RLS multi-tenant · 020 catálogo público seguro · 021 RPCs transacionais · 022 pedidos+vendas unificados (`modalidade`, `mesa_ref`, `comanda_ref`) · 023 mesas/QR · 024 libera mesa ao finalizar/cancelar · 025 segurança (storage, mesas, rate limit, catálogo por slug) + pedido de mesa sem pagamento antecipado (**025 não aplicada no remoto**)
 - Helpers RLS (SQL): `app_can_access_org`, `app_is_org_admin`, `app_is_super_admin`, `app_pode_financeiro`, `app_can_see_pedido/venda/profile`. Políticas novas devem reutilizá-los.
 - Escrita sensível (venda, pedido, estoque) vai por RPC `security definer` (`app_criar_venda_unificada`, `criar_pedido_catalogo_*`), não por insert direto.
-- Nunca editar migration aplicada; criar a próxima numerada (`025_...`).
+- Nunca editar migration aplicada; criar a próxima numerada (`026_...`).
 
 ## Convenções
 - Todo dado filtrado por `organizacao_id`; RLS é a defesa final, mas o service também filtra.

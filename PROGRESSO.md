@@ -131,4 +131,11 @@
 - `supabase/migrations/024_mesas_liberacao_automatica.sql`: trigger `trg_vendas_liberar_mesa` (AFTER UPDATE de `status`/`status_operacional` em `vendas`) chama `app_liberar_mesa_apos_pedido()` (security definer). Volta a mesa `ocupada` → `livre` quando o pedido fica `finalizado`/`entregue`/`cancelado` (ou `status` cancelada) e não resta outro pedido aberto com o mesmo `mesa_ref` na org. `reservada` não é alterada. Índice parcial `idx_vendas_org_mesa_ref`.
 - Validada em Postgres real (PGlite, fora do repo) com 8 cenários: só a coluna certa dispara, isolamento entre orgs, múltiplos pedidos, reservada, cancelamento, reexecução idempotente.
 - Limitação: vínculo por nome (`mesa_ref = mesas.nome`); renomear mesa com pedido aberto impede a liberação. Documentado na Autoajuda.
-- **Pendente:** aplicar 023 e depois 024 no Supabase remoto.
+- 023 e 024 aplicadas no Supabase remoto em 21/12/2026 e validadas pelo QA (ocupa/libera ok).
+
+## Equipe de agentes + segurança + melhorias de Mesas — 21/12/2026
+- Equipe em `.claude/agents/ls-*.md` (analista, segurança, cliente, marketing, design, frontend, backend, versionamento). Painel ao vivo local: `node .qa-tmp/painel.mjs <dir-do-workflow>` (porta 5200; `.qa-tmp/` é gitignored).
+- **Migration 025** (`025_seguranca_mesas_storage_catalogo.sql`, NÃO aplicada): bucket `imagens-produtos` com 5 MB e só jpeg/png/webp/gif, gravar/apagar só na pasta da própria org e sem listagem entre orgs; mesas com insert/delete só para admin; limite de 5 pedidos por mesa a cada 10 min; limites no carrinho; `venda_itens.opcoes` até 4 KB; catálogo público por uuid/slug (não aceita mais CNPJ) e estoque mascarado; `vendas.mesa_id`; RPC `listar_mesas_salao`; `organizacoes.slug`; pedido de mesa pode ir para Em preparo/Pronto sem pagamento (Finalizar exige pagamento) e receber pagamento não faz o status voltar.
+- Front: aviso de catálogo desligado em /mesas, impressão de QR (1 ou todos), filtros do salão e recarga a cada 20 s, erros amigáveis, valores em BRL, tela "Pedido enviado!" no catálogo, aceitar e receber pagamento separados em /pedidos, Esc fecha os modais, etiqueta e filtro de mesa.
+- Admin: removida a senha mestra `VITE_MASTER_PASSWORD` (ia no bundle, com padrão fraco). Apagar empresa agora pede que se digite o nome dela.
+- Pendentes: aplicar a 025 ANTES do deploy (o "Aceitar pedido" de mesa depende dela); apagar os 3 arquivos `QA-probe` do bucket; apagar `VITE_MASTER_PASSWORD` da Vercel; o front ainda vai usar `listar_mesas_salao`/realtime e a rota `/c/:slug`; o QA não vê "Mesas & QR" no menu.

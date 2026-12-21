@@ -764,11 +764,19 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Imprima e posicione o QR Code',
-        detalhe: 'Clique em "Ver QR" para abrir o código e o link público. Copie o link ou use o QR para imprimir e colocar na mesa.',
+        detalhe: 'Clique em "Ver QR" e depois em "Imprimir QR" para gerar um cartão com o nome da mesa e o código. Para imprimir tudo de uma vez, use "Imprimir todos os QR": sai uma folha com 4 cartões por página, só das mesas com QR ativo.',
+      },
+      {
+        titulo: 'Deixe o catálogo online ligado',
+        detalhe: 'Os QR Codes abrem o catálogo online. Se ele estiver desligado, a tela de Mesas mostra um aviso amarelo. Clique em "Ativar catálogo" para abrir as Configurações do PDV e ligá-lo.',
       },
       {
         titulo: 'Acompanhe o status e os pedidos',
-        detalhe: 'Use o status Livre, Ocupada ou Reservada para organizar o salão. Pedidos feitos pelo QR chegam em Catálogo & Pedidos com a modalidade Mesa e o nome da mesa. A mesa fica Ocupada ao receber um pedido e volta sozinha para Livre quando o último pedido aberto dela é finalizado ou cancelado.',
+        detalhe: 'Use os filtros Todas, Livres, Ocupadas e Reservadas para ver o salão. A tela se atualiza sozinha a cada 20 segundos enquanto estiver aberta. A mesa fica Ocupada ao receber um pedido, mostra há quanto tempo foi o último pedido e quantos estão abertos, e volta sozinha para Livre quando o último pedido aberto é finalizado ou cancelado.',
+      },
+      {
+        titulo: 'Atenda o pedido da mesa',
+        detalhe: 'Em Catálogo & Pedidos, os pedidos de mesa têm uma etiqueta roxa com o nome da mesa, e o filtro "Só pedidos de mesa" mostra só eles. Clique em "Aceitar pedido" para mandar para o preparo. O pagamento é feito no fim, em "Receber pagamento", antes de finalizar.',
       },
       {
         titulo: 'Controle a disponibilidade do QR',
@@ -778,7 +786,15 @@ export const GUIAS_AUTOAJUDA = [
     duvidas: [
       {
         pergunta: 'Como o cliente faz um pedido pela mesa?',
-        resposta: 'Ao escanear o QR Code, o cliente abre o catálogo da sua organização já vinculado à mesa. Ele escolhe os itens, informa o nome e o pedido é registrado com a modalidade Mesa e o nome da mesa.',
+        resposta: 'Ao escanear o QR Code, o cliente abre o catálogo da sua organização já vinculado à mesa. Ele escolhe os itens, informa o nome e toca em "Enviar pedido para a cozinha". Aparece a tela "Pedido enviado!", que informa que o pagamento é feito no final com o atendente. Ele pode tocar em "Pedir mais itens" para fazer outro pedido na mesma mesa. Se a loja tiver chave PIX, aparece também a opção "Prefiro pagar agora com PIX".',
+      },
+      {
+        pergunta: 'Apareceu "Já existe uma mesa com esse nome". O que faço?',
+        resposta: 'Cada mesa precisa de um nome único na organização. Use outro nome ou número, como Mesa 12 ou Varanda 3.',
+      },
+      {
+        pergunta: 'O cliente vê "Este QR Code não está mais ativo". Por quê?',
+        resposta: 'O QR daquela mesa foi desativado ou trocado por "Novo QR". Ative o QR da mesa ou imprima o código atual em "Ver QR".',
       },
       {
         pergunta: 'O QR Code de uma mesa pode ser desativado?',
