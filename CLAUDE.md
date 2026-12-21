@@ -20,7 +20,7 @@ npm run lia:exportar        # sincroniza guias -> integracao/lia
 ## Arquitetura
 - `src/main.jsx` → `src/App.jsx` (rotas). Telas novas usam `LayoutV2`/`src/components/v2/AppShell.jsx` (menu) + `ModuloRoute modulo="..."`.
 - Lanchonete: modalidades em `src/utils/foodConfig.js` (pdv=venda direta, consumo_local=balcão, retirada=viagem, mesa, comanda, delivery), config por empresa em `organizacoes.food_config`; cozinha em `/cozinha` (`CozinhaV2.jsx`, fora do AppShell) e cupom térmico em `src/components/cozinha/impressao.js`.
-- Rotas públicas: `/login`, `/reset-senha`, `/quero-assinar` (pedido de adesão), `/catalogo/:organizacaoSlug` (aceita `?mesa=<token>`), `/assinar-os/:token`.
+- Rotas públicas: `/` (visitante vê `Apresentacao.jsx`), `/login`, `/reset-senha`, `/quero-assinar` (pedido de adesão), `/catalogo/:organizacaoSlug` (aceita `?mesa=<token>`), `/assinar-os/:token`.
 - `src/pages/` (legado) e `src/pages/v2/` (atual: Dashboard, Produtos, Financeiro, Contratos, Notas, OS, CRM, Mesas, Equipe, Ajuda, saude/).
 - `src/services/*Service.js` — único lugar que fala com Supabase (`src/lib/supabaseClient.js`). Funções nomeadas em PT (`listarX`, `criarX`, `atualizarX`), validam entrada e lançam `Error("mensagem PT")`.
 - `src/utils/` — cálculos puros e testáveis (pdv, financeiro, IR, saúde, PDFs, `produtoForm`, `permissoes`).
@@ -29,12 +29,12 @@ npm run lia:exportar        # sincroniza guias -> integracao/lia
 - Super Admin (`cargo = super_admin`, só via SQL): `/admin` (`AdminV2.jsx` + `adminService.js`) edita empresa, módulos, usuários e solicitações; vê todos os módulos.
 - `api/nfse.js` + `server/nfse/` — emissão NFS-e no servidor (ver AGENTS.md).
 
-## Banco (supabase/migrations, 001–028)
+## Banco (supabase/migrations, 001–029)
 - 001 planos · 002 notas · 003–008 financeiro · 009–015 saúde financeira/IR/comprovantes · 016 certificado A1 · 017 comprovantes financeiro · 018 opções de cardápio
-- 019 RLS multi-tenant · 020 catálogo público seguro · 021 RPCs transacionais · 022 pedidos+vendas unificados (`modalidade`, `mesa_ref`, `comanda_ref`) · 023 mesas/QR · 024 libera mesa ao finalizar/cancelar · 025 segurança (storage, mesas, rate limit, catálogo por slug) + pedido de mesa sem pagamento antecipado · 026 lanchonete: `food_config`, senha de chamada, contas abertas e `fechar_conta` · 027 mesa vira Ocupada em qualquer pedido aberto · 028 `solicitacoes_adesao` + RPC pública `solicitar_adesao` (**028 pendente no remoto**)
+- 019 RLS multi-tenant · 020 catálogo público seguro · 021 RPCs transacionais · 022 pedidos+vendas unificados (`modalidade`, `mesa_ref`, `comanda_ref`) · 023 mesas/QR · 024 libera mesa ao finalizar/cancelar · 025 segurança (storage, mesas, rate limit, catálogo por slug) + pedido de mesa sem pagamento antecipado · 026 lanchonete: `food_config`, senha de chamada, contas abertas e `fechar_conta` · 027 mesa vira Ocupada em qualquer pedido aberto · 028 `solicitacoes_adesao` + RPC pública `solicitar_adesao` · 029 `modulos_precos`, plano Personalizado, `organizacoes.valor_mensal_fixo` (**029 pendente no remoto**)
 - Helpers RLS (SQL): `app_can_access_org`, `app_is_org_admin`, `app_is_super_admin`, `app_pode_financeiro`, `app_can_see_pedido/venda/profile`. Políticas novas devem reutilizá-los.
 - Escrita sensível (venda, pedido, estoque) vai por RPC `security definer` (`app_criar_venda_unificada`, `criar_pedido_catalogo_*`), não por insert direto.
-- Nunca editar migration aplicada; criar a próxima numerada (`029_...`).
+- Nunca editar migration aplicada; criar a próxima numerada (`030_...`).
 
 ## Convenções
 - Todo dado filtrado por `organizacao_id`; RLS é a defesa final, mas o service também filtra.

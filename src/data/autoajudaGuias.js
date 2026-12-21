@@ -1001,17 +1001,22 @@ export const GUIAS_AUTOAJUDA = [
     id: 'super-admin',
     categoria: 'gestao',
     rota: '/admin',
-    rotas: ['/admin', '/quero-assinar'],
+    rotas: ['/admin', '/quero-assinar', '/admin/planos', '/admin/empresas'],
     titulo: 'Super Admin & novos clientes',
     subtitulo: 'Empresas, módulos contratados, usuários e solicitações de adesão',
     resumo:
       'Só o usuário Super Admin vê esta tela. Nela você cria e edita empresas, escolhe os módulos contratados, cria usuários com cargo e permissões e acompanha quem pediu para assinar pela página pública Quero assinar.',
-    palavrasChave: ['admin', 'super admin', 'empresa', 'cliente', 'modulos', 'usuario', 'permissao', 'adesao', 'assinar', 'lead', 'plano'],
+    palavrasChave: ['admin', 'super admin', 'empresa', 'cliente', 'modulos', 'usuario', 'permissao', 'adesao', 'assinar', 'lead', 'plano', 'personalizado', 'preco', 'mensalidade', 'apresentacao'],
     prints: [
       {
         src: '/ajuda/prints/quero-assinar.png',
         titulo: 'Página pública Quero assinar',
         legenda: 'O interessado preenche os dados e os módulos desejados; o pedido aparece em Super Admin → Solicitações de adesão.',
+      },
+      {
+        src: '/ajuda/prints/apresentacao.png',
+        titulo: 'Página de apresentação',
+        legenda: 'Quem abre o endereço do sistema sem estar logado vê os módulos, os planos e o botão Quero assinar.',
       },
     ],
     passos: [
@@ -1024,6 +1029,10 @@ export const GUIAS_AUTOAJUDA = [
         detalhe: 'Na aba Usuários e permissões, crie o usuário com e-mail, senha inicial e cargo. Dono, Administrador e Gestor veem todos os módulos contratados; para Vendedor/operador, toque nos módulos que ele pode usar.',
       },
       {
+        titulo: 'Montar planos e preços',
+        detalhe: 'Na aba Planos e preços, crie ou edite pacotes (nome, valor e módulos incluídos) e defina o preço de cada módulo avulso. Na empresa, escolha um pacote, o plano Personalizado (paga por módulo) ou deixe sem plano; módulos marcados fora do pacote são somados como avulsos. O resumo mostra a mensalidade, e o campo Valor mensal fixo substitui o cálculo quando houver negociação.',
+      },
+      {
         titulo: 'Ver quem quer assinar',
         detalhe: 'Divulgue o link /quero-assinar (também aparece no login como "Ainda não é cliente? Quero assinar"). Cada pedido entra em Solicitações de adesão; mude o status para Em contato e, quando fechar, clique em Criar empresa: o e-mail vira convite de Dono.',
       },
@@ -1032,6 +1041,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Como vejo os clientes que querem aderir?',
         resposta: 'Em Super Admin, o cartão "Querem assinar" mostra quantos pedidos novos existem. A aba Solicitações de adesão lista nome, e-mail, telefone, segmento, módulos de interesse e mensagem.',
+      },
+      {
+        pergunta: 'Dá para cobrar um pacote e mais alguns módulos?',
+        resposta: 'Sim. Escolha o pacote e marque os módulos extras na aba Módulos: cada extra soma o preço avulso definido em Planos e preços. Para um valor combinado, preencha Valor mensal fixo.',
       },
       {
         pergunta: 'O Super Admin vê todos os módulos?',
