@@ -14,9 +14,13 @@ import {
   listarEmpresasAdmin,
   listarPlanosAdmin,
   listarSolicitacoes,
+  listarPrecosModulos,
   listarUsuariosAdmin,
+  salvarPlanoAdmin,
+  salvarPrecoModulo,
   validarEmail,
 } from '../../services/adminService'
+import { calcularMensalidade } from '../../utils/precificacao'
 import { criarConvite, removerConvite, vincularUsuarioEmpresa } from '../../services/usuarioEmpresaService'
 import { permissoesParaMapa } from '../../utils/permissoes'
 
@@ -27,24 +31,139 @@ const STATUS_OPTIONS = [
 ]
 const MODULOS_PADRAO = ['dashboard', 'pdv', 'estoque', 'financeiro']
 const labelModulo = (id) => MODULOS_ADMIN.find((m) => m.id === id)?.label || id
+const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const dataBr = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '—')
 
-function ChecksModulos({ valor, onChange }) {
+function ChecksModulos({ valor, onChange, precos = null, inclusos = [] }) {
+  const preco = (id) => precos?.find((p) => p.modulo === id)?.preco_mensal
   const alternar = (id) => onChange(valor.includes(id) ? valor.filter((m) => m !== id) : [...valor, id])
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(190px,1fr))', gap: 8 }}>
       {MODULOS_ADMIN.map((m) => (
         <label key={m.id} className="chip" style={{ display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer', padding: '8px 10px' }}>
           <input type="checkbox" checked={valor.includes(m.id)} onChange={() => alternar(m.id)} />
-          {m.label}
+          <span style={{ flex: 1 }}>{m.label}</span>
+          {precos && <small style={{ color: 'var(--muted)' }}>{inclusos.includes(m.id) ? 'no pacote' : brl(preco(m.id))}</small>}
         </label>
       ))}
     </div>
   )
 }
 
+function ResumoMensalidade({ plano, modulos, precos, valorFixo }) {
+  const r = calcularMensalidade({ plano, modulos, precos, valorFixo })
+  return (
+    <div className="card" style={{ padding: 12, display: 'grid', gap: 4, fontSize: '.85rem' }}>
+      <b>Mensalidade</b>
+      {!r.personalizado && <div>Pacote {plano.nome}: {brl(r.base)}</div>}
+      {r.avulsos.map((a) => <div key={a.modulo}>+ {labelModulo(a.modulo)} (avulso): {brl(a.preco)}</div>)}
+      {r.personalizado && r.avulsos.length === 0 && <div style={{ color: 'var(--muted)' }}>Marque os módulos na aba Módulos.</div>}
+      {r.faltandoDoPacote.length > 0 && <div style={{ color: 'var(--muted)' }}>Desmarcados do pacote (sem desconto): {r.faltandoDoPacote.map(labelModulo).join(', ')}</div>}
+      <div style={{ fontSize: '1.05rem', marginTop: 4 }}>
+        Total: <b>{brl(r.total)}</b>{r.fixo !== null && <span style={{ color: 'var(--muted)' }}> (valor fixo; calculado seria {brl(r.calculado)})</span>}
+      </div>
+    </div>
+  )
+}
+
+/* ---------------- Planos e preços por módulo ---------------- */
+function PlanosPrecos({ planos, precos, onPlanos, onPrecos }) {
+  const [editando, setEditando] = useState(null)
+  const [salvando, setSalvando] = useState(false)
+  const semTabela = precos.some((p) => p.semTabela)
+
+  async function salvarPreco(modulo, valor) {
+    try {
+      const v = await salvarPrecoModulo(modulo, valor)
+      onPrecos(precos.map((p) => (p.modulo === modulo ? { ...p, preco_mensal: v } : p)))
+      toast('Preço salvo ✓')
+    } catch (e) { toast(e.message) }
+  }
+
+  async function salvarPlano() {
+    setSalvando(true)
+    try {
+      await salvarPlanoAdmin(editando)
+      toast('Plano salvo ✓')
+      setEditando(null)
+      onPlanos()
+    } catch (e) { toast(e.message) } finally { setSalvando(false) }
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <div className="card" style={{ padding: 14 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <b>Pacotes</b>
+          <button className="btn btn-primary" onClick={() => setEditando({ nome: '', descricao: '', valorMensal: '', modulos: ['dashboard'], limiteUsuarios: -1, ativo: true, ordem: 10 })}>+ Novo pacote</button>
+        </div>
+        <div style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+          {planos.map((p) => (
+            <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', borderTop: '1px solid var(--line)', paddingTop: 8 }}>
+              <div>
+                <b>{p.nome}</b> {p.ativo === false && <Badge color="gray">Inativo</Badge>}
+                <div style={{ color: 'var(--muted)', fontSize: '.8rem' }}>
+                  {p.slug === 'personalizado' ? 'Cobra por módulo (preços abaixo)' : `${brl(p.valor_mensal)}/mês · ${p.modulos.map(labelModulo).join(', ') || 'sem módulos'}`}
+                </div>
+              </div>
+              {p.slug !== 'personalizado' && (
+                <button className="btn btn-ghost" onClick={() => setEditando({ id: p.id, nome: p.nome, descricao: p.descricao || '', valorMensal: p.valor_mensal, modulos: p.modulos, limiteUsuarios: p.limite_usuarios ?? -1, ativo: p.ativo !== false, ordem: p.ordem })}>Editar</button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="card" style={{ padding: 14 }}>
+        <b>Preço de cada módulo (avulso)</b>
+        <p style={{ color: 'var(--muted)', fontSize: '.85rem', margin: '4px 0 10px' }}>Vale para o plano Personalizado e para módulos extras somados a um pacote. Altere e saia do campo para salvar.</p>
+        {semTabela && <p style={{ color: '#f59e0b', fontWeight: 600 }}>Rode a migration 029 no Supabase para salvar os preços.</p>}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 10 }}>
+          {precos.map((p) => (
+            <Field key={p.modulo} label={labelModulo(p.modulo)}>
+              <input id={`adm-preco-${p.modulo}`} inputMode="decimal" defaultValue={String(p.preco_mensal).replace('.', ',')} disabled={semTabela}
+                onBlur={(e) => { const v = e.target.value.replace(',', '.'); if (Number(v) !== p.preco_mensal) salvarPreco(p.modulo, v) }} />
+            </Field>
+          ))}
+        </div>
+      </div>
+
+      {editando && (
+        <Modal
+          title={editando.id ? `Editar pacote ${editando.nome}` : 'Novo pacote'}
+          onClose={() => setEditando(null)}
+          maxW={680}
+          footer={(
+            <>
+              <button className="btn btn-ghost" onClick={() => setEditando(null)}>Cancelar</button>
+              <button className="btn btn-primary" onClick={salvarPlano} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar pacote'}</button>
+            </>
+          )}
+        >
+          <div style={{ display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))' }}>
+            <Field label="Nome *"><input id="pl-nome" value={editando.nome} onChange={(e) => setEditando({ ...editando, nome: e.target.value })} /></Field>
+            <Field label="Valor mensal (R$)"><input id="pl-valor" inputMode="decimal" value={editando.valorMensal} onChange={(e) => setEditando({ ...editando, valorMensal: e.target.value })} /></Field>
+            <Field label="Limite de usuários (-1 = ilimitado)"><input id="pl-lim" inputMode="numeric" value={editando.limiteUsuarios} onChange={(e) => setEditando({ ...editando, limiteUsuarios: e.target.value })} /></Field>
+            <Field label="Descrição"><input id="pl-desc" value={editando.descricao} onChange={(e) => setEditando({ ...editando, descricao: e.target.value })} /></Field>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input type="checkbox" checked={editando.ativo} onChange={(e) => setEditando({ ...editando, ativo: e.target.checked })} /> Disponível para venda
+            </label>
+            <div style={{ gridColumn: '1/-1' }}>
+              <div style={{ fontWeight: 600, fontSize: '.85rem', marginBottom: 8 }}>Módulos incluídos</div>
+              <ChecksModulos valor={editando.modulos} onChange={(modulos) => setEditando({ ...editando, modulos })} precos={precos} />
+              <p style={{ color: 'var(--muted)', fontSize: '.8rem' }}>
+                Se vendidos avulsos: {brl(editando.modulos.reduce((t, m) => t + (precos.find((p) => p.modulo === m)?.preco_mensal || 0), 0))}/mês
+              </p>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  )
+}
+
 /* ---------------- Editar empresa (dados, módulos, usuários) ---------------- */
-function EditarEmpresa({ empresa, planos, onClose, onSalva }) {
+function EditarEmpresa({ empresa, planos, precos, onClose, onSalva }) {
   const [aba, setAba] = useState('dados')
   const [form, setForm] = useState({
     nome: empresa.nome || '',
@@ -53,7 +172,15 @@ function EditarEmpresa({ empresa, planos, onClose, onSalva }) {
     status: empresa.status_assinatura || 'ativo',
     ativo: empresa.ativo !== false,
     modulos: Array.isArray(empresa.modulos) ? empresa.modulos : [],
+    valorFixo: empresa.valor_mensal_fixo ?? '',
+    observacaoCobranca: empresa.observacao_cobranca || '',
   })
+  const planoSel = planos.find((p) => p.id === form.planoId) || null
+  function escolherPlano(planoId) {
+    const p = planos.find((x) => x.id === planoId)
+    // Pacote aplica os módulos dele; Personalizado mantém os marcados.
+    setForm((f) => ({ ...f, planoId, modulos: p && p.slug !== 'personalizado' ? [...new Set(['dashboard', ...p.modulos])] : f.modulos }))
+  }
   const [salvando, setSalvando] = useState(false)
   const [usuarios, setUsuarios] = useState(null)
   const [convites, setConvites] = useState([])
@@ -159,10 +286,16 @@ function EditarEmpresa({ empresa, planos, onClose, onSalva }) {
           <Field label="Nome da empresa *"><input id="adm-nome" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></Field>
           <Field label="CNPJ / CPF"><input id="adm-doc" value={form.documento} onChange={(e) => setForm({ ...form, documento: e.target.value })} /></Field>
           <Field label="Plano">
-            <select id="adm-plano" value={form.planoId} onChange={(e) => setForm({ ...form, planoId: e.target.value })}>
-              <option value="">Sem plano</option>
-              {planos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+            <select id="adm-plano" value={form.planoId} onChange={(e) => escolherPlano(e.target.value)}>
+              <option value="">Sem plano (cobra por módulo)</option>
+              {planos.filter((p) => p.ativo !== false || p.id === form.planoId).map((p) => <option key={p.id} value={p.id}>{p.nome}{p.slug === 'personalizado' ? ' (por módulo)' : ` · ${brl(p.valor_mensal)}`}</option>)}
             </select>
+          </Field>
+          <Field label="Valor mensal fixo (opcional)">
+            <input id="adm-fixo" inputMode="decimal" placeholder="Em branco = calculado" value={form.valorFixo} onChange={(e) => setForm({ ...form, valorFixo: e.target.value })} />
+          </Field>
+          <Field label="Observação de cobrança">
+            <input id="adm-obs" maxLength={500} placeholder="Ex.: 3 meses com desconto" value={form.observacaoCobranca} onChange={(e) => setForm({ ...form, observacaoCobranca: e.target.value })} />
           </Field>
           <Field label="Status da assinatura">
             <select id="adm-status" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
@@ -173,13 +306,15 @@ function EditarEmpresa({ empresa, planos, onClose, onSalva }) {
             <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} />
             Empresa ativa (desmarque para bloquear o acesso de todos os usuários)
           </label>
+          <div style={{ gridColumn: '1/-1' }}><ResumoMensalidade plano={planoSel} modulos={form.modulos} precos={precos} valorFixo={form.valorFixo} /></div>
         </div>
       )}
 
       {aba === 'modulos' && (
         <>
           <p style={{ color: 'var(--muted)', fontSize: '.85rem', marginTop: 0 }}>Marque o que o cliente contratou. Só os módulos marcados aparecem no menu da empresa.</p>
-          <ChecksModulos valor={form.modulos} onChange={(modulos) => setForm({ ...form, modulos })} />
+          <ChecksModulos valor={form.modulos} onChange={(modulos) => setForm({ ...form, modulos })} precos={precos} inclusos={planoSel && planoSel.slug !== 'personalizado' ? planoSel.modulos : []} />
+          <div style={{ marginTop: 12 }}><ResumoMensalidade plano={planoSel} modulos={form.modulos} precos={precos} valorFixo={form.valorFixo} /></div>
         </>
       )}
 
@@ -306,6 +441,7 @@ export default function AdminV2() {
   const [aba, setAba] = useState('empresas')
   const [empresas, setEmpresas] = useState([])
   const [planos, setPlanos] = useState([])
+  const [precos, setPrecos] = useState([])
   const [solicitacoes, setSolicitacoes] = useState([])
   const [erroSolic, setErroSolic] = useState('')
   const [loading, setLoading] = useState(true)
@@ -317,9 +453,10 @@ export default function AdminV2() {
   async function carregar() {
     setLoading(true)
     try {
-      const [emps, pls] = await Promise.all([listarEmpresasAdmin(), listarPlanosAdmin()])
+      const [emps, pls, prs] = await Promise.all([listarEmpresasAdmin(), listarPlanosAdmin(), listarPrecosModulos()])
       setEmpresas(emps)
       setPlanos(pls)
+      setPrecos(prs)
     } catch (e) { toast(e.message) } finally { setLoading(false) }
     listarSolicitacoes().then((l) => { setSolicitacoes(l); setErroSolic('') }).catch((e) => setErroSolic(e.message))
   }
@@ -392,7 +529,7 @@ export default function AdminV2() {
         sub="Empresas, módulos contratados, usuários e novos clientes"
         actions={(
           <>
-            <button className="btn btn-ghost" onClick={() => navigate('/admin/planos')}>Planos</button>
+            <button className="btn btn-ghost" onClick={() => setAba('planos')}>Planos e preços</button>
             <button className="btn btn-primary" onClick={() => setModalNova({ nome: '', documento: '', modulos: MODULOS_PADRAO, planoId: '' })}>+ Nova empresa</button>
           </>
         )}
@@ -408,7 +545,12 @@ export default function AdminV2() {
       <div className="seg" style={{ margin: '4px 0 12px', flexWrap: 'wrap' }}>
         <button className={aba === 'empresas' ? 'on' : ''} onClick={() => setAba('empresas')}>Empresas ({empresas.length})</button>
         <button className={aba === 'solicitacoes' ? 'on' : ''} onClick={() => setAba('solicitacoes')}>Solicitações de adesão{novasSolic ? ` (${novasSolic} novas)` : ''}</button>
+        <button className={aba === 'planos' ? 'on' : ''} onClick={() => setAba('planos')}>Planos e preços</button>
       </div>
+
+      {aba === 'planos' && (
+        <PlanosPrecos planos={planos} precos={precos} onPrecos={setPrecos} onPlanos={() => listarPlanosAdmin().then(setPlanos)} />
+      )}
 
       {aba === 'solicitacoes' && (
         <Solicitacoes
@@ -427,11 +569,11 @@ export default function AdminV2() {
           <div style={{ overflowX: 'auto' }}>
             <table className="tbl">
               <thead>
-                <tr><th>Empresa</th><th>Plano</th><th>Status</th><th>Módulos contratados</th><th>Cliente desde</th><th style={{ textAlign: 'right' }}>Ações</th></tr>
+                <tr><th>Empresa</th><th>Plano</th><th>Mensalidade</th><th>Status</th><th>Módulos contratados</th><th>Cliente desde</th><th style={{ textAlign: 'right' }}>Ações</th></tr>
               </thead>
               <tbody>
-                {loading && <tr><td colSpan={6} style={{ padding: 24, color: 'var(--muted)' }}>Carregando empresas…</td></tr>}
-                {!loading && filtradas.length === 0 && <tr><td colSpan={6} style={{ padding: 24, color: 'var(--muted)' }}>Nenhuma empresa encontrada.</td></tr>}
+                {loading && <tr><td colSpan={7} style={{ padding: 24, color: 'var(--muted)' }}>Carregando empresas…</td></tr>}
+                {!loading && filtradas.length === 0 && <tr><td colSpan={7} style={{ padding: 24, color: 'var(--muted)' }}>Nenhuma empresa encontrada.</td></tr>}
                 {!loading && filtradas.map((e) => {
                   const st = statusOf(e)
                   return (
@@ -441,6 +583,7 @@ export default function AdminV2() {
                         <div style={{ color: 'var(--muted)', fontSize: '.78rem' }}>{e.cnpj || 'sem CNPJ'}{e.id === empresaAtual?.id ? ' · empresa atual' : ''}{e.ativo === false ? ' · bloqueada' : ''}</div>
                       </td>
                       <td><span className="chip">{planoNome(e)}</span></td>
+                      <td className="num">{brl(calcularMensalidade({ plano: planos.find((p) => p.id === e.plano_id), modulos: e.modulos || [], precos, valorFixo: e.valor_mensal_fixo }).total)}</td>
                       <td><Badge color={st.color}>{st.label}</Badge></td>
                       <td>
                         <div className="chips">
@@ -476,6 +619,7 @@ export default function AdminV2() {
           key={editando.id}
           empresa={editando}
           planos={planos}
+          precos={precos}
           onClose={() => setEditando(null)}
           onSalva={(salva) => { setEmpresas((l) => l.map((x) => (x.id === salva.id ? salva : x))); setEditando(null) }}
         />
@@ -498,15 +642,19 @@ export default function AdminV2() {
             <Field label="Nome da empresa *"><input id="adm-n-nome" value={modalNova.nome} onChange={(ev) => setModalNova({ ...modalNova, nome: ev.target.value })} placeholder="Empresa LTDA" /></Field>
             <Field label="CNPJ / CPF"><input id="adm-n-doc" value={modalNova.documento} onChange={(ev) => setModalNova({ ...modalNova, documento: ev.target.value })} placeholder="00.000.000/0001-00" /></Field>
             <Field label="Plano">
-              <select id="adm-n-plano" value={modalNova.planoId} onChange={(ev) => setModalNova({ ...modalNova, planoId: ev.target.value })}>
-                <option value="">Sem plano</option>
-                {planos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}
+              <select id="adm-n-plano" value={modalNova.planoId} onChange={(ev) => {
+                const p = planos.find((x) => x.id === ev.target.value)
+                setModalNova({ ...modalNova, planoId: ev.target.value, modulos: p && p.slug !== 'personalizado' ? [...new Set(['dashboard', ...p.modulos])] : modalNova.modulos })
+              }}>
+                <option value="">Sem plano (cobra por módulo)</option>
+                {planos.filter((p) => p.ativo !== false).map((p) => <option key={p.id} value={p.id}>{p.nome}{p.slug === 'personalizado' ? ' (por módulo)' : ` · ${brl(p.valor_mensal)}`}</option>)}
               </select>
             </Field>
             <div>
               <div style={{ fontWeight: 600, fontSize: '.85rem', marginBottom: 8 }}>Módulos contratados</div>
-              <ChecksModulos valor={modalNova.modulos} onChange={(modulos) => setModalNova({ ...modalNova, modulos })} />
+              <ChecksModulos valor={modalNova.modulos} onChange={(modulos) => setModalNova({ ...modalNova, modulos })} precos={precos} inclusos={planos.find((p) => p.id === modalNova.planoId && p.slug !== 'personalizado')?.modulos || []} />
             </div>
+            <ResumoMensalidade plano={planos.find((p) => p.id === modalNova.planoId) || null} modulos={modalNova.modulos} precos={precos} valorFixo={null} />
           </div>
         </Modal>
       )}

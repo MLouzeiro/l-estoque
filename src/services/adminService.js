@@ -75,9 +75,67 @@ export async function listarEmpresasAdmin() {
 }
 
 export async function listarPlanosAdmin() {
-  const { data, error } = await supabase.from("planos").select("id, nome, slug").order("ordem", { ascending: true });
+  const { data, error } = await supabase
+    .from("planos")
+    .select("id, nome, slug, descricao, valor_mensal, valor_anual, modulos, limite_usuarios, ativo, ordem")
+    .order("ordem", { ascending: true });
   if (error) return [];
-  return data || [];
+  return (data || []).map((p) => ({ ...p, valor_mensal: Number(p.valor_mensal) || 0, modulos: p.modulos || [] }));
+}
+
+function lerValor(v, campo) {
+  if (v === null || v === undefined || String(v).trim() === "") return null;
+  const n = Number(String(v).replace(",", "."));
+  if (!Number.isFinite(n) || n < 0) throw new Error(`${campo} inválido.`);
+  return Math.round(n * 100) / 100;
+}
+
+function slugificar(nome) {
+  return String(nome || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+}
+
+// Cria ou altera um pacote (tabela planos). O slug é fixo depois de criado.
+export async function salvarPlanoAdmin({ id, nome, descricao, valorMensal, modulos, limiteUsuarios, ativo = true, ordem = 10 }) {
+  const n = String(nome || "").trim();
+  if (n.length < 2) throw new Error("Informe o nome do plano.");
+  const payload = {
+    nome: n.slice(0, 80),
+    descricao: String(descricao || "").trim().slice(0, 200) || null,
+    valor_mensal: lerValor(valorMensal, "Valor mensal") ?? 0,
+    modulos: normalizarModulos(modulos),
+    limite_usuarios: Number.isInteger(Number(limiteUsuarios)) ? Number(limiteUsuarios) : -1,
+    ativo: ativo !== false,
+    ordem: Number(ordem) || 10,
+  };
+  payload.valor_anual = Math.round(payload.valor_mensal * 12 * 0.8 * 100) / 100;
+  const q = id
+    ? supabase.from("planos").update(payload).eq("id", exigirId(id, "Plano inválido.")).select("id")
+    : supabase.from("planos").insert([{ ...payload, slug: `${slugificar(n) || "plano"}-${Date.now().toString(36)}` }]).select("id");
+  const { data, error } = await q;
+  if (error) throw traduzir(error, "Não foi possível salvar o plano.");
+  if (!data?.length) throw new Error("Plano não encontrado ou sem permissão.");
+  return data[0].id;
+}
+
+export async function listarPrecosModulos() {
+  const { data, error } = await supabase.from("modulos_precos").select("modulo, nome, preco_mensal, ativo, ordem").order("ordem");
+  if (error) return MODULOS_ADMIN.map((m, i) => ({ modulo: m.id, nome: m.label, preco_mensal: 0, ativo: true, ordem: i, semTabela: true }));
+  return (data || []).map((p) => ({ ...p, preco_mensal: Number(p.preco_mensal) || 0 }));
+}
+
+export async function salvarPrecoModulo(modulo, preco) {
+  if (!IDS_MODULOS.includes(modulo)) throw new Error("Módulo inválido.");
+  const valor = lerValor(preco, "Preço") ?? 0;
+  const { data, error } = await supabase
+    .from("modulos_precos")
+    .update({ preco_mensal: valor, updated_at: new Date().toISOString() })
+    .eq("modulo", modulo)
+    .select("modulo");
+  if (error) throw traduzir(error, "Não foi possível salvar o preço. Rode a migration 029.");
+  if (!data?.length) throw new Error("Preço não encontrado. Rode a migration 029.");
+  return valor;
 }
 
 export async function criarEmpresaAdmin({ nome, documento, modulos, planoId }) {
@@ -96,7 +154,7 @@ export async function criarEmpresaAdmin({ nome, documento, modulos, planoId }) {
   return data;
 }
 
-export async function atualizarEmpresaAdmin(id, { nome, documento, planoId, status, ativo, modulos }) {
+export async function atualizarEmpresaAdmin(id, { nome, documento, planoId, status, ativo, modulos, valorFixo, observacaoCobranca }) {
   const orgId = exigirId(id, "Empresa inválida.");
   const n = String(nome || "").trim();
   if (n.length < 2) throw new Error("Informe o nome da empresa.");
@@ -109,6 +167,8 @@ export async function atualizarEmpresaAdmin(id, { nome, documento, planoId, stat
     modulos: normalizarModulos(modulos),
     plano_id: planoId ? exigirId(planoId, "Plano inválido.") : null,
   };
+  if (valorFixo !== undefined) payload.valor_mensal_fixo = lerValor(valorFixo, "Valor fixo");
+  if (observacaoCobranca !== undefined) payload.observacao_cobranca = String(observacaoCobranca || "").trim().slice(0, 500) || null;
   const { data, error } = await supabase.from("organizacoes").update(payload).eq("id", orgId).select("*");
   if (error) throw traduzir(error, "Não foi possível salvar a empresa.");
   if (!data?.length) throw new Error("Empresa não encontrada ou sem permissão para alterar.");
