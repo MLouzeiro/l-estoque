@@ -768,7 +768,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Acompanhe o status e os pedidos',
-        detalhe: 'Use o status Livre, Ocupada ou Reservada para organizar o salão. Pedidos feitos pelo QR chegam em Catálogo & Pedidos com a modalidade Mesa e o nome da mesa.',
+        detalhe: 'Use o status Livre, Ocupada ou Reservada para organizar o salão. Pedidos feitos pelo QR chegam em Catálogo & Pedidos com a modalidade Mesa e o nome da mesa. A mesa fica Ocupada ao receber um pedido e volta sozinha para Livre quando o último pedido aberto dela é finalizado ou cancelado.',
       },
       {
         titulo: 'Controle a disponibilidade do QR',
@@ -783,6 +783,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'O QR Code de uma mesa pode ser desativado?',
         resposta: 'Sim. Desative o QR na tela de Mesas para bloquear novos pedidos daquela mesa. O histórico de pedidos já registrados permanece disponível.',
+      },
+      {
+        pergunta: 'A mesa volta para Livre sozinha?',
+        resposta: 'Sim. Quando o último pedido aberto da mesa é finalizado ou cancelado em Catálogo & Pedidos, ela volta para Livre automaticamente. Se a mesa tiver mais de um pedido em andamento, continua Ocupada até todos terminarem. Mesas marcadas como Reservada não mudam sozinhas. Evite renomear uma mesa com pedidos abertos: o vínculo é feito pelo nome.',
       },
       {
         pergunta: 'Perdi o QR Code impresso. Como faço?',

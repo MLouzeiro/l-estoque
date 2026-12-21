@@ -125,3 +125,10 @@
   2. Confirmar bucket/RLS de `imagens-produtos` para upload real de produtos.
   3. Validar QA com usuário não-admin/owner e, se desejado, definir retorno automático da mesa para `livre` ao concluir/cancelar pedido.
   4. Commitar as alterações quando aprovado (nada commitado nesta rodada).
+
+## Liberação automática de mesas — 21/12/2026
+- Commits: `6f4a453` (produtos), `c4621de` (mesas/QR), `7add330` (autoajuda + CLAUDE.md).
+- `supabase/migrations/024_mesas_liberacao_automatica.sql`: trigger `trg_vendas_liberar_mesa` (AFTER UPDATE de `status`/`status_operacional` em `vendas`) chama `app_liberar_mesa_apos_pedido()` (security definer). Volta a mesa `ocupada` → `livre` quando o pedido fica `finalizado`/`entregue`/`cancelado` (ou `status` cancelada) e não resta outro pedido aberto com o mesmo `mesa_ref` na org. `reservada` não é alterada. Índice parcial `idx_vendas_org_mesa_ref`.
+- Validada em Postgres real (PGlite, fora do repo) com 8 cenários: só a coluna certa dispara, isolamento entre orgs, múltiplos pedidos, reservada, cancelamento, reexecução idempotente.
+- Limitação: vínculo por nome (`mesa_ref = mesas.nome`); renomear mesa com pedido aberto impede a liberação. Documentado na Autoajuda.
+- **Pendente:** aplicar 023 e depois 024 no Supabase remoto.
