@@ -1,24 +1,26 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { supabase } from '../../lib/supabaseClient'
-import { criarProduto, atualizarProduto, deletarProduto } from '../../services/produtoService'
+import { criarProduto, atualizarProduto, deletarProduto, listarProdutos, listarCategorias, listarMarcas } from '../../services/produtoService'
+import { buscarImagensOpenverse, uploadImagemProduto } from '../../services/produtoImagemService'
 import { Modal, PageHead, Badge, Field, toast } from '../../components/v2/ui'
 import EditorCardapioProduto from '../../components/cardapio/EditorCardapioProduto'
-import { normalizarConfigCardapio } from '../../utils/cardapioConfig'
+import { imagemProduto, montarPayloadProduto, produtoParaForm, UNIDADES_PRODUTO } from '../../utils/produtoForm'
 
 const fmtFull = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
-const emptyForm = {
-  nome: '', codigo: '', categoria: 'Geral', marca: '', descricao: '',
-  preco: '', custo: '', estoque: 0, estoque_minimo: 5, unidade: 'UN',
-  cardapio_ativo: true, cardapio_controlar_estoque: true,
-  cardapio_config: { grupos: [] },
+const emptyForm = produtoParaForm({})
+
+function ordenarNomes(itens) {
+  return [...new Set(itens.map((item) => String(item || '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'))
 }
 
 export default function ProdutosV2() {
   const { empresa } = useAuth()
   const oid = empresa?.id
   const [produtos, setProdutos] = useState([])
+  const [categoriasBase, setCategoriasBase] = useState([])
+  const [marcasBase, setMarcasBase] = useState([])
   const [loading, setLoading] = useState(true)
   const [busca, setBusca] = useState('')
   const [fCategoria, setFCategoria] = useState('')
@@ -27,19 +29,39 @@ export default function ProdutosV2() {
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
+  const [imageQuery, setImageQuery] = useState('')
+  const [imageResults, setImageResults] = useState([])
+  const [imageLoading, setImageLoading] = useState(false)
+  const [uploadLoading, setUploadLoading] = useState(false)
 
   async function carregar() {
     if (!oid) return
     setLoading(true)
     try {
-      const { data } = await supabase.from('produtos').select('*').eq('organizacao_id', oid).order('nome')
-      setProdutos(data || [])
+      const [prods, cats, mars] = await Promise.all([
+        listarProdutos(oid),
+        listarCategorias(oid).catch(() => []),
+        listarMarcas(oid).catch(() => []),
+      ])
+      setProdutos(prods)
+      setCategoriasBase(cats)
+      setMarcasBase(mars)
     } catch (e) { toast('Erro: ' + e.message) } finally { setLoading(false) }
   }
   useEffect(() => { carregar() }, [oid])
 
-  const categorias = useMemo(() => [...new Set(produtos.map((p) => p.categoria).filter(Boolean))], [produtos])
-  const marcas = useMemo(() => [...new Set(produtos.map((p) => p.marca).filter(Boolean))], [produtos])
+  const categorias = useMemo(
+    () => ordenarNomes([...categoriasBase.map((c) => c.nome), ...produtos.map((p) => p.categoria)]),
+    [categoriasBase, produtos],
+  )
+  const marcas = useMemo(
+    () => ordenarNomes([...marcasBase.map((m) => m.nome), ...produtos.map((p) => p.marca)]),
+    [marcasBase, produtos],
+  )
+  const unidadesDisponiveis = useMemo(
+    () => (UNIDADES_PRODUTO.includes(form.sigla) ? UNIDADES_PRODUTO : ordenarNomes([...UNIDADES_PRODUTO, form.sigla])),
+    [form.sigla],
+  )
 
   const filtrados = useMemo(() => produtos.filter((p) => {
     if (fCategoria && p.categoria !== fCategoria) return false
@@ -55,42 +77,55 @@ export default function ProdutosV2() {
 
   function abrirNovo() {
     setEditing(null)
-    setForm({ ...emptyForm, cardapio_config: { grupos: [] } })
+    setForm(produtoParaForm({}))
+    setImageQuery('')
+    setImageResults([])
     setModalOpen(true)
   }
   function abrirEditar(p) {
     setEditing(p)
-    setForm({
-      nome: p.nome || '', codigo: p.codigo || '', categoria: p.categoria || 'Geral', marca: p.marca || '',
-      descricao: p.descricao || '',
-      preco: p.preco ?? '', custo: p.custo ?? '', estoque: p.estoque ?? 0,
-      estoque_minimo: p.estoque_minimo ?? 5, unidade: p.unidade || 'UN',
-      cardapio_ativo: p.cardapio_ativo !== false,
-      cardapio_controlar_estoque: p.cardapio_controlar_estoque !== false,
-      cardapio_config: normalizarConfigCardapio(p.cardapio_config),
-    })
+    setForm(produtoParaForm(p))
+    setImageQuery(p.nome || '')
+    setImageResults([])
     setModalOpen(true)
   }
 
+  async function enviarImagem(evento) {
+    const file = evento.target.files?.[0]
+    evento.target.value = ''
+    if (!file) return
+    setUploadLoading(true)
+    try {
+      const url = await uploadImagemProduto(oid, file)
+      setForm((atual) => ({ ...atual, imagem_url: url }))
+      toast('Imagem enviada ✓')
+    } catch (e) {
+      toast('Erro: ' + e.message)
+    } finally {
+      setUploadLoading(false)
+    }
+  }
+
+  async function buscarImagem() {
+    const consulta = imageQuery.trim() || form.nome.trim()
+    if (!consulta) { toast('Informe o nome do produto ou termo de busca.'); return }
+    setImageLoading(true)
+    try {
+      const resultados = await buscarImagensOpenverse(consulta)
+      setImageResults(resultados)
+      if (!resultados.length) toast('Nenhuma imagem encontrada.')
+    } catch (e) {
+      toast('Erro: ' + e.message)
+    } finally {
+      setImageLoading(false)
+    }
+  }
+
   async function salvar() {
-    if (!form.nome?.trim()) { toast('Informe o nome do produto.'); return }
+    const dados = montarPayloadProduto(form)
+    if (!dados.nome) { toast('Informe o nome do produto.'); return }
     setSaving(true)
     try {
-      const dados = {
-        nome: form.nome.trim(),
-        codigo: form.codigo.trim() || null,
-        categoria: form.categoria || 'Geral',
-        marca: form.marca.trim() || null,
-        preco: Number(form.preco) || 0,
-        custo: Number(form.custo) || 0,
-        estoque: Number(form.estoque) || 0,
-        estoque_minimo: Number(form.estoque_minimo) || 5,
-        unidade: form.unidade || 'UN',
-        descricao: form.descricao.trim() || null,
-        cardapio_ativo: form.cardapio_ativo !== false,
-        cardapio_controlar_estoque: form.cardapio_controlar_estoque !== false,
-        cardapio_config: normalizarConfigCardapio(form.cardapio_config),
-      }
       if (editing) { await atualizarProduto(editing.id, dados); toast('Produto atualizado ✓') }
       else { await criarProduto(oid, dados); toast('Produto cadastrado ✓') }
       setModalOpen(false)
@@ -165,8 +200,12 @@ export default function ProdutosV2() {
                 <tr key={p.id}>
                   <td>
                     <div className="person">
-                      <div className="prod-img">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>
+                      <div className="prod-img" style={{ overflow: 'hidden' }}>
+                        {imagemProduto(p) ? (
+                          <img src={imagemProduto(p)} alt={p.nome} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                        ) : (
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>
+                        )}
                       </div>
                       <div>
                         <b>{p.nome}</b>
@@ -175,7 +214,7 @@ export default function ProdutosV2() {
                     </div>
                   </td>
                   <td>{p.categoria || '—'}</td>
-                  <td style={{ textAlign: 'right' }} className="num big">{Number(p.estoque || 0)}</td>
+                  <td style={{ textAlign: 'right' }} className="num big">{Number(p.estoque || 0)} <small>{p.sigla || 'UN'}</small></td>
                   <td style={{ textAlign: 'right' }} className="num big">{fmtFull(p.preco)}</td>
                   <td style={{ textAlign: 'right' }} className="num">{fmtFull(p.custo)}</td>
                   <td><Badge color={st.color}>{st.label}</Badge></td>
@@ -201,6 +240,7 @@ export default function ProdutosV2() {
           title={editing ? 'Editar Produto' : 'Novo Produto'}
           subtitle={editing ? editing.nome : 'Cadastre um item do catálogo'}
           onClose={() => setModalOpen(false)}
+          maxW={780}
           footer={
             <>
               <button className="btn btn-ghost" onClick={() => setModalOpen(false)}>Cancelar</button>
@@ -225,9 +265,9 @@ export default function ProdutosV2() {
               <input value={form.marca} onChange={(e) => setForm({ ...form, marca: e.target.value })} list="marcas" />
               <datalist id="marcas">{marcas.map((m) => <option key={m} value={m} />)}</datalist>
             </Field>
-            <Field label="Unidade">
-              <select value={form.unidade} onChange={(e) => setForm({ ...form, unidade: e.target.value })}>
-                {['UN', 'CX', 'KG', 'L', 'M', 'PÇ'].map((u) => <option key={u} value={u}>{u}</option>)}
+            <Field label="Unidade (sigla)">
+              <select value={form.sigla} onChange={(e) => setForm({ ...form, sigla: e.target.value })}>
+                {unidadesDisponiveis.map((u) => <option key={u} value={u}>{u}</option>)}
               </select>
             </Field>
             <Field label="Preço de venda (R$)">
@@ -250,6 +290,81 @@ export default function ProdutosV2() {
                   onChange={(e) => setForm({ ...form, descricao: e.target.value })}
                   placeholder="Ex.: Molho artesanal, muçarela e manjericão fresco"
                 />
+              </Field>
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <Field label="Imagem do produto">
+                <div className="grid gap-3 sm:grid-cols-[150px_1fr]">
+                  <div className="flex aspect-square items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-900/60">
+                    {form.imagem_url ? (
+                      <img src={form.imagem_url} alt={form.nome || 'Produto'} className="h-full w-full object-cover" />
+                    ) : (
+                      <span className="px-3 text-center text-xs text-slate-400 dark:text-slate-500">Sem imagem</span>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-2">
+                      <label className="btn btn-ghost cursor-pointer">
+                        {uploadLoading ? 'Enviando…' : 'Enviar imagem'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={enviarImagem}
+                          disabled={uploadLoading}
+                        />
+                      </label>
+                      {form.imagem_url && (
+                        <button type="button" className="btn btn-ghost" onClick={() => setForm({ ...form, imagem_url: '' })}>
+                          Remover
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      value={form.imagem_url}
+                      onChange={(e) => setForm({ ...form, imagem_url: e.target.value })}
+                      placeholder="https://... URL da imagem"
+                    />
+                    <div className="flex gap-2">
+                      <input
+                        value={imageQuery}
+                        onChange={(e) => setImageQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            buscarImagem()
+                          }
+                        }}
+                        placeholder="Buscar imagem online: pizza calabresa"
+                      />
+                      <button type="button" className="btn btn-ghost" onClick={buscarImagem} disabled={imageLoading}>
+                        {imageLoading ? 'Buscando…' : 'Buscar online'}
+                      </button>
+                    </div>
+                    {imageResults.length > 0 && (
+                      <div className="grid max-h-48 grid-cols-4 gap-2 overflow-y-auto pr-1">
+                        {imageResults.map((img) => (
+                          <button
+                            key={img.id}
+                            type="button"
+                            title={`${img.titulo}${img.autor ? ` · ${img.autor}` : ''}`}
+                            onClick={() => {
+                              setForm({ ...form, imagem_url: img.url })
+                              setImageResults([])
+                            }}
+                            className={`overflow-hidden rounded-lg border ${
+                              form.imagem_url === img.url
+                                ? 'border-emerald-500 ring-2 ring-emerald-500/30'
+                                : 'border-slate-200 dark:border-slate-700'
+                            }`}
+                          >
+                            <img src={img.thumbnail} alt={img.titulo} className="aspect-square h-full w-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
               </Field>
             </div>
             <div style={{ gridColumn: '1 / -1' }} className="flex flex-wrap gap-5 rounded-xl border border-slate-200 p-3 dark:border-slate-700">

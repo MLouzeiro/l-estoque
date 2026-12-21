@@ -119,6 +119,16 @@ export default function EditorCardapioProduto({ value, onChange }) {
     ])
   }
 
+  function adicionarPizza() {
+    const gruposPizza = ['Tamanho', 'Sabores', 'Borda', 'Adicionais']
+    const existentes = new Set(grupos.map((grupo) => String(grupo.nome || '').trim().toLowerCase()))
+    const novos = PRESETS
+      .filter((preset) => gruposPizza.includes(preset.grupo.nome) && !existentes.has(preset.grupo.nome.toLowerCase()))
+      .map((preset) => montarGrupo(preset.grupo))
+    if (!novos.length) return
+    atualizarGrupos([...grupos, ...novos])
+  }
+
   function atualizarGrupo(id, patch) {
     atualizarGrupos(
       grupos.map((grupo) => {
@@ -193,6 +203,13 @@ export default function EditorCardapioProduto({ value, onChange }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={adicionarPizza}
+          className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-700 transition-colors hover:border-emerald-500 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+        >
+          + Pizza completa
+        </button>
         {PRESETS.map((preset) => (
           <button
             key={preset.chave}

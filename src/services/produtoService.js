@@ -1,5 +1,25 @@
 import { supabase } from "../lib/supabaseClient";
 
+export async function listarCategorias(organizacaoId) {
+  const { data, error } = await supabase
+    .from("categorias")
+    .select("id, nome")
+    .or(`organizacao_id.is.null,organizacao_id.eq.${organizacaoId}`)
+    .order("nome");
+  if (error) throw error;
+  return data || [];
+}
+
+export async function listarMarcas(organizacaoId) {
+  const { data, error } = await supabase
+    .from("marcas")
+    .select("id, nome")
+    .or(`organizacao_id.is.null,organizacao_id.eq.${organizacaoId}`)
+    .order("nome");
+  if (error) throw error;
+  return data || [];
+}
+
 export async function listarProdutos(organizacaoId) {
   const { data, error } = await supabase
     .from("produtos")
