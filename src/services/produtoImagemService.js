@@ -2,6 +2,13 @@ import { supabase } from '../lib/supabaseClient'
 
 const BUCKET = 'imagens-produtos'
 const TAMANHO_MAXIMO = 5 * 1024 * 1024
+// Mesma lista aceita pelo bucket (migration 025). SVG e HTML ficam de fora.
+export const TIPOS_IMAGEM_PERMITIDOS = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+}
 
 export function normalizarImagemOpenverse(item = {}) {
   const url = item.url || item.thumbnail || ''
@@ -44,16 +51,17 @@ export async function buscarImagensOpenverse(termo, pageSize = 8) {
 export async function uploadImagemProduto(organizacaoId, file) {
   if (!organizacaoId) throw new Error('Organização não identificada.')
   if (!file) throw new Error('Selecione uma imagem.')
-  if (!String(file.type || '').startsWith('image/')) throw new Error('O arquivo precisa ser uma imagem.')
+  const tipo = String(file.type || '').toLowerCase()
+  const extensao = TIPOS_IMAGEM_PERMITIDOS[tipo]
+  if (!extensao) throw new Error('O arquivo precisa ser uma imagem JPG, PNG, WEBP ou GIF.')
   if (file.size > TAMANHO_MAXIMO) throw new Error('Imagem maior que 5 MB.')
 
-  const extensao = String(file.name || '').split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
   const caminho = `${organizacaoId}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${extensao}`
   const { error } = await supabase.storage.from(BUCKET).upload(caminho, file, {
     upsert: false,
-    contentType: file.type,
+    contentType: tipo,
   })
-  if (error) throw error
+  if (error) throw new Error('Não foi possível enviar a imagem. Tente novamente.')
   const { data } = supabase.storage.from(BUCKET).getPublicUrl(caminho)
   if (!data?.publicUrl) throw new Error('Não foi possível gerar a URL da imagem.')
   return data.publicUrl

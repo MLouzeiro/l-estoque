@@ -349,7 +349,11 @@ export async function criarPedidoCatalogoMesa({
     p_itens: itensPedido,
     p_idempotency_key: chave,
   });
-  if (error) throw error;
+  if (error) {
+    throw new Error(error.code === "P0001" && error.message
+      ? String(error.message)
+      : "Não foi possível enviar o pedido. Chame um atendente.");
+  }
   return normalizarRespostaPedido(data);
 }
 

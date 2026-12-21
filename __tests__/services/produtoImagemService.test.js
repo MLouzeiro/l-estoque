@@ -102,7 +102,25 @@ describe('produtoImagemService', () => {
 
   it('rejeita arquivo que não seja imagem', async () => {
     const file = new File(['texto'], 'arquivo.txt', { type: 'text/plain' })
-    await expect(uploadImagemProduto(ORG_ID, file)).rejects.toThrow('O arquivo precisa ser uma imagem.')
+    await expect(uploadImagemProduto(ORG_ID, file)).rejects.toThrow('O arquivo precisa ser uma imagem JPG, PNG, WEBP ou GIF.')
     expect(storageState.uploads).toHaveLength(0)
+  })
+})
+
+describe('produtoImagemService - tipos permitidos', () => {
+  it('recusa SVG e HTML mesmo sendo image/* ou text/*', async () => {
+    const { uploadImagemProduto } = await import('../../src/services/produtoImagemService')
+    const svg = new File(['<svg/>'], 'x.svg', { type: 'image/svg+xml' })
+    const html = new File(['<b>'], 'x.png', { type: 'text/html' })
+    await expect(uploadImagemProduto('11111111-1111-4111-8111-111111111111', svg)).rejects.toThrow('JPG, PNG, WEBP ou GIF')
+    await expect(uploadImagemProduto('11111111-1111-4111-8111-111111111111', html)).rejects.toThrow('JPG, PNG, WEBP ou GIF')
+  })
+
+  it('usa a extensão do tipo real, não do nome do arquivo', async () => {
+    const { uploadImagemProduto } = await import('../../src/services/produtoImagemService')
+    const file = new File(['img'], 'foto.html', { type: 'image/webp' })
+    await uploadImagemProduto('11111111-1111-4111-8111-111111111111', file)
+    const ultimo = storageState.uploads[storageState.uploads.length - 1]
+    expect(ultimo.path.endsWith('.webp')).toBe(true)
   })
 })

@@ -5,7 +5,6 @@ import { supabase } from '../../lib/supabaseClient'
 import { Modal, PageHead, Badge, Field, toast } from '../../components/v2/ui'
 
 const fmtFull = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-const MASTER_PASSWORD = import.meta.env.VITE_MASTER_PASSWORD || 'Senha@123'
 
 const STATUS_OPTIONS = [
   { key: 'ativo', label: 'Ativo', color: 'green' },
@@ -80,9 +79,9 @@ export default function AdminV2() {
   }
 
   async function deletar(id, nome) {
-    const senha = window.prompt(`⚠️ PERIGO: Você vai apagar a empresa "${nome}" e TODOS os dados dela.\n\nDigite a SENHA MASTER para confirmar:`)
-    if (senha === null) return
-    if (senha !== MASTER_PASSWORD) { toast('Senha master incorreta.'); return }
+    const digitado = window.prompt(`⚠️ PERIGO: Você vai apagar a empresa "${nome}" e TODOS os dados dela.\n\nDigite o nome da empresa para confirmar:`)
+    if (digitado === null) return
+    if (digitado.trim() !== String(nome).trim()) { toast('O nome digitado não confere.'); return }
     if (!window.confirm(`Tem certeza absoluta? A empresa "${nome}" será destruída para sempre.`)) return
     setLoading(true)
     try {
@@ -172,7 +171,7 @@ export default function AdminV2() {
                       <button title="Acessar como esta empresa" onClick={() => acessarComo(e)}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></svg>
                       </button>
-                      <button title="Deletar empresa (requer senha master)" className="danger" onClick={() => deletar(e.id, e.nome)}>
+                      <button title="Deletar empresa (confirme digitando o nome)" className="danger" onClick={() => deletar(e.id, e.nome)}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6" /></svg>
                       </button>
                     </div>

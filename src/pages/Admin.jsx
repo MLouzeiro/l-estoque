@@ -7,7 +7,6 @@ import {
 import { atualizarModulosEmpresa, uploadLogo } from "../services/empresaService";
 import Header from "../components/Header";
 
-const MASTER_PASSWORD = import.meta.env.VITE_MASTER_PASSWORD || "Senha@123";
 
 export default function Admin() {
   const navigate = useNavigate();
@@ -104,12 +103,12 @@ export default function Admin() {
     }
   }
 
-  // --- FUNÇÃO DELETAR COM SENHA MASTER (CORRIGIDA) ---
+  // --- DELETAR EMPRESA: confirmação digitando o nome ---
   async function deletarEmpresa(id, nome) {
-    const senha = prompt(`⚠️ PERIGO: Você vai apagar a empresa "${nome}" e TODOS os dados dela.\n\nDigite a SENHA MASTER para confirmar:`);
+    const digitado = prompt(`⚠️ PERIGO: Você vai apagar a empresa "${nome}" e TODOS os dados dela.\n\nDigite o nome da empresa para confirmar:`);
     
-    if (senha !== MASTER_PASSWORD) {
-      if (senha) alert("Senha incorreta!");
+    if (digitado === null || digitado.trim() !== String(nome).trim()) {
+      if (digitado) alert("O nome digitado não confere.");
       return;
     }
   
