@@ -37,7 +37,19 @@ import {
   listarPedidosPendentesOnline,
   listarUnidades,
   montarPayloadVendaPdv,
+  listarContasAbertas,
+  fecharConta,
 } from "../services/pedidoService";
+import { listarMesas } from "../services/mesaService";
+import { obterFoodConfig, salvarFoodConfig } from "../services/empresaService";
+import { labelModalidade, normalizarFoodConfig } from "../utils/foodConfig";
+import SeletorModalidade from "../components/pdv/SeletorModalidade";
+import { modalidadeLancaNaConta, validarComandaRef } from "../components/pdv/modalidadesPdv";
+import SenhaChamadaModal from "../components/pdv/SenhaChamadaModal";
+import ContasAbertasDrawer from "../components/pdv/ContasAbertasDrawer";
+import ConfigLanchonete from "../components/pdv/ConfigLanchonete";
+
+const MODALIDADES_CAIXA = ["pdv", "consumo_local", "retirada", "mesa", "comanda"];
 
 // --- CLASSE AUXILIAR PIX ---
 class PixPayload {
@@ -148,6 +160,21 @@ export default function Sistema() {
   const [notaParaEmitir, setNotaParaEmitir] = useState(null);
   const [produtoOpcoesPendente, setProdutoOpcoesPendente] = useState(null);
 
+  // --- LANCHONETE / RESTAURANTE (food_config, migration 026) ---
+  const [foodConfig, setFoodConfig] = useState(() => normalizarFoodConfig(null));
+  const [foodDisponivel, setFoodDisponivel] = useState(false);
+  const [foodConfigurado, setFoodConfigurado] = useState(false);
+  const [modalidade, setModalidade] = useState("pdv");
+  const [mesaRef, setMesaRef] = useState("");
+  const [comandaRef, setComandaRef] = useState("");
+  const [mesas, setMesas] = useState([]);
+  const [carregandoMesas, setCarregandoMesas] = useState(false);
+  const [contas, setContas] = useState([]);
+  const [contasOpen, setContasOpen] = useState(false);
+  const [carregandoContas, setCarregandoContas] = useState(false);
+  const [erroContas, setErroContas] = useState("");
+  const [senhaInfo, setSenhaInfo] = useState(null);
+
   useEffect(() => { if (user) carregarDados(); }, [user]);
 
   // Atalho vindo de Mesas & QR (/pdv?config=1): abre as Configurações (catálogo online).
@@ -207,7 +234,21 @@ export default function Sistema() {
           setChavePixEditavel(emp.chave_pix || ""); 
           // CORREÇÃO: Usa campo 'telefone' já que whatsapp não existe
           setWhatsappEditavel(emp.telefone || ""); 
-          setCatalogoAtivoEditavel(emp.catalogo_ativo !== false); 
+          setCatalogoAtivoEditavel(emp.catalogo_ativo !== false);
+      }
+
+      // Lanchonete: coluna food_config só existe após a migration 026.
+      const temFood = Boolean(emp) && Object.prototype.hasOwnProperty.call(emp, "food_config");
+      setFoodDisponivel(temFood);
+      setFoodConfigurado(temFood && Array.isArray(emp.food_config?.modalidades));
+      if (temFood) {
+        try {
+          setFoodConfig(await obterFoodConfig(oid));
+        } catch (err) {
+          console.error("Erro ao carregar configuração da lanchonete:", err);
+          setFoodConfig(normalizarFoodConfig(emp.food_config));
+        }
+        carregarContas(oid);
       }
 
       // Produtos
@@ -248,6 +289,70 @@ export default function Sistema() {
       });
 
     } catch (e) { console.error("Erro ao carregar:", e); } finally { setLoading(false); }
+  }
+
+  async function carregarContas(oid = empresa?.id) {
+    if (!oid) return;
+    setCarregandoContas(true);
+    setErroContas("");
+    try {
+      setContas(await listarContasAbertas(oid));
+    } catch (err) {
+      setErroContas(err?.message || "Não foi possível carregar as contas abertas.");
+    } finally {
+      setCarregandoContas(false);
+    }
+  }
+
+  // Modalidades exibidas no caixa: só quando a lanchonete foi configurada (senão, venda direta como sempre).
+  const modalidadesPdv = useMemo(() => {
+    if (!foodDisponivel || !foodConfigurado) return ["pdv"];
+    const ligadas = (foodConfig.modalidades || []).filter((m) => MODALIDADES_CAIXA.includes(m));
+    return ligadas.length ? ligadas : ["pdv"];
+  }, [foodDisponivel, foodConfigurado, foodConfig]);
+  const contasHabilitadas = foodDisponivel && (modalidadesPdv.includes("mesa") || modalidadesPdv.includes("comanda") || contas.length > 0);
+  const lancaNaConta = modalidadeLancaNaConta(modalidade);
+
+  useEffect(() => {
+    if (!modalidadesPdv.includes(modalidade)) setModalidade(modalidadesPdv[0]);
+  }, [modalidadesPdv, modalidade]);
+
+  useEffect(() => {
+    if (modalidade !== "mesa" || !empresa?.id) return;
+    let ativo = true;
+    setCarregandoMesas(true);
+    listarMesas(empresa.id)
+      .then((lista) => { if (ativo) setMesas((lista || []).filter((m) => m.ativa !== false)); })
+      .catch((err) => { if (ativo) { setMesas([]); notificar("erro", err?.message || "Não foi possível carregar as mesas."); } })
+      .finally(() => { if (ativo) setCarregandoMesas(false); });
+    return () => { ativo = false; };
+  }, [modalidade, empresa?.id]);
+
+  async function salvarConfigLanchonete(config) {
+    if (!podeConfigurar) throw new Error("Você não tem permissão para alterar as configurações.");
+    await salvarFoodConfig(empresa.id, config);
+    setFoodConfig(normalizarFoodConfig(config));
+    setFoodConfigurado(true);
+  }
+
+  async function fecharContaAberta(conta, { formaPagamento, valorRecebido: recebido }) {
+    try {
+      const r = await fecharConta({
+        organizacaoId: empresa?.id,
+        tipo: conta.tipo,
+        ref: conta.ref,
+        formaPagamento,
+        valorRecebido: recebido,
+      });
+      const trocoConta = Number(r?.troco || 0);
+      notificar("sucesso", `${conta.tipo === "mesa" ? "Mesa" : "Comanda"} ${conta.ref} fechada: ${fmtBRL(r?.total ?? conta.total)}${trocoConta > 0 ? ` · troco ${fmtBRL(trocoConta)}` : ""}.`);
+      await carregarContas();
+      carregarDados();
+      return true;
+    } catch (e) {
+      notificar("erro", e?.message || "Não foi possível fechar a conta.");
+      return false;
+    }
   }
 
   // --- AÇÕES PDV ---
@@ -398,7 +503,7 @@ export default function Sistema() {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (produtoOpcoesPendente) return;
+      if (produtoOpcoesPendente || senhaInfo || contasOpen) return;
       if (e.key === 'Escape') {
         if (confirmarVendaOpen) setConfirmarVendaOpen(false);
         else if (carrinhoAberto) setCarrinhoAberto(false);
@@ -422,14 +527,15 @@ export default function Sistema() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [tela, confirmarVendaOpen, carrinhoAberto, processando, carrinho, totalCarrinho, metodoPagamento, valorRecebido, totais.desconto, produtoOpcoesPendente]);
+  }, [tela, confirmarVendaOpen, carrinhoAberto, processando, carrinho, totalCarrinho, metodoPagamento, valorRecebido, totais.desconto, produtoOpcoesPendente, senhaInfo, contasOpen, modalidade, mesaRef, comandaRef, lancaNaConta]);
 
   function abrirConfirmacao() {
     if (carrinho.length === 0) {
       notificar("erro", "Carrinho vazio.");
       return;
     }
-    if (metodoPagamento === 'dinheiro' && valorRecebido.trim()) {
+    if (!validarReferenciaConta()) return;
+    if (!lancaNaConta && metodoPagamento === 'dinheiro' && valorRecebido.trim()) {
       const recebido = parseValorMonetario(valorRecebido);
       if (recebido < totalCarrinho) {
         notificar("erro", "Valor recebido menor que o total da venda.");
@@ -439,13 +545,36 @@ export default function Sistema() {
     setConfirmarVendaOpen(true);
   }
 
+  function validarReferenciaConta() {
+    if (modalidade === "mesa" && !mesaRef) {
+      notificar("erro", "Selecione a mesa.");
+      return false;
+    }
+    if (modalidade === "comanda" && !validarComandaRef(comandaRef)) {
+      notificar("erro", "Informe o número da comanda (1 a 20 caracteres).");
+      return false;
+    }
+    return true;
+  }
+
+  async function buscarSenhaChamada(vendaId) {
+    try {
+      const { data, error } = await supabase.from('vendas').select('senha_chamada').eq('id', vendaId).maybeSingle();
+      if (error) return null; // coluna ausente (migration 026 não aplicada)
+      return data?.senha_chamada ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   async function executarVenda() {
     if (vendaEmAndamentoRef.current || processando) return;
     if (carrinho.length === 0) {
       notificar("erro", "Carrinho vazio.");
       return;
     }
-    if (metodoPagamento === 'dinheiro' && valorRecebido.trim()) {
+    if (!validarReferenciaConta()) return;
+    if (!lancaNaConta && metodoPagamento === 'dinheiro' && valorRecebido.trim()) {
       if (parseValorMonetario(valorRecebido) < totalCarrinho) {
         notificar("erro", "Valor recebido menor que o total da venda.");
         return;
@@ -461,10 +590,19 @@ export default function Sistema() {
         desconto: totais.desconto,
         formaPagamento: metodoPagamento,
         parcelas: metodoPagamento === "credito" ? parcelas : 1,
-        valorRecebido: metodoPagamento === "dinheiro" ? valorRecebido : null,
+        valorRecebido: !lancaNaConta && metodoPagamento === "dinheiro" ? valorRecebido : null,
         unidadeId: unidadeId || null,
         idempotencyKey: "pdv-assinatura",
       });
+      if (modalidade !== "pdv") {
+        payloadBase.modalidade = modalidade;
+        if (modalidade === "mesa") payloadBase.mesa_ref = mesaRef;
+        if (modalidade === "comanda") payloadBase.comanda_ref = String(comandaRef).trim();
+        if (lancaNaConta) {
+          payloadBase.confirmar_pagamento = false;
+          delete payloadBase.valor_recebido;
+        }
+      }
       const assinatura = JSON.stringify({ ...payloadBase, idempotency_key: "" });
       const chave = vendaIdempotenciaRef.current.assinatura === assinatura
         ? vendaIdempotenciaRef.current.chave
@@ -483,8 +621,33 @@ export default function Sistema() {
       setPixCode("");
       setConfirmarVendaOpen(false);
       setCarrinhoAberto(false);
-      await carregarDados();
-      notificar("sucesso", `Venda #${String(pedido.venda_id).slice(-4)} finalizada com sucesso.`);
+      const vendaId = pedido.venda_id || pedido.id;
+      const numero = String(vendaId).slice(-4);
+      if (lancaNaConta) {
+        const ref = modalidade === "mesa" ? mesaRef : String(comandaRef).trim();
+        setComandaRef("");
+        setSenhaInfo({
+          empresa: empresa?.nome || "",
+          vendaId,
+          senha: null,
+          titulo: `Lançado na ${modalidade === "mesa" ? "mesa" : "comanda"} ${ref}`,
+          subtitulo: `Pedido #${numero} enviado para a cozinha. O pagamento é feito ao fechar a conta.`,
+        });
+        await carregarDados();
+      } else if (modalidade === "consumo_local" || modalidade === "retirada") {
+        const senha = pedido.senha_chamada ?? (await buscarSenhaChamada(vendaId));
+        setSenhaInfo({
+          empresa: empresa?.nome || "",
+          vendaId,
+          senha,
+          titulo: `${labelModalidade(modalidade)} · pedido #${numero}`,
+          subtitulo: senha ? "Chame o cliente por esta senha quando o pedido ficar pronto." : "Pedido pago e enviado para a cozinha.",
+        });
+        await carregarDados();
+      } else {
+        await carregarDados();
+        notificar("sucesso", `Venda #${numero} finalizada com sucesso.`);
+      }
     } catch (e) {
       notificar("erro", e.message || "Não foi possível finalizar a venda.");
     } finally {
@@ -815,6 +978,15 @@ export default function Sistema() {
                          </div>
                      </div>
                      <div className="flex items-center gap-1">
+                         {contasHabilitadas && (
+                             <button
+                                 type="button"
+                                 onClick={() => { setContasOpen(true); carregarContas(); }}
+                                 className="min-h-[36px] rounded-md border border-emerald-500/30 px-2 text-[10px] font-black uppercase text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+                             >
+                                 Contas abertas ({contas.length})
+                             </button>
+                         )}
                          {carrinho.length > 0 && (
                              <button type="button" onClick={limparCarrinho} className="rounded-md px-2 py-1 text-[10px] font-black uppercase text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10">
                                  Limpar
@@ -928,12 +1100,26 @@ export default function Sistema() {
 
                      <div className="my-3 flex items-end justify-between rounded-xl border border-emerald-500/15 bg-emerald-500/10 px-3.5 py-2.5">
                          <div>
-                             <p className="text-[9px] font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">Total a pagar</p>
-                             <p className="text-[9px] text-emerald-700/70 dark:text-emerald-400/60">{totalItens} item(ns) · {metodoPagamento}</p>
+                             <p className="text-[9px] font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">{lancaNaConta ? "Total do lançamento" : "Total a pagar"}</p>
+                             <p className="text-[9px] text-emerald-700/70 dark:text-emerald-400/60">{totalItens} item(ns) · {lancaNaConta ? "paga ao fechar a conta" : metodoPagamento}</p>
                          </div>
                          <span className="text-2xl font-black tracking-tight text-emerald-700 dark:text-emerald-300">{fmtBRL(totalCarrinho)}</span>
                      </div>
 
+                     <SeletorModalidade
+                         modalidades={modalidadesPdv}
+                         valor={modalidade}
+                         onChange={setModalidade}
+                         mesas={mesas}
+                         carregandoMesas={carregandoMesas}
+                         mesaRef={mesaRef}
+                         onMesaRef={setMesaRef}
+                         comandaRef={comandaRef}
+                         onComandaRef={setComandaRef}
+                         disabled={processando}
+                     />
+
+                     {!lancaNaConta && (<>
                      <div className="grid grid-cols-4 gap-1.5">
                           {PAGAMENTOS.map((itemPagamento) => {
                               const { id, label, Icone } = itemPagamento;
@@ -995,6 +1181,7 @@ export default function Sistema() {
                              </select>
                          </label>
                      )}
+                     </>)}
 
                      <button
                          type="button"
@@ -1003,7 +1190,7 @@ export default function Sistema() {
                          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-950/20 transition-all hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
                      >
                          {processando ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle size={17} />}
-                         {processando ? "Processando..." : "Finalizar venda"}
+                         {processando ? "Processando..." : modalidade === "mesa" ? "Lançar na conta" : modalidade === "comanda" ? "Lançar na comanda" : "Finalizar venda"}
                          <kbd className="ml-1 rounded border border-white/25 px-1 py-0.5 text-[8px] font-bold opacity-80">F5</kbd>
                      </button>
 
@@ -1139,7 +1326,12 @@ export default function Sistema() {
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800/80">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400">Revisar venda</p>
-                <h3 className="text-lg font-black text-slate-900 dark:text-white">Confirmar finalização</h3>
+                <h3 className="text-lg font-black text-slate-900 dark:text-white">
+                  {modalidade === "mesa" ? `Lançar na mesa ${mesaRef}` : modalidade === "comanda" ? `Lançar na comanda ${String(comandaRef).trim()}` : "Confirmar finalização"}
+                </h3>
+                {modalidade !== "pdv" && (
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{labelModalidade(modalidade)}</p>
+                )}
               </div>
               <button type="button" onClick={() => !processando && setConfirmarVendaOpen(false)} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Fechar">
                 <X size={18} />
@@ -1176,11 +1368,17 @@ export default function Sistema() {
                 <span className="text-xs font-bold uppercase text-slate-400">Total</span>
                 <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{fmtBRL(totalCarrinho)}</span>
               </div>
+              {lancaNaConta ? (
+                <div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+                  Vai para a cozinha agora; o pagamento é recebido ao fechar a conta.
+                </div>
+              ) : (
               <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs font-bold text-slate-600 dark:bg-slate-900/60 dark:text-slate-300">
                 <span>{PAGAMENTOS.find(p => p.id === metodoPagamento)?.label || metodoPagamento}</span>
                 {metodoPagamento === "credito" && <span>{parcelas}x</span>}
                 {metodoPagamento === "dinheiro" && valorRecebido.trim() && <span>Troco {fmtBRL(troco)}</span>}
               </div>
+              )}
               {unidades.length > 0 && (
                 <div className="mt-3">
                   <label htmlFor="pdv-unidade" className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
@@ -1223,7 +1421,7 @@ export default function Sistema() {
                 className="flex flex-[1.4] items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-950/20 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-800"
               >
                 {processando ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle size={17} />}
-                {processando ? "Finalizando..." : "Confirmar"}
+                {processando ? (lancaNaConta ? "Lançando..." : "Finalizando...") : (lancaNaConta ? "Lançar" : "Confirmar")}
               </button>
             </div>
           </div>
@@ -1233,7 +1431,7 @@ export default function Sistema() {
       {/* --- MODAL DE CONFIGURAÇÕES --- */}
       {modalConfigOpen && (
           <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
-              <div className="bg-white dark:bg-slate-800 p-6 rounded-xl w-full max-w-sm shadow-2xl animate-in zoom-in-95">
+              <div className="bg-white dark:bg-slate-800 p-6 rounded-xl w-full max-w-sm max-h-[90vh] overflow-y-auto shadow-2xl animate-in zoom-in-95">
                   <div className="flex justify-between mb-4"><h3 className="font-bold text-lg">Configurações</h3><button onClick={()=>setModalConfigOpen(false)}><X size={20}/></button></div>
                   <div className="space-y-4">
                       
@@ -1280,10 +1478,25 @@ export default function Sistema() {
                           }));
                           setModalConfigOpen(false); alert("Configurações Salvas!");
                       }} className="w-full bg-slate-900 text-white py-3 rounded font-bold hover:bg-slate-800 transition-all">Salvar</button>
+
+                      {podeConfigurar && (
+                          <ConfigLanchonete config={foodConfig} disponivel={foodDisponivel} onSalvar={salvarConfigLanchonete} />
+                      )}
                   </div>
               </div>
           </div>
       )}
+
+      <SenhaChamadaModal dados={senhaInfo} onFechar={() => setSenhaInfo(null)} />
+      <ContasAbertasDrawer
+        aberto={contasOpen}
+        contas={contas}
+        carregando={carregandoContas}
+        erro={erroContas}
+        onFechar={() => setContasOpen(false)}
+        onRecarregar={() => carregarContas()}
+        onFecharConta={fecharContaAberta}
+      />
 
       {/* --- MODAL PIX --- */}
       {pixAmpliado && pixCode && (
