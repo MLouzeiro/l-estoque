@@ -44,7 +44,7 @@ import DashboardEstoque from "../components/DashboardEstoque";
 import RelatoriosEstoque from "./RelatoriosEstoque";
 import ImportacaoProdutos from "../components/ImportacaoProdutos";
 import Etiquetas from "../components/Etiquetas";
-import { verificarAlertas, calcularEstatisticas } from "../services/estoqueService";
+import { verificarAlertas, calcularEstatisticas } from "../sistemas/estoque-pdv/regras";
 
 // --- CONFIGURAÇÃO DO DESENVOLVEDOR ---
 const DEVELOPER_NAME = "Marcio Louzeiro";

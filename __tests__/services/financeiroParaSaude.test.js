@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { adaptarFinanceiroParaSaude, CONTA_EMPRESA_ID } from '../../src/services/financeiroParaSaude'
-import { mapearTitulo, mapearBaixa, calcularResumoTitulos } from '../../src/services/financeiroCalculos'
-import { saldoContas } from '../../src/utils/saudeCalculos'
+import { adaptarFinanceiroParaSaude, CONTA_EMPRESA_ID } from '../../src/sistemas/financeiro/financeiroParaSaude'
+import { mapearTitulo, mapearBaixa, calcularResumoTitulos } from '../../src/sistemas/financeiro/financeiroCalculos'
+import { saldoContas } from '../../src/sistemas/financeiro/saudeCalculos'
 
 const HOJE = new Date('2026-01-20T12:00:00')
 

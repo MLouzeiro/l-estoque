@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { 
   Barcode, Printer, Download, X, Copy, Check 
 } from 'lucide-react';
-import { gerarCodigoBarras } from '../services/estoqueService';
+import { gerarCodigoBarras } from '../sistemas/estoque-pdv/regras';
 
 export default function Etiquetas({ produto, onFechar }) {
   const [codigo, setCodigo] = useState(produto?.codigo || gerarCodigoBarras());

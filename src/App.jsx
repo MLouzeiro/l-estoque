@@ -21,16 +21,16 @@ import { LoginV2, QueroAssinar, Apresentacao, AdminV2 } from "./sistemas/portal"
 import Header from "./components/Header";
 import ResetSenha from "./pages/ResetSenha";
 import DashboardV2 from "./pages/v2/DashboardV2";
-import ProdutosV2 from './pages/v2/ProdutosV2';
+import { ProdutosV2 } from './sistemas/estoque-pdv';
 import { MesasV2, CozinhaV2 } from "./sistemas/lanchonete";
-import FinanceiroV2 from './pages/v2/FinanceiroV2';
+import { FinanceiroV2 } from './sistemas/financeiro';
 import ContratosV2 from './pages/v2/ContratosV2';
 import OrdensServicoV2 from './pages/v2/OrdensServicoV2';
 import CrmClientesV2 from './pages/v2/CrmClientesV2';
 import CrmOportunidadesV2 from './pages/v2/CrmOportunidadesV2';
-import NotasV2 from './pages/v2/NotasV2';
+import { NotasV2 } from './sistemas/financeiro';
 import EquipeV2 from './pages/v2/EquipeV2';
-import SaudePage from './pages/v2/saude/SaudePage';
+import { SaudePage } from './sistemas/financeiro';
 import AjudaV2 from './pages/v2/AjudaV2';
 
 import DetalhesEmpresa from './pages/DetalhesEmpresa';
@@ -352,7 +352,7 @@ export default function App() {
 import ContratoDetalhesV2 from "./pages/ContratoDetalhesV2";
 import Relatorios from "./pages/Relatorios";
 import RelatorioContratos from './pages/RelatorioContratos';
-import Pdv from "./pages/Pdv";
+import { Pdv } from "./sistemas/estoque-pdv";
 import GerenciarPedidos from './pages/GerenciarPedidos';
 import NovaOrdemServico from './pages/NovaOrdemServico';
 import DetalhesOrdemServico from './pages/DetalhesOrdemServico';

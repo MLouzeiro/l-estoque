@@ -4,9 +4,9 @@ import {
   projetarFluxo, orcamentoVsRealizado, variacaoDespesas, resumoInvestimentos,
   resumoCartoes, proveniencia, distribuirRendaExtra, simularObjetivo,
   estrategiaObjetivo, gerarRecomendacoes, construirAnalise,
-} from '../../src/utils/saudeInteligencia'
-import { resumoDividas } from '../../src/utils/saudeCalculos'
-import { construirContexto } from '../../src/utils/saudeConsultor'
+} from '../../src/sistemas/financeiro/saudeInteligencia'
+import { resumoDividas } from '../../src/sistemas/financeiro/saudeCalculos'
+import { construirContexto } from '../../src/sistemas/financeiro/saudeConsultor'
 
 // Entradas do banco em REAIS; saídas do motor em CENTAVOS.
 const t = (tipo, valor, data, extra = {}) => ({ tipo, valor, data, efetivada: true, ...extra })

@@ -15,7 +15,7 @@ import {
 } from 'recharts';
 import Tesseract from 'tesseract.js';
 import { Html5QrcodeScanner, Html5QrcodeSupportedFormats } from "html5-qrcode";
-import ModalEmitirNfse from "../components/fiscal/ModalEmitirNfse";
+import { ModalEmitirNfse } from "../sistemas/financeiro";
 
 // --- COMPONENTE AUXILIAR PARA FORMA DE PAGAMENTO ---
 const BadgePagamento = ({ metodo }) => {

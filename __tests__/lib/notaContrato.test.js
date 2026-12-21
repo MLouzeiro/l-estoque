@@ -6,7 +6,7 @@ import {
   construirOrigemIdContratoMes,
   labelCompetencia,
   normalizarCompetencia,
-} from '../../src/utils/notaContrato'
+} from '../../src/sistemas/financeiro/notaContrato'
 
 describe('notaContrato', () => {
   it('normaliza competências em YYYY-MM', () => {

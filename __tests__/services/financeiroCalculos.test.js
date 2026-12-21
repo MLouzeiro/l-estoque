@@ -3,7 +3,7 @@ import {
   mapearTitulo, mapearBaixa, indexarBaixas, calcularResumoTitulos,
   calcularAging, calcularCaixaPeriodo, montarFluxoCaixa, saldoPorContaMes, calcularDre,
   calcularCmvPorMes, calcularProjecao, diasEntre,
-} from '../../src/services/financeiroCalculos'
+} from '../../src/sistemas/financeiro/financeiroCalculos'
 import { toCents, fromCents, sumCents, centsToBRL } from '../../src/utils/money'
 
 const HOJE = new Date('2026-01-20T12:00:00')

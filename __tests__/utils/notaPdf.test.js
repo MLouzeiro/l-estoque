@@ -1,5 +1,5 @@
 ﻿import { describe, it, expect } from "vitest";
-import { criarPdfNota } from "../../src/utils/notaPdf";
+import { criarPdfNota } from "../../src/sistemas/financeiro/notaPdf";
 
 const base = {
   numero: "123",

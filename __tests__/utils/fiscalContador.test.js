@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   agregarOutrasRendas, calcularCarneLeaoAgregado, calcularIrAnual, diagnosticarIr, tabelaDoAno,
-} from '../../src/utils/irCalculos'
+} from '../../src/sistemas/financeiro/irCalculos'
 import {
   gerarRelatorioContador, responderContador, SUGESTOES_CONTADOR,
-} from '../../src/utils/contadorAgent'
-import { categoriaDaNota, formatarCnpj, parseNotaFiscal } from '../../src/utils/ocrNota'
+} from '../../src/sistemas/financeiro/contadorAgent'
+import { categoriaDaNota, formatarCnpj, parseNotaFiscal } from '../../src/sistemas/financeiro/ocrNota'
 
 const t2026 = tabelaDoAno(2026)
 

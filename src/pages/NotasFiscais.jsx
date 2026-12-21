@@ -4,9 +4,9 @@ import Header from "../components/Header";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import { getOrganizacaoID } from "../utils/authHelper";
-import { listarNotas, cancelarNota } from "../services/notaService";
-import { gerarPdfNota } from "../utils/notaPdf";
-import ModalEmitirNfse from "../components/fiscal/ModalEmitirNfse";
+import { listarNotas, cancelarNota } from "../sistemas/financeiro/regras";
+import { gerarPdfNota } from "../sistemas/financeiro/regras";
+import { ModalEmitirNfse } from "../sistemas/financeiro";
 
 const STATUS_CORES = {
   emitida: "bg-emerald-100 text-emerald-700",

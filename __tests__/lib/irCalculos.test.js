@@ -3,7 +3,7 @@ import {
   tabelaDoAno, aplicarTabela, reducaoMensal, reducaoAnual, agregarCorridas,
   calcularCarneLeaoAgregado, calcularIrAnual, calcularMei, dataVencimentoCarneLeao, diagnosticarIr,
   LIMITE_MEI,
-} from '../../src/utils/irCalculos'
+} from '../../src/sistemas/financeiro/irCalculos'
 
 const t2026 = tabelaDoAno(2026)
 

@@ -6,11 +6,11 @@ import {
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabaseClient'
 import { criarContrato } from '../../services/contratoService'
-import { carregarFinanceiro } from '../../services/financeiroResumo'
-import { indexarBaixas } from '../../services/financeiroCalculos'
+import { carregarFinanceiro } from '../../sistemas/financeiro/regras';
+import { indexarBaixas } from '../../sistemas/financeiro/regras';
 import { Modal, PageHead, Badge, Field, toast, Card, KpiCard } from '../../components/v2/ui'
 import { diaFortaleza } from '../../utils/data'
-import { addMeses, rotuloMes } from '../../utils/saudeInteligencia'
+import { addMeses, rotuloMes } from '../../sistemas/financeiro/regras';
 
 const emptyForm = { razao_social: '', cnpj: '', valor_total: '', data_inicio: diaFortaleza(), status: 'ativo' }
 

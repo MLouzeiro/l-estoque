@@ -9,7 +9,7 @@ import {
   calcularTroco,
   validarQuantidade,
   montarItensVenda,
-} from '../../src/utils/pdvCalculos'
+} from '../../src/sistemas/estoque-pdv/pdvCalculos'
 
 const produtos = [
   { id: '1', nome: 'Bolo de Pote', codigo: '7891001', preco: 10, estoque: 8 },

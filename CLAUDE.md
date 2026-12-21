@@ -19,7 +19,7 @@ npm run lia:exportar        # sincroniza guias -> integracao/lia
 
 ## Arquitetura
 - `src/main.jsx` → `src/App.jsx` (rotas). Telas novas usam `LayoutV2`/`src/components/v2/AppShell.jsx` (menu) + `ModuloRoute modulo="..."`.
-- **Sistemas separados** em `src/sistemas/<nome>/` (hoje `portal` e `lanchonete`), cada um com `index.js` público; contratos entre sistemas (RPCs/tabelas/realtime) em `docs/integracoes.md`. Fora do sistema, importe só do `index.js` (regras puras como `foodConfig.js` podem ser importadas direto pelo core).
+- **Sistemas separados** em `src/sistemas/<nome>/`: `portal`, `lanchonete`, `estoque-pdv` (Pdv, Produtos, produto/estoque services, pdvCalculos), `financeiro` (Financeiro, Notas, saude/, financeiro*/nota*/IR/saúde, ModalEmitirNfse, useSaudeDados). Entradas públicas: `index.js` (telas/componentes) e `regras.js` (serviços/cálculos sem tela). Fora do sistema importe só delas. Contratos em `docs/integracoes.md`.
 - Lanchonete (`src/sistemas/lanchonete`): modalidades em `foodConfig.js` (pdv=venda direta, consumo_local=balcão, retirada=viagem, mesa, comanda, delivery), config por empresa em `organizacoes.food_config`; cozinha em `/cozinha` (`telas/CozinhaV2.jsx`, fora do AppShell), mesas em `telas/MesasV2.jsx`, componentes do PDV em `pdv/` e cupom térmico em `cozinha/impressao.js`.
 - Rotas públicas: `/` (visitante vê `sistemas/portal/telas/Apresentacao.jsx`), `/login`, `/reset-senha`, `/quero-assinar` (pedido de adesão), `/catalogo/:organizacaoSlug` (aceita `?mesa=<token>`), `/assinar-os/:token`.
 - `src/pages/` (legado) e `src/pages/v2/` (atual: Dashboard, Produtos, Financeiro, Contratos, Notas, OS, CRM, Mesas, Equipe, Ajuda, saude/).

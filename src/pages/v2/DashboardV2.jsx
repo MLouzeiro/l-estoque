@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabaseClient'
 import { Card, KpiCard, PageHead, toast } from '../../components/v2/ui'
-import { resumoCompleto, centsToBRL } from '../../services/financeiroResumo'
-import { indicadoresEmpresa } from '../../services/financeiroIndicadores'
+import { resumoCompleto, centsToBRL } from '../../sistemas/financeiro/regras';
+import { indicadoresEmpresa } from '../../sistemas/financeiro/regras';
 import { toCents } from '../../utils/money'
 import { diaFortaleza } from '../../utils/data'
 

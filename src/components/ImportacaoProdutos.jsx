@@ -3,7 +3,7 @@ import {
   Upload, FileText, Check, X, AlertTriangle, 
   Download, Loader2 
 } from 'lucide-react';
-import { parsearCSV, importarProdutos } from '../services/estoqueService';
+import { parsearCSV, importarProdutos } from '../sistemas/estoque-pdv/regras';
 
 export default function ImportacaoProdutos({ empresaId, onImportado, onFechar }) {
   const [arquivo, setArquivo] = useState(null);

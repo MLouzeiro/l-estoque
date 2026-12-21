@@ -10,7 +10,7 @@ import {
   gerarCSV, 
   downloadCSV,
   buscarHistoricoEstoque 
-} from '../services/estoqueService';
+} from '../sistemas/estoque-pdv/regras';
 
 export default function RelatoriosEstoque({ empresaId, produtos, estoquesPorProduto }) {
   const [abaAtiva, setAbaAtiva] = useState('resumo');

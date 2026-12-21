@@ -4,14 +4,14 @@ import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import Header from "../components/Header";
 import { getOrganizacaoID, perfilAdministraOrganizacao } from "../utils/authHelper";
-import { agruparParcelasPorCompetencia } from "../utils/notaContrato";
+import { agruparParcelasPorCompetencia } from "../sistemas/financeiro/regras";
 import { 
   ArrowLeft, Plus, Trash2, Eye, EyeOff, DollarSign, 
   CheckCircle2, AlertTriangle, X, Printer, QrCode, 
   FileText, Upload, Loader2, Save, Key, Copy, Settings, Edit,
   Building, MapPin, Phone, User, ArrowUpDown, Pencil, ReceiptText
 } from "lucide-react";
-import ModalEmitirNfse from "../components/fiscal/ModalEmitirNfse";
+import { ModalEmitirNfse } from "../sistemas/financeiro";
 import QRCode from "react-qr-code";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 

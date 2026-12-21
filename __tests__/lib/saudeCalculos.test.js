@@ -3,7 +3,7 @@ import {
   saldoContas, resumoPeriodo, resumoDividas, comprometimentoRenda,
   parcelaPrice, simularQuitacao, ordemQuitacao, rentabilidadeHora,
   mesclarFinanceiroOficial,
-} from '../../src/utils/saudeCalculos'
+} from '../../src/sistemas/financeiro/saudeCalculos'
 
 // Convenção: funções recebem valores do banco em REAIS e retornam CENTAVOS.
 const conta = (id, saldoInicial = 0) => ({ id, nome: id, saldo_inicial: saldoInicial })

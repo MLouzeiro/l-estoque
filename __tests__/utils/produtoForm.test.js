@@ -4,7 +4,7 @@ import {
   montarPayloadProduto,
   normalizarSiglaProduto,
   produtoParaForm,
-} from '../../src/utils/produtoForm'
+} from '../../src/sistemas/estoque-pdv/produtoForm'
 
 describe('produtoForm', () => {
   it('envia sigla e nunca envia a coluna unidade no payload', () => {

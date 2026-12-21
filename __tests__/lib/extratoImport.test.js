@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseExtrato, parseCSV, parseOFX, ehCorridaUber, plataformaDe, categoriaSugerida } from '../../src/utils/extratoImport'
+import { parseExtrato, parseCSV, parseOFX, ehCorridaUber, plataformaDe, categoriaSugerida } from '../../src/sistemas/financeiro/extratoImport'
 
 describe('reconhecimento de corridas', () => {
   it('identifica as plataformas mais comuns', () => {

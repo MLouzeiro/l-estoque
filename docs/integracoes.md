@@ -1,13 +1,15 @@
 # Sistemas do L-Sistema e como eles se comunicam
 
-Cada sistema fica em `src/sistemas/<nome>/` e expõe **só** o que outros podem usar pelo `index.js`.
+Cada sistema fica em `src/sistemas/<nome>/` e tem duas entradas públicas:
+- `index.js`: telas e componentes.
+- `regras.js`: serviços e cálculos sem tela. O core e os outros sistemas usam esta entrada para não puxar telas nem criar dependência circular.
 
 Os sistemas conversam de duas formas:
 1. **Pelo banco** (fonte única da verdade): RPCs e tabelas do Supabase, com RLS. É o contrato oficial.
-2. **Pelo `index.js`**, quando um sistema precisa mostrar um componente ou usar uma regra de outro dentro do mesmo app.
+2. **Pelo `index.js` ou pelo `regras.js`**, quando um sistema precisa mostrar um componente ou usar uma regra de outro dentro do mesmo app.
 
 Regras:
-- Nunca importar arquivo interno de outro sistema. A exceção são as regras puras, sem tela, que o core pode importar direto. Por exemplo, `foodConfig.js` é importado por `src/services/empresaService.js`.
+- Nunca importar arquivo interno de outro sistema: use só `index.js` ou `regras.js`. Telas antigas que ninguém abre mais (`src/pages/Produtos.jsx`, `NotasFiscais.jsx`, `Financeiro.jsx`) também já usam `regras.js`.
 - O core (`src/lib`, `src/contexts`, `src/core`, `src/components/v2`, `src/services` compartilhados) não importa telas de sistemas.
 - Mudou um contrato abaixo? Crie uma migration nova e atualize esta página.
 
@@ -17,8 +19,9 @@ Regras:
 |---|---|---|---|
 | Portal | `src/sistemas/portal` | `/` (visitante), `/login`, `/quero-assinar`, `/admin` | `ls-portal` |
 | Lanchonete | `src/sistemas/lanchonete` | `/mesas`, `/cozinha`, componentes de lanchonete no `/pdv` | `ls-lanchonete` |
-| Estoque/PDV (ainda em `src/pages`) | — | `/pdv`, `/produtos`, `/pedidos`, `/catalogo/:slug` | `ls-estoque-pdv` |
-| Financeiro (ainda em `src/pages`) | — | `/financeiro`, `/saude`, `/notas-fiscais` | `ls-financeiro` |
+| Estoque/PDV | `src/sistemas/estoque-pdv` | `/pdv`, `/produtos` | `ls-estoque-pdv` |
+| Financeiro | `src/sistemas/financeiro` | `/financeiro`, `/saude`, `/notas-fiscais`, modal de NFS-e | `ls-financeiro` |
+| Ainda no core (`src/pages`) | — | `/pedidos`, `/catalogo/:slug`, Contratos, OS, CRM, Dashboard, Equipe | — |
 | Core compartilhado | `src/lib`, `src/contexts`, `src/core`, `src/components/v2`, `src/services` | menu, login, tema | `ls-integracao` |
 
 ## Contratos pelo banco
@@ -46,6 +49,6 @@ Regras:
 
 ## Próximas etapas da separação
 
-1. **Mover para pastas próprias:** Estoque/PDV e Financeiro para `src/sistemas/estoque-pdv` e `src/sistemas/financeiro`, cada um com seu `index.js`.
+1. ~~Mover Estoque/PDV e Financeiro para pastas próprias~~ (feito). Depois: Contratos/OS/CRM e Pedidos/Catálogo.
 2. **Uma entrada de build por sistema:** cada sistema ganha um `vite.config` próprio ou uma página com só as suas rotas, e é publicado num projeto Vercel próprio. O login continua único, porque todos usam o mesmo Supabase.
 3. **O Portal vira o ponto de entrada:** ele mostra os atalhos para os sistemas que a empresa contratou e abre cada um no seu próprio endereço.

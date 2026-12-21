@@ -96,7 +96,7 @@ import {
   atualizarNota,
   buscarNotasContratoMes,
   emitirNota,
-} from '../../src/services/notaService'
+} from '../../src/sistemas/financeiro/notaService'
 
 const emitenteBase = {
   id: 'emit-1',
