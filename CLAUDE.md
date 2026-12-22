@@ -31,12 +31,12 @@ npm run lia:exportar        # sincroniza guias -> integracao/lia
 - MCP para o Claude: `integracao/mcp-l-sistema` (login do usuário, RLS). Skill `l-sistema` e agentes `ls-*` por sistema em `.claude/`.
 - `api/nfse.js` + `server/nfse/` — emissão NFS-e no servidor (ver AGENTS.md).
 
-## Banco (supabase/migrations, 001–031)
+## Banco (supabase/migrations, 001–032)
 - 001 planos · 002 notas · 003–008 financeiro · 009–015 saúde financeira/IR/comprovantes · 016 certificado A1 · 017 comprovantes financeiro · 018 opções de cardápio
-- 019 RLS multi-tenant · 020 catálogo público seguro · 021 RPCs transacionais · 022 pedidos+vendas unificados (`modalidade`, `mesa_ref`, `comanda_ref`) · 023 mesas/QR · 024 libera mesa ao finalizar/cancelar · 025 segurança (storage, mesas, rate limit, catálogo por slug) + pedido de mesa sem pagamento antecipado · 026 lanchonete: `food_config`, senha de chamada, contas abertas e `fechar_conta` · 027 mesa vira Ocupada em qualquer pedido aberto · 028 `solicitacoes_adesao` + RPC pública `solicitar_adesao` · 029 `modulos_precos`, plano Personalizado, `organizacoes.valor_mensal_fixo` · 030 leitura pública de `modulos_precos` para anon · 031 pagamento no catálogo (`organizacoes.catalogo_pagamentos`, RPCs anon `catalogo_formas_pagamento`, `catalogo_informar_pagamento`, `acompanhar_pedido_publico`; rota pública `/pedido/:id`)
+- 019 RLS multi-tenant · 020 catálogo público seguro · 021 RPCs transacionais · 022 pedidos+vendas unificados (`modalidade`, `mesa_ref`, `comanda_ref`) · 023 mesas/QR · 024 libera mesa ao finalizar/cancelar · 025 segurança (storage, mesas, rate limit, catálogo por slug) + pedido de mesa sem pagamento antecipado · 026 lanchonete: `food_config`, senha de chamada, contas abertas e `fechar_conta` · 027 mesa vira Ocupada em qualquer pedido aberto · 028 `solicitacoes_adesao` + RPC pública `solicitar_adesao` · 029 `modulos_precos`, plano Personalizado, `organizacoes.valor_mensal_fixo` · 030 leitura pública de `modulos_precos` para anon · 031 pagamento no catálogo (`organizacoes.catalogo_pagamentos`, RPCs anon `catalogo_formas_pagamento`, `catalogo_informar_pagamento`, `acompanhar_pedido_publico`; rota pública `/pedido/:id`) · 032 contas financeiras padrão (Caixa, Banco/Pix) para toda empresa + trigger em organizações; `financeiro_conta_por_forma` nunca devolve NULL
 - Helpers RLS (SQL): `app_can_access_org`, `app_is_org_admin`, `app_is_super_admin`, `app_pode_financeiro`, `app_can_see_pedido/venda/profile`. Políticas novas devem reutilizá-los.
 - Escrita sensível (venda, pedido, estoque) vai por RPC `security definer` (`app_criar_venda_unificada`, `criar_pedido_catalogo_*`), não por insert direto.
-- Nunca editar migration aplicada; criar a próxima numerada (`032_...`).
+- Nunca editar migration aplicada; criar a próxima numerada (`033_...`).
 
 ## Convenções
 - Todo dado filtrado por `organizacao_id`; RLS é a defesa final, mas o service também filtra.

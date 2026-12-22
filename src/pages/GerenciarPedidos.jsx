@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import { getOrganizacaoID } from "../utils/authHelper";
@@ -29,6 +29,19 @@ import {
 import PagamentosCatalogo from "../components/pedidos/PagamentosCatalogo";
 import { tocarAlertaCaixa } from "../utils/alertaSonoro";
 import { pixAguardandoConfirmacao, rotuloForma } from "../utils/pagamentoCatalogo";
+import { PERIODOS_PEDIDOS, COLUNAS_PEDIDOS, dentroDoPeriodo, agruparEmColunas, contarPorFiltro } from "../utils/painelPedidos";
+
+// Quadro em colunas só no desktop (no celular fica a lista de cards).
+const MQ_DESKTOP = "(min-width: 1024px)";
+function assinarDesktop(cb) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
+  const m = window.matchMedia(MQ_DESKTOP);
+  m.addEventListener?.("change", cb);
+  return () => m.removeEventListener?.("change", cb);
+}
+function ehDesktop() {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(MQ_DESKTOP).matches;
+}
 
 const fmtBRL = (valor) =>
   Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -234,6 +247,9 @@ export default function GerenciarPedidos() {
   const [mostrarSalao, setMostrarSalao] = useState(true);
   const [alertaPix, setAlertaPix] = useState(null);
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [periodo, setPeriodo] = useState("hoje");
+  const [modoVisao, setModoVisao] = useState("colunas");
+  const desktop = useSyncExternalStore(assinarDesktop, ehDesktop, () => false);
   const orgIdRef = useRef(null);
   const pedidosRef = useRef(pedidos);
   pedidosRef.current = pedidos;
@@ -389,21 +405,197 @@ export default function GerenciarPedidos() {
   const canais = ["todos", ...new Set(pedidos.map((pedido) => pedido.origem).filter(Boolean))];
   const modalidades = ["todos", ...new Set(pedidos.map((pedido) => pedido.modalidade).filter(Boolean))];
 
-  const pedidosFiltrados = pedidos.filter((pedido) => {
-    if (!passaFiltroStatus(pedido, filtroStatus)) return false;
+  // Todos os filtros menos o de status (base dos contadores dos botões).
+  const pedidosBase = useMemo(() => pedidos.filter((pedido) => {
+    if (!dentroDoPeriodo(pedido, periodo, { emAberto: !pedidoFinalizado(pedido) })) return false;
     if (filtroCanal !== "todos" && pedido.origem !== filtroCanal) return false;
     if (filtroModalidade !== "todos" && pedido.modalidade !== filtroModalidade) return false;
     if (soMesa && !pedidoDeMesa(pedido)) return false;
     if (!mostrarSalao && pedidoDeSalao(pedido)) return false;
     return true;
-  });
+  }), [pedidos, periodo, filtroCanal, filtroModalidade, soMesa, mostrarSalao]);
+  const contagemStatus = useMemo(() => contarPorFiltro(pedidosBase, FILTROS_STATUS, passaFiltroStatus), [pedidosBase]);
+  const pedidosFiltrados = pedidosBase.filter((pedido) => passaFiltroStatus(pedido, filtroStatus));
+  const usarColunas = desktop && modoVisao === "colunas" && !["finalizados", "cancelados"].includes(filtroStatus);
+  const quadro = usarColunas ? agruparEmColunas(pedidosFiltrados, statusEfetivo) : null;
 
   const filtrosExtrasAtivos =
     (filtroCanal !== "todos" ? 1 : 0) + (filtroModalidade !== "todos" ? 1 : 0) + (soMesa ? 1 : 0);
 
+  function renderPedido(pedido, compacto = false) {
+    const info = infoStatus(pedido);
+    const Icone = info.Icone;
+    const acao = proximaAcao(pedido);
+    const AcaoIcone = acao?.Icone;
+    const ocupado = acaoId === pedido.id;
+    const endereco = pedido.endereco_entrega;
+    const itens = pedido.venda_itens || [];
+
+    return (
+      <div
+        key={pedido.id}
+        className={`rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 ${compacto ? "p-3" : "p-4"}`}
+      >
+        <div className={`flex flex-col justify-between gap-4 ${compacto ? "" : "md:flex-row"}`}>
+          <div className="min-w-0 flex-1">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              {pedido.senha_chamada ? (
+                <span className="rounded-full bg-amber-400 px-3 py-1 text-sm font-black text-black" title="Senha de chamada">
+                  Senha #{formatarSenha(pedido.senha_chamada)}
+                </span>
+              ) : null}
+              {pedido.mesa_ref && (
+                <span className="rounded-full bg-violet-600 px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
+                  {/^mesa\b/i.test(pedido.mesa_ref) ? pedido.mesa_ref : `Mesa ${pedido.mesa_ref}`}
+                </span>
+              )}
+              {pedido.comanda_ref && (
+                <span className="rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
+                  Comanda {pedido.comanda_ref}
+                </span>
+              )}
+              {!pedido.mesa_ref && !pedido.comanda_ref && etiquetaModalidade(pedido) && (
+                <span className="rounded-full bg-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-100">
+                  {etiquetaModalidade(pedido)}
+                </span>
+              )}
+              <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${info.classe}`}>
+                <Icone size={14} /> {info.label}
+              </span>
+              <span className="text-xs font-semibold text-slate-400">
+                {numeroPedido(pedido.id)}
+              </span>
+              <span className="text-xs text-slate-400">{fmtData(pedido.created_at)}</span>
+            </div>
+
+            <div className="space-y-1 text-sm text-slate-600 dark:text-slate-300">
+              <p className="font-bold text-slate-800 dark:text-white">
+                {pedido.cliente || "Consumidor final"}
+              </p>
+              {pedido.telefone_contato && (
+                <p className="flex items-center gap-1">
+                  <Phone size={14} /> {pedido.telefone_contato}
+                </p>
+              )}
+              <p>
+                {CANAIS[pedido.origem] || pedido.origem || "Canal não informado"}
+                {" · "}
+                {MODALIDADES[pedido.modalidade] || pedido.modalidade || "Modalidade não informada"}
+              </p>
+              {pedido.forma_entrega === "entrega" && endereco && (
+                <p>Entrega: {endereco}</p>
+              )}
+              {pedido.forma_entrega === "retirada" && !pedido.mesa_ref && !pedido.comanda_ref && !["mesa", "comanda", "consumo_local"].includes(pedido.modalidade) && <p>Retirada no balcão</p>}
+              {pedido.observacoes && (
+                <p className="italic text-slate-500 dark:text-slate-400">
+                  "{pedido.observacoes}"
+                </p>
+              )}
+            </div>
+
+            <div className="mt-3 space-y-1 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
+              {itens.length > 0 ? (
+                itens.map((item) => (
+                  <p key={item.id} className="text-xs text-slate-700 dark:text-slate-300">
+                    {item.qtd}x {item.nome_produto} - {fmtBRL(item.subtotal)}
+                  </p>
+                ))
+              ) : (
+                <p className="text-xs italic text-slate-400">
+                  Detalhes dos itens não carregados.
+                </p>
+              )}
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+              <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">
+                {fmtBRL(pedido.total)}
+              </span>
+              <span className="text-xs font-semibold text-slate-400">
+                Pagamento: {pedido.pagamento_status === "pago" ? "pago" : pedido.pagamento_status === "estornado" ? "estornado" : "pendente"}
+                {pedido.origem === "online" && pedido.pagamento_detalhes?.forma_escolhida && (
+                  <> · {rotuloForma(pedido.pagamento_detalhes.forma_escolhida)}
+                    {pedido.pagamento_detalhes.forma_escolhida !== "pix" && pedido.pagamento_status !== "pago" ? " na entrega/retirada" : ""}
+                  </>
+                )}
+              </span>
+              {pedido.pagamento_status !== "pago" && Number(pedido.pagamento_detalhes?.troco_para) > 0 && (
+                <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
+                  Troco para {fmtBRL(pedido.pagamento_detalhes.troco_para)} ({fmtBRL(Number(pedido.pagamento_detalhes.troco_para) - Number(pedido.total))})
+                </span>
+              )}
+              {pixAguardandoConfirmacao(pedido) && (
+                <span className="animate-pulse rounded-full bg-amber-400 px-2 py-0.5 text-xs font-black text-black">
+                  Cliente informou Pix: confira
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className={`flex flex-col gap-2 ${compacto ? "" : "md:w-44"}`}>
+            {acao && (
+              <button
+                type="button"
+                onClick={() => executarAcao(pedido, acao)}
+                disabled={Boolean(acaoId)}
+                className="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {ocupado ? <Loader2 size={16} className="animate-spin" /> : AcaoIcone ? <AcaoIcone size={16} /> : null}
+                {acao.label}
+              </button>
+            )}
+
+            {pedidoDeMesa(pedido) && pedido.pagamento_status !== "pago" && !pedidoFinalizado(pedido) && acao?.tipo !== "confirmar" && (
+              <button
+                type="button"
+                onClick={() => executarAcao(pedido, { tipo: "confirmar", label: "Receber pagamento", confirmacao: CONFIRMA_PAGAMENTO_MESA })}
+                disabled={Boolean(acaoId)}
+                className="rounded-lg border border-emerald-300 px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-500/40 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+              >
+                Receber pagamento
+              </button>
+            )}
+
+            {foodConfig.cozinha_impressao && (
+              <BotaoImprimirPedido
+                pedido={pedido}
+                empresa={empresa?.nome || ""}
+                className="border border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
+              />
+            )}
+
+            {pedido.telefone_contato && (
+              <a
+                href={`https://wa.me/55${pedido.telefone_contato.replace(/\D/g, "")}?text=${encodeURIComponent(
+                  `Olá, sobre o pedido #${String(pedido.id).slice(0, 6)}...`,
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-lg bg-green-100 px-4 py-2 text-center text-sm font-bold text-green-700 hover:bg-green-200 dark:bg-green-500/15 dark:text-green-300"
+              >
+                WhatsApp
+              </a>
+            )}
+
+            {!pedidoFinalizado(pedido) && (
+              <button
+                type="button"
+                onClick={() => cancelar(pedido)}
+                disabled={Boolean(acaoId)}
+                className="rounded-lg bg-red-100 px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-200 disabled:opacity-50 dark:bg-red-500/15 dark:text-red-300"
+              >
+                Cancelar
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <div className="mx-auto max-w-6xl">
+      <div className={`mx-auto ${usarColunas ? "max-w-7xl" : "max-w-6xl"}`}>
         <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h1 className="flex items-center gap-2 text-3xl font-bold text-slate-800 dark:text-white">
@@ -456,6 +648,40 @@ export default function GerenciarPedidos() {
           <PagamentosCatalogo organizacaoId={organizacaoId} temChavePix={empresa ? Boolean(empresa.chave_pix) : true} />
         )}
 
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800" role="group" aria-label="Período">
+            {PERIODOS_PEDIDOS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPeriodo(p.id)}
+                aria-pressed={periodo === p.id}
+                className={`rounded-md px-3 py-1.5 text-sm font-bold ${periodo === p.id ? "bg-emerald-600 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"}`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+          {desktop && (
+            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-800" role="group" aria-label="Visualização">
+              {[["colunas", "Colunas"], ["lista", "Lista"]].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setModoVisao(id)}
+                  aria-pressed={modoVisao === id}
+                  className={`rounded-md px-3 py-1.5 text-sm font-bold ${modoVisao === id ? "bg-emerald-600 text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {periodo === "hoje" && (
+          <p className="-mt-1 mb-3 text-xs text-slate-500 dark:text-slate-400">Pedidos de hoje e os que ainda estão em aberto.</p>
+        )}
+
         <div className="mb-3 flex gap-2 overflow-x-auto pb-1 sm:mb-4 sm:flex-wrap">
           {FILTROS_STATUS.map((filtro) => (
             <button
@@ -469,6 +695,9 @@ export default function GerenciarPedidos() {
               }`}
             >
               {filtro.label}
+              <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] ${filtroStatus === filtro.id ? "bg-white/25" : "bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>
+                {contagemStatus[filtro.id] ?? 0}
+              </span>
             </button>
           ))}
         </div>
@@ -548,178 +777,37 @@ export default function GerenciarPedidos() {
           <div className="flex justify-center py-20">
             <Loader2 className="animate-spin text-emerald-600" size={36} />
           </div>
+        ) : usarColunas ? (
+          <div>
+            <div className="grid grid-cols-3 gap-4">
+              {COLUNAS_PEDIDOS.map((col) => (
+                <section key={col.id} className="flex min-h-[200px] flex-col rounded-xl bg-slate-100/80 p-3 dark:bg-slate-900/50" aria-label={col.titulo}>
+                  <h2 className="mb-3 flex items-center justify-between text-sm font-black uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                    {col.titulo}
+                    <span className="rounded-full bg-white px-2 py-0.5 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-200">{quadro.colunas[col.id].length}</span>
+                  </h2>
+                  <div className="grid gap-3">
+                    {quadro.colunas[col.id].map((pedido) => renderPedido(pedido, true))}
+                    {quadro.colunas[col.id].length === 0 && (
+                      <p className="py-8 text-center text-xs text-slate-400">Nenhum pedido.</p>
+                    )}
+                  </div>
+                </section>
+              ))}
+            </div>
+            {quadro.fora.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setFiltroStatus("finalizados")}
+                className="mt-4 text-sm font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+              >
+                {quadro.fora.length} pedido(s) finalizado(s) ou cancelado(s) no período. Ver finalizados
+              </button>
+            )}
+          </div>
         ) : (
           <div className="grid gap-4">
-            {pedidosFiltrados.map((pedido) => {
-              const info = infoStatus(pedido);
-              const Icone = info.Icone;
-              const acao = proximaAcao(pedido);
-              const AcaoIcone = acao?.Icone;
-              const ocupado = acaoId === pedido.id;
-              const endereco = pedido.endereco_entrega;
-              const itens = pedido.venda_itens || [];
-
-              return (
-                <div
-                  key={pedido.id}
-                  className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-                >
-                  <div className="flex flex-col justify-between gap-4 md:flex-row">
-                    <div className="min-w-0 flex-1">
-                      <div className="mb-2 flex flex-wrap items-center gap-2">
-                        {pedido.senha_chamada ? (
-                          <span className="rounded-full bg-amber-400 px-3 py-1 text-sm font-black text-black" title="Senha de chamada">
-                            Senha #{formatarSenha(pedido.senha_chamada)}
-                          </span>
-                        ) : null}
-                        {pedido.mesa_ref && (
-                          <span className="rounded-full bg-violet-600 px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
-                            {/^mesa\b/i.test(pedido.mesa_ref) ? pedido.mesa_ref : `Mesa ${pedido.mesa_ref}`}
-                          </span>
-                        )}
-                        {pedido.comanda_ref && (
-                          <span className="rounded-full bg-indigo-600 px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
-                            Comanda {pedido.comanda_ref}
-                          </span>
-                        )}
-                        {!pedido.mesa_ref && !pedido.comanda_ref && etiquetaModalidade(pedido) && (
-                          <span className="rounded-full bg-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 dark:bg-slate-700 dark:text-slate-100">
-                            {etiquetaModalidade(pedido)}
-                          </span>
-                        )}
-                        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${info.classe}`}>
-                          <Icone size={14} /> {info.label}
-                        </span>
-                        <span className="text-xs font-semibold text-slate-400">
-                          {numeroPedido(pedido.id)}
-                        </span>
-                        <span className="text-xs text-slate-400">{fmtData(pedido.created_at)}</span>
-                      </div>
-
-                      <div className="space-y-1 text-sm text-slate-600 dark:text-slate-300">
-                        <p className="font-bold text-slate-800 dark:text-white">
-                          {pedido.cliente || "Consumidor final"}
-                        </p>
-                        {pedido.telefone_contato && (
-                          <p className="flex items-center gap-1">
-                            <Phone size={14} /> {pedido.telefone_contato}
-                          </p>
-                        )}
-                        <p>
-                          {CANAIS[pedido.origem] || pedido.origem || "Canal não informado"}
-                          {" · "}
-                          {MODALIDADES[pedido.modalidade] || pedido.modalidade || "Modalidade não informada"}
-                        </p>
-                        {pedido.forma_entrega === "entrega" && endereco && (
-                          <p>Entrega: {endereco}</p>
-                        )}
-                        {pedido.forma_entrega === "retirada" && !pedido.mesa_ref && !pedido.comanda_ref && !["mesa", "comanda", "consumo_local"].includes(pedido.modalidade) && <p>Retirada no balcão</p>}
-                        {pedido.observacoes && (
-                          <p className="italic text-slate-500 dark:text-slate-400">
-                            "{pedido.observacoes}"
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="mt-3 space-y-1 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
-                        {itens.length > 0 ? (
-                          itens.map((item) => (
-                            <p key={item.id} className="text-xs text-slate-700 dark:text-slate-300">
-                              {item.qtd}x {item.nome_produto} - {fmtBRL(item.subtotal)}
-                            </p>
-                          ))
-                        ) : (
-                          <p className="text-xs italic text-slate-400">
-                            Detalhes dos itens não carregados.
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-                        <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">
-                          {fmtBRL(pedido.total)}
-                        </span>
-                        <span className="text-xs font-semibold text-slate-400">
-                          Pagamento: {pedido.pagamento_status === "pago" ? "pago" : pedido.pagamento_status === "estornado" ? "estornado" : "pendente"}
-                          {pedido.origem === "online" && pedido.pagamento_detalhes?.forma_escolhida && (
-                            <> · {rotuloForma(pedido.pagamento_detalhes.forma_escolhida)}
-                              {pedido.pagamento_detalhes.forma_escolhida !== "pix" && pedido.pagamento_status !== "pago" ? " na entrega/retirada" : ""}
-                            </>
-                          )}
-                        </span>
-                        {pedido.pagamento_status !== "pago" && Number(pedido.pagamento_detalhes?.troco_para) > 0 && (
-                          <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
-                            Troco para {fmtBRL(pedido.pagamento_detalhes.troco_para)} ({fmtBRL(Number(pedido.pagamento_detalhes.troco_para) - Number(pedido.total))})
-                          </span>
-                        )}
-                        {pixAguardandoConfirmacao(pedido) && (
-                          <span className="animate-pulse rounded-full bg-amber-400 px-2 py-0.5 text-xs font-black text-black">
-                            Cliente informou Pix: confira
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-2 md:w-44">
-                      {acao && (
-                        <button
-                          type="button"
-                          onClick={() => executarAcao(pedido, acao)}
-                          disabled={Boolean(acaoId)}
-                          className="flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-                        >
-                          {ocupado ? <Loader2 size={16} className="animate-spin" /> : AcaoIcone ? <AcaoIcone size={16} /> : null}
-                          {acao.label}
-                        </button>
-                      )}
-
-                      {pedidoDeMesa(pedido) && pedido.pagamento_status !== "pago" && !pedidoFinalizado(pedido) && acao?.tipo !== "confirmar" && (
-                        <button
-                          type="button"
-                          onClick={() => executarAcao(pedido, { tipo: "confirmar", label: "Receber pagamento", confirmacao: CONFIRMA_PAGAMENTO_MESA })}
-                          disabled={Boolean(acaoId)}
-                          className="rounded-lg border border-emerald-300 px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-500/40 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
-                        >
-                          Receber pagamento
-                        </button>
-                      )}
-
-                      {foodConfig.cozinha_impressao && (
-                        <BotaoImprimirPedido
-                          pedido={pedido}
-                          empresa={empresa?.nome || ""}
-                          className="border border-slate-300 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800"
-                        />
-                      )}
-
-                      {pedido.telefone_contato && (
-                        <a
-                          href={`https://wa.me/55${pedido.telefone_contato.replace(/\D/g, "")}?text=${encodeURIComponent(
-                            `Olá, sobre o pedido #${String(pedido.id).slice(0, 6)}...`,
-                          )}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="rounded-lg bg-green-100 px-4 py-2 text-center text-sm font-bold text-green-700 hover:bg-green-200 dark:bg-green-500/15 dark:text-green-300"
-                        >
-                          WhatsApp
-                        </a>
-                      )}
-
-                      {!pedidoFinalizado(pedido) && (
-                        <button
-                          type="button"
-                          onClick={() => cancelar(pedido)}
-                          disabled={Boolean(acaoId)}
-                          className="rounded-lg bg-red-100 px-4 py-2 text-sm font-bold text-red-600 hover:bg-red-200 disabled:opacity-50 dark:bg-red-500/15 dark:text-red-300"
-                        >
-                          Cancelar
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {pedidosFiltrados.map((pedido) => renderPedido(pedido))}
 
             {pedidosFiltrados.length === 0 && (
               <div className="py-20 text-center text-slate-400">

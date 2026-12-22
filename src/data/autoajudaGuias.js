@@ -843,7 +843,7 @@ export const GUIAS_AUTOAJUDA = [
     passos: [
       {
         titulo: 'Acompanhe pedidos em um painel único',
-        detalhe: 'Pedidos do catálogo online, PDV, balcão, delivery, viagem, mesas e comandas aparecem juntos, atualizados em tempo real, agora dentro do menu principal do sistema. No celular, os status ficam numa linha que desliza para o lado e os demais filtros (canal, modalidade, só mesas) ficam em "Mais filtros". Cada pedido mostra a etiqueta do jeito de atender (Balcão, Viagem, Mesa, Comanda, Delivery) e a senha de chamada quando houver. Use os filtros de status, canal e modalidade, "Só mesas e comandas" e "Mostrar balcão e mesas" para encontrar cada atendimento.',
+        detalhe: 'Pedidos do catálogo online, PDV, balcão, delivery, viagem, mesas e comandas aparecem juntos, atualizados em tempo real, agora dentro do menu principal do sistema. No celular, os status ficam numa linha que desliza para o lado e os demais filtros (canal, modalidade, só mesas) ficam em "Mais filtros". Cada pedido mostra a etiqueta do jeito de atender (Balcão, Viagem, Mesa, Comanda, Delivery) e a senha de chamada quando houver. Use os filtros de status, canal e modalidade, "Só mesas e comandas" e "Mostrar balcão e mesas" para encontrar cada atendimento. A tela abre em "Hoje" (pedidos de hoje e os que ainda estão em aberto, como uma mesa aberta desde ontem); troque para 7 dias, 30 dias ou Tudo para ver o histórico. Cada botão de status mostra quantos pedidos tem. No computador, a visão "Colunas" separa Novos, Em preparo e Prontos e entrega, como na cozinha; "Lista" mostra os cards um embaixo do outro.',
       },
       {
         titulo: 'Abra a cozinha e imprima pedidos',
@@ -855,7 +855,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Escolha como o cliente paga no catálogo',
-        detalhe: 'Em "Pagamento no catálogo", no topo de Catálogo & Pedidos, marque as formas aceitas: Pix, Dinheiro e Cartão (na entrega ou retirada). O cliente escolhe uma ao finalizar o pedido. No Pix, o catálogo gera o QR Code com o valor do pedido usando a chave Pix da empresa; no Dinheiro, o cliente pode informar "troco para", que aparece no pedido.',
+        detalhe: 'Em "Pagamento no catálogo", no topo de Catálogo & Pedidos, marque as formas aceitas: Pix, Dinheiro e Cartão (na entrega ou retirada). Depois de configurado, o bloco fica recolhido mostrando só o resumo; toque em "Editar" para mudar. Se o Pix estiver ligado sem chave Pix, aparece o botão "Cadastrar chave Pix", que abre as Configurações do PDV. O cliente escolhe uma ao finalizar o pedido. No Pix, o catálogo gera o QR Code com o valor do pedido usando a chave Pix da empresa; no Dinheiro, o cliente pode informar "troco para", que aparece no pedido.',
       },
       {
         titulo: 'Confira o Pix quando o cliente avisar',

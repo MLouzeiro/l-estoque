@@ -36,10 +36,10 @@ Ao concluir um item: atualizar `src/data/autoajudaGuias.js`, regerar prints (`np
 
 ## 4. Catálogo & Pedidos — tela do caixa (`src/pages/GerenciarPedidos.jsx`)
 - [x] **P1** Celular: filtros (7 botões de status + 2 selects + 2 checkboxes) ocupam a primeira tela inteira antes do primeiro pedido. Agrupar em um botão "Filtros" e deixar só "Pendentes / Em andamento / Todos" à vista.
-- [ ] **P2** Lista com pedidos antigos misturados aos de hoje: padrão "Hoje" com opção de período, e contador por status nos filtros.
-- [ ] **P2** Visual em colunas (Novos / Em preparo / Prontos) no desktop, como a Cozinha, com o card atual no celular.
-- [ ] **P2** Bloco "Pagamento no catálogo" sempre aberto: recolher depois de configurado (mostrar só um resumo "Pix · Dinheiro · Cartão — editar").
-- [ ] **P2** Aviso de chave Pix: botão direto "Cadastrar chave Pix" levando à configuração da empresa.
+- [x] **P2** Lista com pedidos antigos misturados aos de hoje: padrão "Hoje" com opção de período, e contador por status nos filtros. Feito (22/12): Hoje / 7 dias / 30 dias / Tudo; pedido em aberto sempre aparece.
+- [x] **P2** Visual em colunas (Novos / Em preparo / Prontos) no desktop, como a Cozinha, com o card atual no celular. Feito (22/12): alternância Colunas/Lista (≥1024px).
+- [x] **P2** Bloco "Pagamento no catálogo" sempre aberto: recolher depois de configurado (mostrar só um resumo "Pix · Dinheiro · Cartão — editar"). Feito (22/12).
+- [x] **P2** Aviso de chave Pix: botão direto "Cadastrar chave Pix" levando à configuração da empresa. Feito (22/12): leva a /pdv?config=1.
 - [ ] **P3** "Ver Catálogo" abre por id; usar o slug da empresa e oferecer "Copiar link" e QR do catálogo.
 - [ ] **P3** Som do alerta: botão "Testar som" (navegadores bloqueiam áudio até o primeiro clique).
 
@@ -68,3 +68,6 @@ Ao concluir um item: atualizar `src/data/autoajudaGuias.js`, regerar prints (`np
 3. `/pedidos` em colunas + Cozinha com tempo de espera.
 4. Catálogo/checkout em etapas e página do pedido.
 5. Mesas com total e "Fechar conta".
+
+## Bugs encontrados em produção
+- [x] Pizzaria Blitz: "Receber pagamento" falhava com `null value in column "conta_id" of relation "titulo_baixas"`. Empresas criadas depois da 013 não tinham as contas "Caixa"/"Banco/Pix". Corrigido na migration 032 (backfill + trigger em organizações + `financeiro_conta_por_forma` nunca devolve NULL). **Rodar a 032.**
