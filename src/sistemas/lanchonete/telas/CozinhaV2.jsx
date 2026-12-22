@@ -22,6 +22,7 @@ import {
   listarPedidosCozinha,
 } from "../../../services/pedidoService";
 import { obterFoodConfig } from "../../../services/empresaService";
+import { formatarAgendamento, rotuloAgendamento, situacaoAgendamento } from "../../../utils/agendamento";
 import { normalizarFoodConfig } from "../foodConfig";
 import {
   erroDePagamento,
@@ -447,6 +448,11 @@ function CardPedido({ pedido, agora, novo, ocupado, bloqueado, podeImprimir, emp
           <p className="text-sm font-bold text-slate-300">
             {[etiqueta, mostrarSenha ? `Senha #${formatarSenha(pedido.senha_chamada)}` : null, titulo !== numeroPedido(pedido.id) ? numeroPedido(pedido.id) : null, pedido.cliente].filter(Boolean).join(" · ")}
           </p>
+          {pedido.agendado_para && (
+            <p className={`mt-1 inline-block rounded px-2 py-0.5 text-base font-black ${["hoje", "atrasado"].includes(situacaoAgendamento(pedido.agendado_para)) ? "bg-amber-400 text-black" : "bg-sky-700 text-white"}`}>
+              {rotuloAgendamento(pedido)}: {formatarAgendamento(pedido.agendado_para)}
+            </p>
+          )}
         </div>
         <span className={`shrink-0 rounded-lg px-2 py-1 font-mono text-lg font-black tabular-nums ${corDoTempo(minutos)}`} title="Tempo desde o pedido">
           {formatarCronometro(pedido.created_at, agora)}

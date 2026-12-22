@@ -3,6 +3,7 @@ import { supabase } from "../lib/supabaseClient";
 import { normalizarFoodConfig } from "../sistemas/lanchonete/regras";
 import { normalizarFormasCatalogo } from "../utils/pagamentoCatalogo";
 import { validarChavePix } from "../utils/pix";
+import { normalizarOpcoesAgendamento } from "../utils/agendamento";
 
 export async function listarEmpresas() {
   const { data, error } = await supabase
@@ -191,4 +192,35 @@ export async function salvarConfigPix(organizacaoId, { chave, tipo, titular, ban
   if (error) throw new Error("Não foi possível salvar os dados do Pix.");
   if (!data?.length) throw new Error("Somente o administrador da empresa pode alterar os dados do Pix.");
   return { chave: chaveFinal || "", tipo: chaveFinal ? tipo : "", titular: titularLimpo, banco: bancoLimpo };
+}
+
+/**
+ * Encomendas com data no catálogo (migration 035).
+ * disponivel=false quando o banco ainda não tem as colunas.
+ */
+export async function obterConfigAgendamento(organizacaoId) {
+  if (!organizacaoId) throw new Error("Empresa inválida.");
+  const { data, error } = await supabase
+    .from("organizacoes")
+    .select("catalogo_agendamento, catalogo_agendamento_horas")
+    .eq("id", organizacaoId)
+    .maybeSingle();
+  if (error) return { modo: "desligado", antecedencia_horas: 0, disponivel: false };
+  return {
+    ...normalizarOpcoesAgendamento({ modo: data?.catalogo_agendamento, antecedencia_horas: data?.catalogo_agendamento_horas }),
+    disponivel: true,
+  };
+}
+
+export async function salvarConfigAgendamento(organizacaoId, { modo, antecedencia_horas }) {
+  if (!organizacaoId) throw new Error("Empresa inválida.");
+  const cfg = normalizarOpcoesAgendamento({ modo, antecedencia_horas });
+  const { data, error } = await supabase
+    .from("organizacoes")
+    .update({ catalogo_agendamento: cfg.modo, catalogo_agendamento_horas: cfg.antecedencia_horas })
+    .eq("id", organizacaoId)
+    .select("id");
+  if (error) throw new Error("Não foi possível salvar a configuração de encomendas.");
+  if (!data || data.length === 0) throw new Error("Somente o administrador da empresa pode alterar esta configuração.");
+  return cfg;
 }

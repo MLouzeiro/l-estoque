@@ -5,6 +5,7 @@ import { CheckCircle, Clock, Copy, Link2, Loader, MessageSquare, Truck, XCircle 
 import { acompanharPedidoPublico, assinarPedidoPublico, informarPagamentoCatalogo } from "../services/pedidoService";
 import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../utils/pix";
 import { etapasPedido, rotuloForma, situacaoPedido } from "../utils/pagamentoCatalogo";
+import { formatarAgendamento, rotuloAgendamento } from "../utils/agendamento";
 
 // Reserva caso o tempo real (Realtime broadcast da 034) não esteja disponível.
 const INTERVALO_ATUALIZACAO_MS = 10000;
@@ -122,6 +123,11 @@ export default function AcompanharPedido() {
         <p className="text-sm opacity-90">{empresa.nome}</p>
         <h1 className="text-xl font-black">Pedido {numero}</h1>
         {mesaNome && <p className="text-sm font-bold">{mesaNome}</p>}
+        {pedido.agendado_para && (
+          <p className="mt-1 inline-block rounded-full bg-white/20 px-3 py-1 text-sm font-bold">
+            {rotuloAgendamento(pedido)} agendada: {formatarAgendamento(pedido.agendado_para)}
+          </p>
+        )}
         {pedido.senha_chamada ? (
           <p className="mt-1 inline-block rounded-full bg-amber-400 px-3 py-1 text-sm font-black text-black">
             Senha {String(pedido.senha_chamada).padStart(3, "0")}

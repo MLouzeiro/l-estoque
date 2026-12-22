@@ -2,6 +2,7 @@
 // Impressão silenciosa (sem a janela do navegador) só funciona no Chrome
 // aberto com a opção --kiosk-printing e a térmica como impressora padrão.
 import { identificacaoPedido, etiquetaModalidade, itensDoPedido, numeroPedido, formatarSenha } from "./pedidoCozinha";
+import { formatarAgendamento, rotuloAgendamento } from "../../../utils/agendamento";
 
 export const CHAVE_LARGURA_CUPOM = "lsys_cupom_largura";
 export const LARGURAS_CUPOM = ["80mm", "58mm"];
@@ -80,6 +81,7 @@ export function htmlCupomPedido(pedido, { empresa = "", largura = "80mm" } = {})
   <div class="centro">${esc([modalidade, senha].filter(Boolean).join(" · "))}</div>
   <div class="centro">${esc(fmtDataHora(pedido?.created_at))}</div>
   ${pedido?.cliente ? `<div class="centro">${esc(pedido.cliente)}</div>` : ""}
+  ${pedido?.agendado_para ? `<div class="centro titulo">${esc(`${rotuloAgendamento(pedido).toUpperCase()}: ${formatarAgendamento(pedido.agendado_para)}`)}</div>` : ""}
   <div class="sep"></div>
   ${linhasItens || '<div class="centro">Sem itens</div>'}
   ${pedido?.observacoes ? `<div class="sep"></div><div class="obs">OBS: ${esc(pedido.observacoes)}</div>` : ""}

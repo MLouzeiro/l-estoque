@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
-import { ShoppingCart, Package, X, MapPin, Phone, User, MessageSquare, CheckCircle, Loader, ExternalLink, Copy } from "lucide-react";
+import { ShoppingCart, Package, X, MapPin, Phone, User, MessageSquare, CheckCircle, Loader, ExternalLink, Copy, CalendarClock } from "lucide-react";
 import QRCode from "react-qr-code";
 import ModalOpcoesProduto from "../components/cardapio/ModalOpcoesProduto";
 import {
@@ -9,11 +9,13 @@ import {
   criarPedidoCatalogo,
   criarPedidoCatalogoMesa,
   dadosPixCatalogo,
+  opcoesAgendamentoCatalogo,
   formasPagamentoCatalogo,
   gerarChaveIdempotencia,
   informarPagamentoCatalogo,
 } from "../services/pedidoService";
 import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../utils/pix";
+import { formatarAgendamento, minimoAgendamento, paraInputLocal, validarAgendamento } from "../utils/agendamento";
 import {
   FORMAS_CATALOGO,
   lembrarPedido,
@@ -76,6 +78,8 @@ export default function Catalogo() {
   const [trocoPara, setTrocoPara] = useState("");
   const [informandoPix, setInformandoPix] = useState(false);
   const [dadosPix, setDadosPix] = useState(null);
+  const [opcoesAgenda, setOpcoesAgenda] = useState({ modo: "desligado", antecedencia_horas: 0 });
+  const [agendadoPara, setAgendadoPara] = useState("");
   
   // Estados do checkout
   const [etapa, setEtapa] = useState("catalogo"); // catalogo | checkout | pagamento | sucesso
@@ -118,6 +122,7 @@ export default function Catalogo() {
       setDadosPix(pixRpc || (data.organizacao.chave_pix
         ? { chave: data.organizacao.chave_pix, tipo: null, titular: data.organizacao.nome, banco: null, cidade: data.organizacao.cidade }
         : null));
+      setOpcoesAgenda(await opcoesAgendamentoCatalogo(data.organizacao.id).catch(() => ({ modo: "desligado", antecedencia_horas: 0 })));
       setProdutos((data.produtos || []).filter((produto) =>
         produto.cardapio_ativo !== false &&
         (!produtoControlaEstoque(produto) || Number(produto.estoque) > 0)
@@ -186,6 +191,8 @@ export default function Catalogo() {
     if (usarForma && !formasPagamento.includes(formaPagamento)) return alert("Escolha a forma de pagamento!");
     const trocoOk = usarForma && formaPagamento === 'dinheiro' ? validarTroco(trocoPara, totalCarrinho) : { ok: true, valor: null };
     if (!trocoOk.ok) return alert(trocoOk.erro);
+    const agendaOk = mesa ? { ok: true, iso: null } : validarAgendamento(agendadoPara, opcoesAgenda);
+    if (!agendaOk.ok) return alert(agendaOk.erro);
     
     try {
       setLoading(true);
@@ -205,6 +212,7 @@ export default function Catalogo() {
         formaEntrega: mesa ? 'mesa' : formaEntrega,
         observacoes,
         itens,
+        agendadoPara: agendaOk.iso,
       });
       const chave = checkoutIdempotenciaRef.current.assinatura === assinatura
         ? checkoutIdempotenciaRef.current.chave
@@ -230,6 +238,8 @@ export default function Catalogo() {
             observacoes,
             itens,
             idempotencyKey: chave,
+            usarAgendamento: opcoesAgenda.modo !== 'desligado',
+            agendadoPara: agendaOk.iso,
           });
 
       const totalPedido = Number(pedido.total || 0);
@@ -255,7 +265,7 @@ export default function Catalogo() {
       }).join('\n');
       const localPedido = mesa
         ? `*Mesa:* ${mesa.nome}`
-        : `*Endereço:* ${formaEntrega === 'entrega' ? endereco : 'Retirada no balcão'}`;
+        : `*Endereço:* ${formaEntrega === 'entrega' ? endereco : 'Retirada no balcão'}${agendaOk.iso ? `\n*${formaEntrega === 'entrega' ? 'Entrega' : 'Retirada'}:* ${formatarAgendamento(agendaOk.iso)}` : ''}`;
       const textoPagamentoZap = mesa
         ? (!usarForma ? 'no local' : formaPagamento === 'pix' ? 'PIX (aguardando)' : `${rotuloForma(formaPagamento)} na mesa`)
         : !usarForma
@@ -561,6 +571,29 @@ export default function Catalogo() {
                     </div>
                   )}
                 </>
+              )}
+
+              {!mesa && opcoesAgenda.modo !== 'desligado' && (
+                <div>
+                  <label htmlFor="agendado-para" className="block text-sm font-bold text-slate-700 mb-1 flex items-center gap-2">
+                    <CalendarClock size={16} /> {formaEntrega === 'entrega' ? 'Data e horário da entrega' : 'Data e horário da retirada'}
+                    {opcoesAgenda.modo === 'opcional' && <span className="font-normal text-slate-500">(opcional)</span>}
+                  </label>
+                  <input
+                    id="agendado-para"
+                    type="datetime-local"
+                    value={agendadoPara}
+                    min={paraInputLocal(minimoAgendamento(opcoesAgenda.antecedencia_horas))}
+                    onChange={(e) => setAgendadoPara(e.target.value)}
+                    required={opcoesAgenda.modo === 'obrigatorio'}
+                    className="w-full min-h-[44px] border border-slate-300 rounded-lg p-3 bg-white text-black"
+                  />
+                  <p className="mt-1 text-xs text-slate-500">
+                    {opcoesAgenda.antecedencia_horas > 0
+                      ? `Pedidos com pelo menos ${opcoesAgenda.antecedencia_horas >= 24 ? `${opcoesAgenda.antecedencia_horas / 24} dia(s)` : `${opcoesAgenda.antecedencia_horas} h`} de antecedência: a partir de ${formatarAgendamento(minimoAgendamento(opcoesAgenda.antecedencia_horas))}.`
+                      : opcoesAgenda.modo === 'opcional' ? 'Deixe em branco para o quanto antes.' : 'Escolha quando vai buscar.'}
+                  </p>
+                </div>
               )}
 
               {formasPagamento.length > 0 && (

@@ -8,6 +8,7 @@ import { normalizarFoodConfig, etiquetaModalidade, numeroPedido, formatarSenha, 
 import {
   Ban,
   Bell,
+  CalendarClock,
   ChefHat,
   CheckCircle,
   Clock,
@@ -25,7 +26,19 @@ import {
   cancelarPedido,
   carregarPainelPedidos,
   confirmarPagamentoPedido,
+  definirAgendamentoPedido,
 } from "../services/pedidoService";
+import EncomendasCatalogo from "../components/pedidos/EncomendasCatalogo";
+import { formatarAgendamento, inputLocalParaIso, paraInputLocal, rotuloAgendamento, situacaoAgendamento } from "../utils/agendamento";
+
+const COR_AGENDA = {
+  atrasado: "bg-red-600 text-white",
+  hoje: "bg-amber-400 text-black",
+  amanha: "bg-sky-600 text-white",
+  futuro: "bg-slate-700 text-white dark:bg-slate-600",
+};
+const pedidoEncerrado = (p) =>
+  ["cancelada", "cancelado"].includes(p.status) || ["finalizado", "entregue", "cancelado"].includes(p.status_operacional);
 import PagamentosCatalogo from "../components/pedidos/PagamentosCatalogo";
 import { tocarAlertaCaixa } from "../utils/alertaSonoro";
 import { pixAguardandoConfirmacao, rotuloForma } from "../utils/pagamentoCatalogo";
@@ -249,6 +262,7 @@ export default function GerenciarPedidos() {
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [periodo, setPeriodo] = useState("hoje");
   const [modoVisao, setModoVisao] = useState("colunas");
+  const [editarData, setEditarData] = useState(null); // { pedido, valor, salvando, erro }
   const desktop = useSyncExternalStore(assinarDesktop, ehDesktop, () => false);
   const orgIdRef = useRef(null);
   const pedidosRef = useRef(pedidos);
@@ -422,6 +436,24 @@ export default function GerenciarPedidos() {
   const filtrosExtrasAtivos =
     (filtroCanal !== "todos" ? 1 : 0) + (filtroModalidade !== "todos" ? 1 : 0) + (soMesa ? 1 : 0);
 
+  async function salvarData(valor) {
+    if (!editarData) return;
+    const iso = valor ? inputLocalParaIso(valor) : null;
+    if (valor && !iso) {
+      setEditarData((d) => ({ ...d, erro: "Data inválida." }));
+      return;
+    }
+    setEditarData((d) => ({ ...d, salvando: true, erro: null }));
+    try {
+      const r = await definirAgendamentoPedido(editarData.pedido.id, iso);
+      const novo = r?.agendado_para ?? iso;
+      setPedidos((lista) => lista.map((p) => (p.id === editarData.pedido.id ? { ...p, agendado_para: novo } : p)));
+      setEditarData(null);
+    } catch (e) {
+      setEditarData((d) => ({ ...d, salvando: false, erro: e.message }));
+    }
+  }
+
   function renderPedido(pedido, compacto = false) {
     const info = infoStatus(pedido);
     const Icone = info.Icone;
@@ -444,6 +476,14 @@ export default function GerenciarPedidos() {
                   Senha #{formatarSenha(pedido.senha_chamada)}
                 </span>
               ) : null}
+              {pedido.agendado_para && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black ${COR_AGENDA[situacaoAgendamento(pedido.agendado_para)] || COR_AGENDA.futuro}`}
+                  title={`${rotuloAgendamento(pedido)} agendada`}
+                >
+                  <CalendarClock size={13} /> {rotuloAgendamento(pedido)}: {formatarAgendamento(pedido.agendado_para)}
+                </span>
+              )}
               {pedido.mesa_ref && (
                 <span className="rounded-full bg-violet-600 px-3 py-1 text-xs font-black uppercase tracking-wide text-white">
                   {/^mesa\b/i.test(pedido.mesa_ref) ? pedido.mesa_ref : `Mesa ${pedido.mesa_ref}`}
@@ -490,6 +530,15 @@ export default function GerenciarPedidos() {
                 <p className="italic text-slate-500 dark:text-slate-400">
                   "{pedido.observacoes}"
                 </p>
+              )}
+              {!pedido.mesa_ref && !pedido.comanda_ref && !pedidoEncerrado(pedido) && (
+                <button
+                  type="button"
+                  onClick={() => setEditarData({ pedido, valor: pedido.agendado_para ? paraInputLocal(pedido.agendado_para) : "", salvando: false, erro: null })}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  <CalendarClock size={13} /> {pedido.agendado_para ? `Alterar data de ${rotuloAgendamento(pedido).toLowerCase()}` : `Definir data de ${rotuloAgendamento(pedido).toLowerCase()}`}
+                </button>
               )}
             </div>
 
@@ -646,6 +695,56 @@ export default function GerenciarPedidos() {
 
         {organizacaoId && (
           <PagamentosCatalogo organizacaoId={organizacaoId} temChavePix={empresa ? Boolean(empresa.chave_pix) : true} />
+        )}
+        {organizacaoId && <EncomendasCatalogo organizacaoId={organizacaoId} />}
+
+        {editarData && (
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="titulo-data">
+            <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900">
+              <h2 id="titulo-data" className="flex items-center gap-2 text-base font-black text-slate-800 dark:text-white">
+                <CalendarClock size={18} className="text-emerald-600" /> Data de {rotuloAgendamento(editarData.pedido).toLowerCase()}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {numeroPedido(editarData.pedido.id)} · {editarData.pedido.cliente || "Consumidor final"}
+              </p>
+              <input
+                type="datetime-local"
+                aria-label="Data e horário"
+                value={editarData.valor}
+                onChange={(e) => setEditarData((d) => ({ ...d, valor: e.target.value, erro: null }))}
+                className="mt-3 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+              {editarData.erro && <p className="mt-2 text-xs font-bold text-red-600 dark:text-red-400">{editarData.erro}</p>}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditarData(null)}
+                  disabled={editarData.salvando}
+                  className="min-h-[44px] flex-1 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                >
+                  Cancelar
+                </button>
+                {editarData.pedido.agendado_para && (
+                  <button
+                    type="button"
+                    onClick={() => salvarData(null)}
+                    disabled={editarData.salvando}
+                    className="min-h-[44px] flex-1 rounded-xl border border-red-200 text-sm font-bold text-red-600 dark:border-red-500/40 dark:text-red-400"
+                  >
+                    Remover data
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => salvarData(editarData.valor)}
+                  disabled={editarData.salvando || !editarData.valor}
+                  className="min-h-[44px] flex-1 rounded-xl bg-emerald-600 text-sm font-black text-white disabled:opacity-50"
+                >
+                  {editarData.salvando ? "Salvando..." : "Salvar"}
+                </button>
+              </div>
+            </div>
+          </div>
         )}
 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

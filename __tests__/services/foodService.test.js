@@ -8,7 +8,7 @@ vi.mock('../../src/lib/supabaseClient', () => {
     const reg = { tabela, ops: [] }
     state.chamadas.push(reg)
     const b = {}
-    for (const op of ['select', 'insert', 'update', 'eq', 'in', 'gte', 'order', 'limit']) {
+    for (const op of ['select', 'insert', 'update', 'eq', 'in', 'gte', 'or', 'order', 'limit']) {
       b[op] = (...args) => { reg.ops.push([op, ...args]); return b }
     }
     b.maybeSingle = () => Promise.resolve(proxima())
@@ -31,7 +31,7 @@ vi.mock('../../src/lib/supabaseClient', () => {
 
 import { obterFoodConfig, salvarFoodConfig } from '../../src/services/empresaService'
 import {
-  assinarPedidosCozinha, fecharConta, listarContasAbertas, listarPedidosCozinha, montarPayloadVendaPdv,
+  assinarPedidosCozinha, criarPedidoCatalogo, fecharConta, listarContasAbertas, listarPedidosCozinha, montarPayloadVendaPdv, opcoesAgendamentoCatalogo,
 } from '../../src/services/pedidoService'
 import { FOOD_CONFIG_PADRAO } from '../../src/sistemas/lanchonete/foodConfig'
 
@@ -135,17 +135,31 @@ describe('pedidoService cozinha', () => {
     const ops = state.chamadas[0].ops
     expect(ops).toContainEqual(['eq', 'organizacao_id', ORG])
     expect(ops).toContainEqual(['in', 'status_operacional', ['aguardando_confirmacao', 'em_preparo', 'pronto']])
-    const gte = ops.find((o) => o[0] === 'gte')
-    expect(Date.now() - new Date(gte[2]).getTime()).toBeGreaterThan(23.9 * 3600 * 1000)
+    // com a 035: últimas 24 h ou encomenda com data
+    const ou = ops.find((o) => o[0] === 'or')[1]
+    const desde = ou.match(/created_at\.gte\.([^,]+)/)[1]
+    expect(Date.now() - new Date(desde).getTime()).toBeGreaterThan(23.9 * 3600 * 1000)
+    expect(ou).toContain('agendado_para.not.is.null')
     expect(ops.find((o) => o[0] === 'select')[1]).toContain('senha_chamada')
+    expect(ops.find((o) => o[0] === 'select')[1]).toContain('agendado_para')
+  })
+
+  it('listarPedidosCozinha sem a 035 volta ao filtro de 24h', async () => {
+    state.respostas = [falha('42703'), ok([linha])]
+    const [p] = await listarPedidosCozinha(ORG)
+    expect(state.chamadas).toHaveLength(2)
+    const ops = state.chamadas[1].ops
+    expect(ops.find((o) => o[0] === 'or')).toBeUndefined()
+    expect(ops.find((o) => o[0] === 'gte')[1]).toBe('created_at')
+    expect(p.agendado_para).toBeNull()
   })
 
   it('listarPedidosCozinha refaz sem senha_chamada se coluna ausente (42703)', async () => {
     const { senha_chamada, ...semSenha } = linha
-    state.respostas = [falha('42703'), ok([semSenha])]
+    state.respostas = [falha('42703'), falha('42703'), ok([semSenha])]
     const [p] = await listarPedidosCozinha(ORG)
-    expect(state.chamadas).toHaveLength(2)
-    expect(state.chamadas[1].ops.find((o) => o[0] === 'select')[1]).not.toContain('senha_chamada')
+    expect(state.chamadas).toHaveLength(3)
+    expect(state.chamadas[2].ops.find((o) => o[0] === 'select')[1]).not.toContain('senha_chamada')
     expect(p.senha_chamada).toBeNull()
   })
 
@@ -186,5 +200,33 @@ describe('montarPayloadVendaPdv por modalidade', () => {
 
   it('modalidade desconhecida cai para venda direta', () => {
     expect(montarPayloadVendaPdv({ ...base, modalidade: 'delivery' }).modalidade).toBe('pdv')
+  })
+})
+
+describe('pedido do catálogo com data de retirada (035)', () => {
+  const base = { organizacaoId: ORG, cliente: 'Ana', telefone: '85999990000', itens: [{ produto_id: PROD, qtd: 1 }] }
+
+  it('sem encomendas ligadas usa a v2', async () => {
+    state.respostas = [ok({ venda_id: 'v1', total: 10 })]
+    await criarPedidoCatalogo(base)
+    expect(state.rpc[0].nome).toBe('criar_pedido_catalogo_v2')
+    expect(state.rpc[0].params.p_agendado_para).toBeUndefined()
+  })
+
+  it('com encomendas ligadas usa a v3 e repassa a data', async () => {
+    state.respostas = [ok({ venda_id: 'v1', total: 10 })]
+    await criarPedidoCatalogo({ ...base, usarAgendamento: true, agendadoPara: '2026-12-25T18:00:00.000Z' })
+    expect(state.rpc[0].nome).toBe('criar_pedido_catalogo_v3')
+    expect(state.rpc[0].params.p_agendado_para).toBe('2026-12-25T18:00:00.000Z')
+  })
+
+  it('mostra a mensagem da regra de data vinda do servidor', async () => {
+    state.respostas = [falha('P0001', 'Escolha um horário a partir de 23/12 às 10:00.')]
+    await expect(criarPedidoCatalogo({ ...base, usarAgendamento: true, agendadoPara: null })).rejects.toThrow('Escolha um horário a partir de 23/12 às 10:00.')
+  })
+
+  it('opcoesAgendamentoCatalogo cai para desligado sem a migration', async () => {
+    state.respostas = [falha('PGRST202')]
+    expect(await opcoesAgendamentoCatalogo(ORG)).toEqual({ modo: 'desligado', antecedencia_horas: 0 })
   })
 })

@@ -1,3 +1,4 @@
+import { normalizarOpcoesAgendamento } from "../utils/agendamento";
 import { supabase } from "../lib/supabaseClient";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -323,13 +324,15 @@ export async function criarPedidoCatalogo({
   observacoes = null,
   itens = [],
   idempotencyKey = null,
+  agendadoPara = null,
+  usarAgendamento = false,
 }) {
   const orgId = validarUuid(organizacaoId, "Catálogo inválido.");
   const itensPedido = montarItensPedidoUnificado(itens);
   if (!itensPedido.length) throw new Error("Carrinho vazio.");
   const chave = String(idempotencyKey || gerarChaveIdempotencia("catalogo")).slice(0, 200);
 
-  const { data, error } = await supabase.rpc("criar_pedido_catalogo_v2", {
+  const params = {
     p_organizacao_id: orgId,
     p_cliente: cliente,
     p_telefone: telefone,
@@ -338,9 +341,38 @@ export async function criarPedidoCatalogo({
     p_observacoes: observacoes || null,
     p_itens: itensPedido,
     p_idempotency_key: chave,
-  });
-  if (error) throw error;
+  };
+  // Empresa com encomendas ligadas usa a v3 (migration 035), que valida a data no servidor.
+  const { data, error } = usarAgendamento
+    ? await supabase.rpc("criar_pedido_catalogo_v3", { ...params, p_agendado_para: agendadoPara || null })
+    : await supabase.rpc("criar_pedido_catalogo_v2", params);
+  if (error) {
+    if (usarAgendamento && error.code === "P0001" && error.message) throw new Error(String(error.message));
+    throw error;
+  }
   return normalizarRespostaPedido(data);
+}
+
+/** Configuração de encomendas do catálogo (migration 035). Sem a migration: desligado. */
+export async function opcoesAgendamentoCatalogo(organizacaoId) {
+  const orgId = validarUuid(organizacaoId, "Catálogo inválido.");
+  const { data, error } = await supabase.rpc("catalogo_opcoes_agendamento", { p_organizacao_id: orgId });
+  if (error || !data) return { modo: "desligado", antecedencia_horas: 0 };
+  return normalizarOpcoesAgendamento(data);
+}
+
+/** Equipe define, altera ou limpa (null) a data de retirada/entrega do pedido. */
+export async function definirAgendamentoPedido(vendaId, agendadoParaIso) {
+  const id = validarUuid(vendaId, "Pedido inválido.");
+  const { data, error } = await supabase.rpc("pedido_definir_agendamento", {
+    p_venda_id: id,
+    p_agendado_para: agendadoParaIso || null,
+  });
+  if (error) {
+    if (recursoAusente(error)) throw new Error("Rode a migration 035 para usar a data de retirada.");
+    throw erroAmigavel(error, "Não foi possível salvar a data.");
+  }
+  return data;
 }
 
 export async function criarPedidoCatalogoMesa({
@@ -534,6 +566,7 @@ const SELECT_COZINHA_BASE = `
   venda_itens ( id, nome_produto, qtd, opcoes, observacoes )
 `;
 const SELECT_COZINHA = SELECT_COZINHA_BASE.replace("created_at,", "created_at, senha_chamada,");
+const SELECT_COZINHA_AGENDA = SELECT_COZINHA.replace("created_at,", "created_at, agendado_para,");
 
 function mapearPedidoCozinha(v) {
   return {
@@ -550,6 +583,7 @@ function mapearPedidoCozinha(v) {
     observacoes: v.observacoes || null,
     total: v.total === null || v.total === undefined ? null : Number(v.total),
     created_at: v.created_at,
+    agendado_para: v.agendado_para || null,
     itens: (v.venda_itens || []).map((i) => ({
       id: i.id,
       nome: i.nome_produto || "Item",
@@ -564,17 +598,20 @@ export async function listarPedidosCozinha(organizacaoId) {
   if (!organizacaoId) return [];
   const orgId = validarUuid(organizacaoId, "Empresa inválida.");
   const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const consultar = (select) =>
-    supabase
+  const consultar = (select, comAgenda = false) => {
+    let q = supabase
       .from("vendas")
       .select(select)
       .eq("organizacao_id", orgId)
-      .in("status_operacional", STATUS_COZINHA)
-      .gte("created_at", desde)
-      .order("created_at", { ascending: true })
-      .limit(200);
+      .in("status_operacional", STATUS_COZINHA);
+    q = comAgenda ? q.or(`created_at.gte.${desde},agendado_para.not.is.null`) : q.gte("created_at", desde);
+    return q.order("created_at", { ascending: true }).limit(200);
+  };
 
-  let { data, error } = await consultar(SELECT_COZINHA);
+  let { data, error } = await consultar(SELECT_COZINHA_AGENDA, true);
+  if (error && recursoAusente(error)) {
+    ({ data, error } = await consultar(SELECT_COZINHA));
+  }
   if (error && recursoAusente(error)) {
     ({ data, error } = await consultar(SELECT_COZINHA_BASE));
   }
@@ -588,7 +625,10 @@ export async function listarPedidosCozinha(organizacaoId) {
 export async function obterPedidoCozinha(vendaId) {
   const id = validarUuid(vendaId, "Pedido inválido.");
   const consultar = (select) => supabase.from("vendas").select(select).eq("id", id).maybeSingle();
-  let { data, error } = await consultar(SELECT_COZINHA);
+  let { data, error } = await consultar(SELECT_COZINHA_AGENDA);
+  if (error && recursoAusente(error)) {
+    ({ data, error } = await consultar(SELECT_COZINHA));
+  }
   if (error && recursoAusente(error)) {
     ({ data, error } = await consultar(SELECT_COZINHA_BASE));
   }

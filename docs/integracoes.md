@@ -40,6 +40,8 @@ Regras:
 | `planos`, `modulos_precos` | tabelas | Portal (Super Admin) | Portal (apresentação, cobrança) |
 | `organizacoes.chave_pix`, `pix_tipo`, `pix_titular`, `pix_banco`, `catalogo_pagamentos` | colunas (031/034) | Gestão > Pagamentos e Pix (`/configuracoes/pagamentos`), só admin; PDV edita só a chave | Catálogo, QR da mesa, acompanhamento |
 | `catalogo_formas_pagamento`, `catalogo_dados_pix`, `catalogo_informar_pagamento` | RPC (anon) | Catálogo / QR da mesa | Pedidos ("Cliente informou Pix"), nunca marca pago |
+| `vendas.agendado_para`, `organizacoes.catalogo_agendamento`/`catalogo_agendamento_horas` | colunas (035) | Catálogo & Pedidos > "Data de retirada no catálogo"; catálogo (`criar_pedido_catalogo_v3`); painel (`pedido_definir_agendamento`) | Painel, cozinha (também encomendas com mais de 24 h), cupom, `/pedido/:id` |
+| `catalogo_opcoes_agendamento` | RPC (anon) | Catálogo | modo e antecedência; sem a 035 o catálogo segue na v2 |
 | `acompanhar_pedido_publico` + broadcast Realtime `pedido:<id>` (evento `pedido_atualizado`, só id/status) | RPC (anon) + gatilho 034 | banco (ao mudar a venda online) | `/pedido/:id` recarrega pela RPC; polling de 10 s como reserva |
 
 ## Integrações externas

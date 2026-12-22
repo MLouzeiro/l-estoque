@@ -881,7 +881,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Pedidos do catálogo, mesas, PDV, delivery e retirada em um painel unificado, além de relatórios',
     resumo:
       'Receba pedidos do catálogo online e acompanhe vendas de todos os canais no painel de Pedidos, com etapas de preparo, entrega, retirada e mesas, filtros e histórico legado somente leitura.',
-    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas', 'delivery', 'retirada', 'status', 'cozinha', 'entrega', 'balcao', 'mesa', 'qr', 'comanda', 'senha', 'imprimir', 'viagem', 'pix', 'pagamento', 'troco', 'dinheiro', 'cartao', 'caixa', 'acompanhar', 'ja paguei'],
+    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas', 'delivery', 'retirada', 'status', 'cozinha', 'entrega', 'balcao', 'mesa', 'qr', 'comanda', 'senha', 'imprimir', 'viagem', 'pix', 'pagamento', 'troco', 'dinheiro', 'cartao', 'caixa', 'acompanhar', 'ja paguei', 'encomenda', 'agendamento', 'data de retirada', 'bolo'],
     prints: [
       {
         src: '/ajuda/prints/pedidos.png',
@@ -910,6 +910,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         titulo: 'Escolha como o cliente paga no catálogo',
         detalhe: 'Em "Pagamento no catálogo", no topo de Catálogo & Pedidos, marque as formas aceitas: Pix, Dinheiro e Cartão (na entrega ou retirada). Depois de configurado, o bloco fica recolhido mostrando só o resumo; toque em "Editar" para mudar. Se o Pix estiver ligado sem chave Pix, aparece o botão "Cadastrar chave Pix", que abre a tela Pagamentos e Pix. O cliente escolhe uma ao finalizar o pedido. No Pix, o catálogo gera o QR Code com o valor do pedido usando a chave Pix da empresa; no Dinheiro, o cliente pode informar "troco para", que aparece no pedido.',
+      },
+      {
+        titulo: 'Receba encomendas com data de retirada',
+        detalhe: 'No bloco "Data de retirada no catálogo", no topo de Catálogo & Pedidos, toque em "Editar" e escolha Não usar, Opcional ou Obrigatório, além da antecedência mínima (por exemplo, 1 dia antes). O cliente passa a escolher o dia e o horário em que vai retirar ou receber o pedido. No painel, o pedido ganha a etiqueta "Retirada: sex, 25/12 às 15:00" (amarela se for hoje, vermelha se já passou), que também aparece na tela da cozinha, no cupom impresso e na página de acompanhamento do cliente. Para pedidos por telefone ou WhatsApp, use "Definir data de retirada" no próprio pedido.',
       },
       {
         titulo: 'Confira o Pix quando o cliente avisar',
@@ -948,6 +952,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Qual é a tela do caixa para os pedidos do catálogo?',
         resposta: 'É Catálogo & Pedidos (/pedidos). Deixe-a aberta no computador do caixa: pedidos novos e avisos de Pix pago chegam em tempo real, com som. Vendas no balcão continuam no PDV.',
+      },
+      {
+        pergunta: 'Como recebo encomendas para outro dia (bolos, tortas)?',
+        resposta: 'Ligue a "Data de retirada no catálogo" em Catálogo & Pedidos, como Opcional ou Obrigatório, e defina a antecedência mínima. O cliente escolhe o dia e o horário ao finalizar o pedido, e o sistema recusa datas antes da antecedência. O pedido mostra a data no painel, na cozinha e no cupom; dá para alterar ou remover em "Alterar data de retirada".',
       },
       {
         pergunta: 'Como o cliente acompanha o pedido?',
