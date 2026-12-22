@@ -198,7 +198,7 @@ function proximaAcao(pedido) {
       };
     }
     if (status === "pronto" && !pago) {
-      return { tipo: "confirmar", label: "Receber pagamento", confirmacao: CONFIRMA_PAGAMENTO_MESA, Icone: CheckCircle };
+      return { tipo: "confirmar", label: pixAguardandoConfirmacao(pedido) ? "Confirmar Pix recebido" : "Receber pagamento", confirmacao: CONFIRMA_PAGAMENTO_MESA, Icone: CheckCircle };
     }
   }
   if (STATUS_PENDENTES.includes(status)) {
@@ -548,11 +548,11 @@ export default function GerenciarPedidos() {
             {pedidoDeMesa(pedido) && pedido.pagamento_status !== "pago" && !pedidoFinalizado(pedido) && acao?.tipo !== "confirmar" && (
               <button
                 type="button"
-                onClick={() => executarAcao(pedido, { tipo: "confirmar", label: "Receber pagamento", confirmacao: CONFIRMA_PAGAMENTO_MESA })}
+                onClick={() => executarAcao(pedido, { tipo: "confirmar", label: "Receber pagamento", confirmacao: pixAguardandoConfirmacao(pedido) ? "Confirma que o Pix caiu na conta? O pedido fica pago." : CONFIRMA_PAGAMENTO_MESA })}
                 disabled={Boolean(acaoId)}
                 className="rounded-lg border border-emerald-300 px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-500/40 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
               >
-                Receber pagamento
+                {pixAguardandoConfirmacao(pedido) ? "Confirmar Pix recebido" : "Receber pagamento"}
               </button>
             )}
 

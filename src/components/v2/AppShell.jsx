@@ -137,6 +137,7 @@ export default function AppShell() {
     {
       group: 'Gestão', items: [
         { to: '/equipe', label: 'Equipe & Permissões', ic: IC.equipe, mod: null },
+        { to: '/configuracoes/pagamentos', label: 'Pagamentos e Pix', ic: IC.financeiro, mod: null },
         { to: '/admin', label: 'Super Admin', ic: IC.admin, mod: null, onlySA: true, badgeSA: true },
       ],
     },

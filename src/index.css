@@ -23,3 +23,33 @@
 }
 
 main { padding-top: 0 !important; }
+
+/* Páginas públicas do cliente (catálogo, QR da mesa, acompanhamento):
+   sempre tema claro e campos com texto escuro, mesmo com o celular no modo
+   escuro ou com o tema escuro do sistema salvo no navegador. Fora de @layer
+   de propósito, para vencer o body escuro e o autofill do navegador. */
+.pagina-publica {
+  color-scheme: light;
+  color: #0f172a;
+  background-color: #f8fafc;
+}
+.pagina-publica input,
+.pagina-publica textarea,
+.pagina-publica select {
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a;
+  caret-color: #0f172a;
+  background-color: #ffffff;
+}
+.pagina-publica input::placeholder,
+.pagina-publica textarea::placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8;
+  opacity: 1;
+}
+.pagina-publica input:-webkit-autofill,
+.pagina-publica input:-webkit-autofill:hover,
+.pagina-publica input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #0f172a !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+}

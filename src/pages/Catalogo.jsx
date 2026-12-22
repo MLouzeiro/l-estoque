@@ -1,18 +1,19 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
-import { ShoppingCart, Package, X, MapPin, Phone, User, MessageSquare, CheckCircle, Loader, ExternalLink } from "lucide-react";
+import { ShoppingCart, Package, X, MapPin, Phone, User, MessageSquare, CheckCircle, Loader, ExternalLink, Copy } from "lucide-react";
 import QRCode from "react-qr-code";
 import ModalOpcoesProduto from "../components/cardapio/ModalOpcoesProduto";
 import {
   consultarStatusPedido,
   criarPedidoCatalogo,
   criarPedidoCatalogoMesa,
+  dadosPixCatalogo,
   formasPagamentoCatalogo,
   gerarChaveIdempotencia,
   informarPagamentoCatalogo,
 } from "../services/pedidoService";
-import { gerarPixCopiaECola } from "../utils/pix";
+import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../utils/pix";
 import {
   FORMAS_CATALOGO,
   lembrarPedido,
@@ -27,6 +28,22 @@ import {
   produtoTemOpcoes,
   resumirOpcoesSalvas,
 } from "../utils/cardapioConfig";
+
+// Na mesa o cliente paga ao atendente (ou já paga no Pix pelo celular).
+const DESCRICAO_FORMA_MESA = {
+  pix: "Pague agora pelo app do banco",
+  dinheiro: "Pague ao atendente na mesa",
+  cartao: "Débito ou crédito com o atendente na mesa",
+};
+
+function copiarTexto(texto, aviso) {
+  try {
+    navigator.clipboard.writeText(texto);
+    alert(aviso);
+  } catch {
+    window.prompt("Copie:", texto);
+  }
+}
 
 const MSG_MESA_INVALIDA = "Este QR Code não está mais ativo. Chame um atendente para pedir.";
 const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -58,12 +75,12 @@ export default function Catalogo() {
   const [formaPagamento, setFormaPagamento] = useState("");
   const [trocoPara, setTrocoPara] = useState("");
   const [informandoPix, setInformandoPix] = useState(false);
+  const [dadosPix, setDadosPix] = useState(null);
   
   // Estados do checkout
   const [etapa, setEtapa] = useState("catalogo"); // catalogo | checkout | pagamento | sucesso
   const [pedidoAtual, setPedidoAtual] = useState(null);
   const checkoutIdempotenciaRef = useRef({ assinatura: "", chave: "" });
-  const [mostrarPixMesa, setMostrarPixMesa] = useState(false);
   
   useEffect(() => {
     carregarCatalogo();
@@ -96,6 +113,11 @@ export default function Catalogo() {
       const lista = formas === null ? (data.organizacao.chave_pix ? ["pix"] : []) : formas;
       setFormasPagamento(lista);
       setFormaPagamento((atual) => (lista.includes(atual) ? atual : lista[0] || ""));
+      // Dados do Pix (titular, tipo e banco) pela 034; sem ela, usa a chave do catálogo.
+      const pixRpc = await dadosPixCatalogo(data.organizacao.id).catch(() => null);
+      setDadosPix(pixRpc || (data.organizacao.chave_pix
+        ? { chave: data.organizacao.chave_pix, tipo: null, titular: data.organizacao.nome, banco: null, cidade: data.organizacao.cidade }
+        : null));
       setProdutos((data.produtos || []).filter((produto) =>
         produto.cardapio_ativo !== false &&
         (!produtoControlaEstoque(produto) || Number(produto.estoque) > 0)
@@ -137,7 +159,8 @@ export default function Catalogo() {
 
   function irParaAcompanhamento(vendaId) {
     if (!vendaId) return;
-    navigate(`/pedido/${vendaId}`);
+    // O token da mesa segue junto para o botão "Pedir mais itens" voltar à mesma mesa.
+    navigate(`/pedido/${vendaId}${mesa && mesaToken ? `?mesa=${encodeURIComponent(mesaToken)}` : ""}`);
   }
 
   async function avisarPixPago() {
@@ -159,7 +182,7 @@ export default function Catalogo() {
     if (!mesa && !telefone) return alert("Preencha seu WhatsApp!");
     if (!mesa && formaEntrega === 'entrega' && !endereco.trim()) return alert("Informe o endereço de entrega!");
     if (carrinho.length === 0) return alert("Carrinho vazio!");
-    const usarForma = !mesa && formasPagamento.length > 0;
+    const usarForma = formasPagamento.length > 0;
     if (usarForma && !formasPagamento.includes(formaPagamento)) return alert("Escolha a forma de pagamento!");
     const trocoOk = usarForma && formaPagamento === 'dinheiro' ? validarTroco(trocoPara, totalCarrinho) : { ok: true, valor: null };
     if (!trocoOk.ok) return alert(trocoOk.erro);
@@ -234,7 +257,7 @@ export default function Catalogo() {
         ? `*Mesa:* ${mesa.nome}`
         : `*Endereço:* ${formaEntrega === 'entrega' ? endereco : 'Retirada no balcão'}`;
       const textoPagamentoZap = mesa
-        ? 'no local'
+        ? (!usarForma ? 'no local' : formaPagamento === 'pix' ? 'PIX (aguardando)' : `${rotuloForma(formaPagamento)} na mesa`)
         : !usarForma
           ? 'a combinar'
           : formaPagamento === 'pix'
@@ -263,9 +286,10 @@ export default function Catalogo() {
       if (mesa) {
         setCarrinho([]);
         setObservacoes("");
-        setMostrarPixMesa(false);
-        setEtapa('mesa_enviado');
-      } else if (usarForma && formaPagamento !== 'pix') {
+      }
+      if (usarForma && formaPagamento === 'pix' && pixData.codigo) {
+        setEtapa('pagamento');
+      } else if (mesa || usarForma) {
         irParaAcompanhamento(pedido.venda_id);
       } else {
         setEtapa('pagamento');
@@ -287,9 +311,10 @@ export default function Catalogo() {
 
   function gerarPix(pedido, valor) {
     const pixCode = gerarPixCopiaECola({
-      chave: empresa.chave_pix,
-      nome: empresa.nome,
-      cidade: empresa.cidade,
+      chave: dadosPix?.chave || empresa.chave_pix,
+      tipo: dadosPix?.tipo || null,
+      nome: dadosPix?.titular || empresa.nome,
+      cidade: dadosPix?.cidade || empresa.cidade,
       txid: `PED${String(pedido.venda_id).slice(0, 6)}`,
       valor,
     });
@@ -331,7 +356,7 @@ export default function Catalogo() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center">
+      <div className="pagina-publica min-h-screen bg-slate-100 flex items-center justify-center">
         <Loader className="animate-spin text-emerald-600" size={48} />
       </div>
     );
@@ -339,7 +364,7 @@ export default function Catalogo() {
 
   if (!empresa) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+      <div className="pagina-publica min-h-screen bg-slate-100 flex items-center justify-center p-4">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-slate-800 mb-2">Catálogo não encontrado</h1>
           <p className="text-slate-500">Verifique o link e tente novamente</p>
@@ -349,7 +374,7 @@ export default function Catalogo() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="pagina-publica min-h-screen bg-slate-50 text-slate-900">
       {/* HEADER */}
       <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 text-white p-6 shadow-lg">
         <div className="max-w-4xl mx-auto">
@@ -368,7 +393,7 @@ export default function Catalogo() {
       <div className="max-w-4xl mx-auto p-4">
         {mesa && (
           <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-bold text-emerald-800">
-            Você está na {mesa.nome}. Escolha seus itens e envie: a gente leva até você.
+            Você está na {mesa.nome}. Escolha seus itens, a forma de pagamento e envie: a gente leva até você.
           </div>
         )}
         {mesaErro && (
@@ -538,7 +563,7 @@ export default function Catalogo() {
                 </>
               )}
 
-              {!mesa && formasPagamento.length > 0 && (
+              {formasPagamento.length > 0 && (
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-2">Forma de Pagamento</label>
                   <div className="grid gap-2">
@@ -550,7 +575,7 @@ export default function Catalogo() {
                         className={`min-h-[44px] p-3 border-2 rounded-lg text-left ${formaPagamento === f.id ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-700'}`}
                       >
                         <span className="block font-bold text-sm">{f.label}</span>
-                        <span className="block text-xs text-slate-500">{f.descricao}</span>
+                        <span className="block text-xs text-slate-500">{mesa ? DESCRICAO_FORMA_MESA[f.id] : f.descricao}</span>
                       </button>
                     ))}
                   </div>
@@ -598,7 +623,7 @@ export default function Catalogo() {
                 {loading
                   ? "Processando..."
                   : mesa
-                    ? "Enviar pedido para a cozinha"
+                    ? (formasPagamento.length > 0 && formaPagamento === 'pix' ? "Enviar pedido e pagar com Pix" : "Enviar pedido para a cozinha")
                     : formasPagamento.length === 0 || formaPagamento === 'pix'
                       ? "Gerar PIX para Pagamento"
                       : "Fazer pedido"}
@@ -610,8 +635,28 @@ export default function Catalogo() {
         {/* ETAPA: PAGAMENTO */}
         {etapa === 'pagamento' && pedidoAtual && (
           <div className="bg-white rounded-xl shadow-lg p-6 max-w-lg mx-auto text-center">
+            <p className="mb-2 text-sm font-bold text-emerald-700">
+              Pedido #{String(pedidoAtual.venda_id || '').slice(0, 6).toUpperCase()} recebido{pedidoAtual.mesa ? ` · ${pedidoAtual.mesa}` : ''}
+            </p>
             <h2 className="text-2xl font-bold text-slate-800 mb-2">Pague com PIX</h2>
-            <p className="text-4xl font-black text-emerald-600 mb-6">{formatBRL(pedidoAtual.total ?? totalCarrinho)}</p>
+            <p className="text-4xl font-black text-emerald-600 mb-4">{formatBRL(pedidoAtual.total ?? totalCarrinho)}</p>
+            {dadosPix && (
+              <dl className="mb-6 grid gap-1 rounded-lg border border-slate-200 bg-slate-50 p-3 text-left text-sm">
+                <div className="flex justify-between gap-3"><dt className="text-slate-500">Recebedor</dt><dd className="font-semibold text-slate-900 text-right">{dadosPix.titular || empresa.nome}</dd></div>
+                {dadosPix.banco && <div className="flex justify-between gap-3"><dt className="text-slate-500">Instituição</dt><dd className="font-semibold text-slate-900 text-right">{dadosPix.banco}</dd></div>}
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Chave{dadosPix.tipo ? ` (${TIPOS_CHAVE_PIX.find((t) => t.id === dadosPix.tipo)?.label || dadosPix.tipo})` : ''}</dt>
+                  <dd className="font-mono text-xs font-semibold text-slate-900 break-all text-right">{dadosPix.chave}</dd>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => copiarTexto(dadosPix.chave, "Chave Pix copiada!")}
+                  className="mt-1 inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-white text-sm font-bold text-emerald-700"
+                >
+                  <Copy size={16} /> Copiar chave Pix
+                </button>
+              </dl>
+            )}
             
             {/* BOTÃO WHATSAPP - NOVO */}
             {pedidoAtual.linkZap && (
@@ -643,13 +688,11 @@ export default function Catalogo() {
                 <p className="text-xs text-slate-500 mb-1">Ou copie o código PIX:</p>
                 <p className="text-xs font-mono break-all text-slate-700 mb-2 p-2 bg-white rounded border border-slate-200">{pedidoAtual.pix_codigo}</p>
                 <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(pedidoAtual.pix_codigo);
-                    alert("Código copiado!");
-                  }}
-                  className="text-emerald-600 font-bold text-sm"
+                  type="button"
+                  onClick={() => copiarTexto(pedidoAtual.pix_codigo, "Código Pix copiado!")}
+                  className="inline-flex min-h-[40px] items-center gap-2 text-emerald-600 font-bold text-sm"
                 >
-                  Copiar Código
+                  <Copy size={16} /> Copiar código Pix (copia e cola)
                 </button>
               </div>
             )}
@@ -675,78 +718,8 @@ export default function Catalogo() {
 
             <div className="flex items-center justify-center gap-2 text-slate-500 mt-4 bg-yellow-50 p-3 rounded-lg text-yellow-700 text-xs">
               <Loader className="animate-spin" size={16} />
-              <span>Aguardando confirmação da loja...</span>
+              <span>{pedidoAtual.mesa ? "O pagamento só é confirmado quando a loja conferir o Pix." : "Aguardando confirmação da loja..."}</span>
             </div>
-          </div>
-        )}
-
-        {/* ETAPA: PEDIDO DA MESA ENVIADO */}
-        {etapa === 'mesa_enviado' && pedidoAtual && (
-          <div className="bg-white rounded-xl shadow-lg p-6 sm:p-8 max-w-lg mx-auto text-center">
-            <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <CheckCircle className="text-emerald-600" size={48} />
-            </div>
-            <h2 className="text-2xl font-bold text-slate-800 mb-2">Pedido enviado!</h2>
-            <p className="text-slate-600 mb-2">
-              Seu pedido #{String(pedidoAtual.venda_id || '').slice(0, 6)} foi para a cozinha. O pagamento é feito no final, com o atendente.
-            </p>
-            <p className="text-3xl font-black text-emerald-600 mb-6">{formatBRL(pedidoAtual.total)}</p>
-
-            <button
-              type="button"
-              onClick={() => { setPedidoAtual(null); setMostrarPixMesa(false); setEtapa('catalogo'); }}
-              className="min-h-[44px] w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg mb-3"
-            >
-              Pedir mais itens
-            </button>
-
-            <button
-              type="button"
-              onClick={() => irParaAcompanhamento(pedidoAtual.venda_id)}
-              className="min-h-[44px] w-full border border-slate-200 text-slate-700 font-bold py-3 rounded-lg mb-3"
-            >
-              Acompanhar pedido
-            </button>
-
-            {pedidoAtual.linkZap && (
-              <a
-                href={pedidoAtual.linkZap}
-                target="_blank"
-                rel="noreferrer"
-                className="min-h-[44px] w-full border border-emerald-200 text-emerald-700 font-bold py-3 rounded-lg mb-3 flex items-center justify-center gap-2"
-              >
-                <MessageSquare size={18} /> Avisar a loja no WhatsApp
-              </a>
-            )}
-
-            {pedidoAtual.pix_codigo && (
-              <div className="mt-2">
-                {!mostrarPixMesa ? (
-                  <button
-                    type="button"
-                    onClick={() => setMostrarPixMesa(true)}
-                    className="min-h-[44px] text-emerald-700 font-bold text-sm hover:underline"
-                  >
-                    Prefiro pagar agora com PIX
-                  </button>
-                ) : (
-                  <div className="bg-slate-50 p-4 rounded-lg">
-                    <div className="bg-white p-4 rounded-lg mb-3 inline-block border border-slate-100">
-                      <QRCode value={pedidoAtual.pix_qrcode} size={200} />
-                    </div>
-                    <p className="text-sm text-slate-600 mb-2">Escaneie o QR Code com o app do seu banco ou copie o código:</p>
-                    <p className="text-xs font-mono break-all text-slate-700 mb-2 p-2 bg-white rounded border border-slate-200">{pedidoAtual.pix_codigo}</p>
-                    <button
-                      type="button"
-                      onClick={() => { navigator.clipboard.writeText(pedidoAtual.pix_codigo); alert("Código copiado!"); }}
-                      className="min-h-[44px] text-emerald-700 font-bold text-sm"
-                    >
-                      Copiar código
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         )}
 

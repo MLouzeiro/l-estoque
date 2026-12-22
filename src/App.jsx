@@ -30,6 +30,7 @@ import CrmClientesV2 from './pages/v2/CrmClientesV2';
 import CrmOportunidadesV2 from './pages/v2/CrmOportunidadesV2';
 import { NotasV2 } from './sistemas/financeiro';
 import EquipeV2 from './pages/v2/EquipeV2';
+import PagamentosEmpresaV2 from './pages/v2/PagamentosEmpresaV2';
 import { SaudePage } from './sistemas/financeiro';
 import AjudaV2 from './pages/v2/AjudaV2';
 
@@ -244,6 +245,7 @@ export default function App() {
             <Route element={<LayoutV2 />}>
               <Route path="/" element={<DashboardV2 />} />
               <Route path="/equipe" element={<EquipeV2 />} />
+              <Route path="/configuracoes/pagamentos" element={<PagamentosEmpresaV2 />} />
               <Route path="/notas-fiscais" element={<NotasV2 />} />
               <Route path="/saude" element={<SaudePage />} />
               <Route path="/ajuda" element={<AjudaV2 />} />

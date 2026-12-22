@@ -87,3 +87,39 @@ describe("pagamentoCatalogo", () => {
     expect(lembrarPedido(arm, "a")).toEqual(["a", "b"]);
   });
 });
+
+describe("chave Pix e acompanhamento da mesa", async () => {
+  const { validarChavePix, gerarPixCopiaECola: gerar } = await import("../../src/utils/pix");
+  const { etapasPedido, situacaoPedido: sit } = await import("../../src/utils/pagamentoCatalogo");
+
+  it("valida e normaliza a chave conforme o tipo", () => {
+    expect(validarChavePix("cpf", "123.456.789-01")).toEqual({ ok: true, chave: "12345678901" });
+    expect(validarChavePix("cnpj", "12.345.678/0001-9").ok).toBe(false);
+    expect(validarChavePix("email", "Loja@Exemplo.com").chave).toBe("loja@exemplo.com");
+    expect(validarChavePix("telefone", "(85) 99999-0000").chave).toBe("+5585999990000");
+    expect(validarChavePix("telefone", "+55 85 99999-0000").chave).toBe("+5585999990000");
+    expect(validarChavePix("aleatoria", "123e4567-e89b-12d3-a456-426614174000").ok).toBe(true);
+    expect(validarChavePix("aleatoria", "abc").ok).toBe(false);
+    expect(validarChavePix("", "x").ok).toBe(false);
+  });
+
+  it("Pix de celular usa +55 no código (não confunde com CPF)", () => {
+    const codigo = gerar({ chave: "85999990000", tipo: "telefone", nome: "Loja", cidade: "Fortaleza", txid: "PED1", valor: 10 });
+    expect(codigo).toContain("+5585999990000");
+  });
+
+  it("etapas: pagamento só aparece no Pix; mesa paga no fim", () => {
+    const mesaDinheiro = { status: "pendente_pagamento", status_operacional: "em_preparo", mesa_ref: "Mesa 1", forma_escolhida: "dinheiro" };
+    expect(etapasPedido(mesaDinheiro).map((e) => e.id)).toEqual(["recebido", "em_preparo", "pronto", "concluido"]);
+    expect(sit(mesaDinheiro).pagamento).toBe("na_mesa");
+
+    const pix = { status: "pendente_aprovacao", status_operacional: "aguardando_confirmacao", forma_escolhida: "pix", mesa_ref: "Mesa 2" };
+    const e = etapasPedido(pix);
+    expect(e.map((x) => x.id)).toEqual(["recebido", "pagamento", "em_preparo", "pronto", "concluido"]);
+    expect(e.find((x) => x.atual).id).toBe("pagamento");
+
+    const fim = etapasPedido({ status: "concluida", pagamento_status: "pago", status_operacional: "finalizado", forma_escolhida: "pix" });
+    expect(fim.every((x) => x.feito)).toBe(true);
+    expect(etapasPedido({ status: "cancelada", status_operacional: "cancelado" }).some((x) => x.atual)).toBe(false);
+  });
+});

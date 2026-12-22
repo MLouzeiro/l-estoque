@@ -71,3 +71,10 @@ Ao concluir um item: atualizar `src/data/autoajudaGuias.js`, regerar prints (`np
 
 ## Bugs encontrados em produção
 - [x] Pizzaria Blitz: "Receber pagamento" falhava com `null value in column "conta_id" of relation "titulo_baixas"`. Empresas criadas depois da 013 não tinham as contas "Caixa"/"Banco/Pix". Corrigido na migration 032 (backfill + trigger em organizações + `financeiro_conta_por_forma` nunca devolve NULL). Rodar a 032. O erro persistiu na Pizzaria Blitz depois da 032; a 033 coloca um trigger BEFORE INSERT em `titulo_baixas` que preenche a conta quando vier nula (cobre qualquer caminho). **Rodar a 033.**
+
+## QR da mesa, Pix e acompanhamento (22/12)
+- [x] Tela Gestão > Pagamentos e Pix (`/configuracoes/pagamentos`): tipo da chave, chave (validada e normalizada), titular, instituição e formas aceitas. Só admin edita.
+- [x] QR da mesa mostra as formas de pagamento; Pix com QR, chave, recebedor, copiar chave e copiar código. Nunca marca pago sozinho.
+- [x] Campos do catálogo sempre legíveis (texto escuro, placeholder cinza), mesmo com celular no modo escuro (`.pagina-publica`).
+- [x] Acompanhamento: número, mesa, 5 etapas (pagamento só no Pix), cancelamento, copiar link, "Pedir mais itens" na mesma mesa, tempo real (broadcast 034) + polling 10 s.
+- [ ] **Rodar a 034** e testar de novo (titular/banco no Pix e aviso em tempo real).

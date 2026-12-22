@@ -395,6 +395,27 @@ export async function formasPagamentoCatalogo(organizacaoId) {
   return Array.isArray(data) ? data : [];
 }
 
+/** Dados do Pix para o catálogo público (migration 034). null = sem Pix ou banco sem a 034. */
+export async function dadosPixCatalogo(organizacaoId) {
+  const orgId = validarUuid(organizacaoId, "Catálogo inválido.");
+  const { data, error } = await supabase.rpc("catalogo_dados_pix", { p_organizacao_id: orgId });
+  if (error) return null;
+  return data && data.chave ? data : null;
+}
+
+/**
+ * Aviso em tempo real do pedido público (broadcast "pedido:<id>", migration 034).
+ * Só avisa que mudou; quem chama recarrega pela RPC. Retorna a função de cancelar.
+ */
+export function assinarPedidoPublico(vendaId, aoMudar) {
+  const id = validarUuid(vendaId, "Pedido inválido.");
+  const canal = supabase
+    .channel(`pedido:${id}`, { config: { broadcast: { self: false } } })
+    .on("broadcast", { event: "pedido_atualizado" }, () => aoMudar?.())
+    .subscribe();
+  return () => { supabase.removeChannel(canal); };
+}
+
 export async function informarPagamentoCatalogo(
   vendaId,
   { forma, trocoPara = null, clientePagou = false } = {},

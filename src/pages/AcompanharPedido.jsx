@@ -1,10 +1,22 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import QRCode from "react-qr-code";
-import { CheckCircle, Clock, Loader, MessageSquare, Truck, XCircle } from "lucide-react";
-import { acompanharPedidoPublico, informarPagamentoCatalogo } from "../services/pedidoService";
-import { gerarPixCopiaECola } from "../utils/pix";
-import { ETAPAS_ACOMPANHAMENTO, rotuloForma, situacaoPedido } from "../utils/pagamentoCatalogo";
+import { CheckCircle, Clock, Copy, Link2, Loader, MessageSquare, Truck, XCircle } from "lucide-react";
+import { acompanharPedidoPublico, assinarPedidoPublico, informarPagamentoCatalogo } from "../services/pedidoService";
+import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../utils/pix";
+import { etapasPedido, rotuloForma, situacaoPedido } from "../utils/pagamentoCatalogo";
+
+// Reserva caso o tempo real (Realtime broadcast da 034) não esteja disponível.
+const INTERVALO_ATUALIZACAO_MS = 10000;
+
+function copiarTexto(texto, aviso) {
+  try {
+    navigator.clipboard.writeText(texto);
+    alert(aviso);
+  } catch {
+    window.prompt("Copie:", texto);
+  }
+}
 
 const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const formatBRL = (v) => BRL.format(Number(v) || 0);
@@ -13,12 +25,15 @@ const TEXTO_PAGAMENTO = {
   pago: "Pagamento confirmado pela loja",
   pix_informado: "Você avisou que pagou o Pix. A loja está conferindo.",
   na_entrega: "Pagamento na entrega/retirada",
+  na_mesa: "Pagamento com o atendente, ao fechar a conta da mesa",
   pendente: "Pagamento pendente",
 };
 
 // Tela pública: o cliente acompanha o pedido feito no catálogo (/pedido/:id).
 export default function AcompanharPedido() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const mesaToken = searchParams.get("mesa");
   const [pedido, setPedido] = useState(null);
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(true);
@@ -38,9 +53,15 @@ export default function AcompanharPedido() {
 
   useEffect(() => {
     carregar();
-    const t = setInterval(carregar, 5000);
-    return () => clearInterval(t);
-  }, [carregar]);
+    const t = setInterval(carregar, INTERVALO_ATUALIZACAO_MS);
+    let cancelar = () => {};
+    try {
+      cancelar = assinarPedidoPublico(id, carregar);
+    } catch {
+      // id inválido: a RPC já mostra "Pedido não encontrado".
+    }
+    return () => { clearInterval(t); cancelar(); };
+  }, [carregar, id]);
 
   async function avisarPix() {
     setAvisando(true);
@@ -56,7 +77,7 @@ export default function AcompanharPedido() {
 
   if (carregando) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="pagina-publica min-h-screen flex items-center justify-center bg-slate-50">
         <Loader className="animate-spin text-emerald-600" size={36} />
       </div>
     );
@@ -64,7 +85,7 @@ export default function AcompanharPedido() {
 
   if (erro || !pedido) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+      <div className="pagina-publica min-h-screen flex items-center justify-center bg-slate-50 p-4">
         <div className="bg-white rounded-xl shadow p-6 text-center max-w-sm">
           <XCircle className="mx-auto text-red-500 mb-2" size={40} />
           <p className="font-bold text-slate-800">{erro || "Pedido não encontrado."}</p>
@@ -76,11 +97,16 @@ export default function AcompanharPedido() {
   const sit = situacaoPedido(pedido);
   const empresa = pedido.empresa || {};
   const numero = `#${String(pedido.id).slice(0, 6).toUpperCase()}`;
+  const etapas = etapasPedido(pedido);
+  const mesaNome = pedido.mesa_ref ? (/^mesa\b/i.test(pedido.mesa_ref) ? pedido.mesa_ref : `Mesa ${pedido.mesa_ref}`) : null;
+  const linkPedido = typeof window !== "undefined" ? window.location.href : "";
+  const rotuloTipoChave = TIPOS_CHAVE_PIX.find((t) => t.id === empresa.pix_tipo)?.label;
   const mostrarPix = !sit.cancelado && sit.forma === "pix" && sit.pagamento === "pendente";
   const pix = mostrarPix
     ? gerarPixCopiaECola({
         chave: empresa.chave_pix,
-        nome: empresa.nome,
+        tipo: empresa.pix_tipo || null,
+        nome: empresa.pix_titular || empresa.nome,
         cidade: empresa.cidade,
         txid: `PED${String(pedido.id).slice(0, 6)}`,
         valor: pedido.total,
@@ -91,10 +117,11 @@ export default function AcompanharPedido() {
     : null;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="pagina-publica min-h-screen bg-slate-50 text-slate-800">
       <header className="bg-emerald-600 text-white p-4 text-center">
         <p className="text-sm opacity-90">{empresa.nome}</p>
         <h1 className="text-xl font-black">Pedido {numero}</h1>
+        {mesaNome && <p className="text-sm font-bold">{mesaNome}</p>}
         {pedido.senha_chamada ? (
           <p className="mt-1 inline-block rounded-full bg-amber-400 px-3 py-1 text-sm font-black text-black">
             Senha {String(pedido.senha_chamada).padStart(3, "0")}
@@ -115,10 +142,8 @@ export default function AcompanharPedido() {
               </p>
             )}
             <ol className="space-y-3">
-              {ETAPAS_ACOMPANHAMENTO.map((etapa, i) => {
-                const feito = i <= sit.indice;
-                const atual = i === sit.indice;
-                const label = etapa.id === "concluido" && !sit.delivery ? "Retirado" : etapa.label;
+              {etapas.map((etapa, i) => {
+                const { feito, atual, label } = etapa;
                 return (
                   <li key={etapa.id} className="flex items-center gap-3">
                     <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-black ${feito ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-500"}`}>
@@ -153,13 +178,21 @@ export default function AcompanharPedido() {
 
           {mostrarPix && pix && (
             <div className="mt-4 text-center">
+              <dl className="mb-3 grid gap-1 rounded-lg border border-slate-200 bg-slate-50 p-3 text-left text-sm">
+                <div className="flex justify-between gap-3"><dt className="text-slate-500">Recebedor</dt><dd className="font-semibold text-slate-900 text-right">{empresa.pix_titular || empresa.nome}</dd></div>
+                {empresa.pix_banco && <div className="flex justify-between gap-3"><dt className="text-slate-500">Instituição</dt><dd className="font-semibold text-slate-900 text-right">{empresa.pix_banco}</dd></div>}
+                <div className="flex justify-between gap-3"><dt className="text-slate-500">Chave{rotuloTipoChave ? ` (${rotuloTipoChave})` : ""}</dt><dd className="font-mono text-xs font-semibold text-slate-900 break-all text-right">{empresa.chave_pix}</dd></div>
+                <button type="button" onClick={() => copiarTexto(empresa.chave_pix, "Chave Pix copiada!")} className="mt-1 inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg border border-emerald-200 bg-white text-sm font-bold text-emerald-700">
+                  <Copy size={16} /> Copiar chave Pix
+                </button>
+              </dl>
               <div className="bg-white p-4 rounded-lg inline-block border border-slate-100">
                 <QRCode value={pix} size={200} />
               </div>
               <p className="text-xs font-mono break-all text-slate-700 my-2 p-2 bg-slate-50 rounded border border-slate-200">{pix}</p>
               <button
                 type="button"
-                onClick={() => { navigator.clipboard.writeText(pix); alert("Código copiado!"); }}
+                onClick={() => copiarTexto(pix, "Código Pix copiado!")}
                 className="min-h-[44px] text-emerald-700 font-bold text-sm"
               >
                 Copiar código Pix
@@ -197,11 +230,25 @@ export default function AcompanharPedido() {
           </a>
         )}
         {empresa.slug && (
-          <Link to={`/catalogo/${empresa.slug}`} className="block text-center text-emerald-700 font-bold text-sm py-2 hover:underline">
-            Fazer novo pedido
+          <Link
+            to={`/catalogo/${empresa.slug}${mesaToken ? `?mesa=${encodeURIComponent(mesaToken)}` : ""}`}
+            className="block text-center text-emerald-700 font-bold text-sm py-2 hover:underline"
+          >
+            {mesaToken ? "Pedir mais itens" : "Fazer novo pedido"}
           </Link>
         )}
-        <p className="text-center text-xs text-slate-400">Esta página atualiza sozinha. Guarde o link para acompanhar.</p>
+        <section className="rounded-xl border border-slate-200 bg-white p-4 text-center">
+          <p className="text-xs text-slate-500">Código do pedido</p>
+          <p className="text-lg font-black tracking-wide text-slate-900">{numero}</p>
+          <button
+            type="button"
+            onClick={() => copiarTexto(linkPedido, "Link do pedido copiado! Guarde para consultar depois.")}
+            className="mt-2 inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-bold text-slate-700"
+          >
+            <Link2 size={16} /> Copiar link do pedido
+          </button>
+        </section>
+        <p className="text-center text-xs text-slate-400">Esta página atualiza sozinha. Guarde o link para consultar o pedido de novo.</p>
       </main>
     </div>
   );

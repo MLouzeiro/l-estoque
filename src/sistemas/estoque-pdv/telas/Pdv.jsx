@@ -1546,7 +1546,7 @@ export default function Sistema() {
                           </button>
                       </div>
 
-                      <div><label className="text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-500 uppercase">Chave Pix</label><input className="w-full border p-2 rounded" value={chavePixEditavel} onChange={e=>setChavePixEditavel(e.target.value)} placeholder="CPF/Email..."/></div>
+                      <div><label className="text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-500 uppercase">Chave Pix</label><input className="w-full border p-2 rounded" value={chavePixEditavel} onChange={e=>setChavePixEditavel(e.target.value)} placeholder="CPF/Email..."/><a href="/configuracoes/pagamentos" className="mt-1 inline-block text-xs font-bold text-emerald-700 hover:underline">Tipo da chave, titular, banco e formas aceitas: Pagamentos e Pix</a></div>
                       
                       {/* CORRIGIDO: Agora salva no campo 'telefone' */}
                       <div><label className="text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-500 uppercase">WhatsApp / Telefone</label><input className="w-full border p-2 rounded" value={whatsappEditavel} onChange={e=>setWhatsappEditavel(e.target.value)} placeholder="55859..."/></div>

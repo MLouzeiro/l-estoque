@@ -2,6 +2,7 @@ import { supabase } from "../lib/supabaseClient";
 // Regra pura (sem tela): o core pode importar direto, sem passar pelo index com componentes.
 import { normalizarFoodConfig } from "../sistemas/lanchonete/regras";
 import { normalizarFormasCatalogo } from "../utils/pagamentoCatalogo";
+import { validarChavePix } from "../utils/pix";
 
 export async function listarEmpresas() {
   const { data, error } = await supabase
@@ -141,4 +142,53 @@ export async function salvarPagamentosCatalogo(organizacaoId, formas) {
     throw new Error("Somente o administrador da empresa pode alterar as formas de pagamento.");
   }
   return normalizarFormasCatalogo(data[0]?.catalogo_pagamentos ?? lista);
+}
+
+// --- Dados do Pix da empresa (chave: organizacoes.chave_pix; tipo/titular/banco: migration 034) ---
+
+const LIMITE_TEXTO_PIX = 80;
+
+/** Lê a configuração do Pix. temCamposExtras=false quando o banco ainda não tem a 034. */
+export async function obterConfigPix(organizacaoId) {
+  if (!organizacaoId) throw new Error("Empresa inválida.");
+  const completo = await supabase
+    .from("organizacoes")
+    .select("chave_pix, pix_tipo, pix_titular, pix_banco, nome, cidade")
+    .eq("id", organizacaoId)
+    .maybeSingle();
+  if (!completo.error) {
+    const d = completo.data || {};
+    return { chave: d.chave_pix || "", tipo: d.pix_tipo || "", titular: d.pix_titular || "", banco: d.pix_banco || "", nome: d.nome || "", cidade: d.cidade || "", temCamposExtras: true };
+  }
+  const basico = await supabase.from("organizacoes").select("chave_pix, nome, cidade").eq("id", organizacaoId).maybeSingle();
+  if (basico.error) throw new Error("Não foi possível carregar os dados do Pix.");
+  const d = basico.data || {};
+  return { chave: d.chave_pix || "", tipo: "", titular: "", banco: "", nome: d.nome || "", cidade: d.cidade || "", temCamposExtras: false };
+}
+
+/** Salva o Pix. Chave vazia remove o Pix (o catálogo deixa de oferecer). */
+export async function salvarConfigPix(organizacaoId, { chave, tipo, titular, banco }, { temCamposExtras = true } = {}) {
+  if (!organizacaoId) throw new Error("Empresa inválida.");
+  const titularLimpo = String(titular || "").trim();
+  const bancoLimpo = String(banco || "").trim();
+  if (titularLimpo.length > LIMITE_TEXTO_PIX) throw new Error("Nome do titular muito longo (máx. 80).");
+  if (bancoLimpo.length > LIMITE_TEXTO_PIX) throw new Error("Nome da instituição muito longo (máx. 80).");
+
+  let chaveFinal = null;
+  if (String(chave || "").trim()) {
+    const v = validarChavePix(tipo, chave);
+    if (!v.ok) throw new Error(v.erro);
+    chaveFinal = v.chave;
+  }
+
+  const payload = { chave_pix: chaveFinal };
+  if (temCamposExtras) {
+    payload.pix_tipo = chaveFinal ? tipo : null;
+    payload.pix_titular = titularLimpo || null;
+    payload.pix_banco = bancoLimpo || null;
+  }
+  const { data, error } = await supabase.from("organizacoes").update(payload).eq("id", organizacaoId).select("id");
+  if (error) throw new Error("Não foi possível salvar os dados do Pix.");
+  if (!data?.length) throw new Error("Somente o administrador da empresa pode alterar os dados do Pix.");
+  return { chave: chaveFinal || "", tipo: chaveFinal ? tipo : "", titular: titularLimpo, banco: bancoLimpo };
 }

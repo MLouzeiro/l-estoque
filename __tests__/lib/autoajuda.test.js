@@ -31,6 +31,7 @@ describe('autoajudaGuias', () => {
   it('resolve corretamente o guia contextual por rota e query string', () => {
     expect(resolverGuiaDaRota('/')?.id).toBe('dashboard')
     expect(resolverGuiaDaRota('/pdv')?.id).toBe('pdv')
+    expect(resolverGuiaDaRota('/configuracoes/pagamentos')?.id).toBe('pagamentos-pix')
     expect(resolverGuiaDaRota('/produtos')?.id).toBe('produtos')
     expect(resolverGuiaDaRota('/ordens-servico')?.id).toBe('ordens-servico')
     expect(resolverGuiaDaRota('/financeiro')?.id).toBe('financeiro')

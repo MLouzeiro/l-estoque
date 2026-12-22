@@ -4,11 +4,11 @@ import { AlertTriangle, Loader2, Wallet } from "lucide-react";
 import { obterPagamentosCatalogo, salvarPagamentosCatalogo } from "../../services/empresaService";
 import { FORMAS_CATALOGO, rotuloForma } from "../../utils/pagamentoCatalogo";
 
-// Configurações do PDV (onde fica a chave Pix da empresa).
-const ROTA_CONFIG_PIX = "/pdv?config=1";
+// Configurações > Pagamentos e Pix (chave Pix da empresa).
+export const ROTA_CONFIG_PIX = "/configuracoes/pagamentos";
 
 // Formas de pagamento que o cliente pode escolher no catálogo público.
-export default function PagamentosCatalogo({ organizacaoId, temChavePix }) {
+export default function PagamentosCatalogo({ organizacaoId, temChavePix, sempreAberto = false, semLinkPix = false }) {
   const [formas, setFormas] = useState(null);
   const [indisponivel, setIndisponivel] = useState(false);
   const [salvando, setSalvando] = useState(false);
@@ -33,15 +33,15 @@ export default function PagamentosCatalogo({ organizacaoId, temChavePix }) {
 
   const faltaChavePix = formas.includes("pix") && !temChavePix;
   // Sem nenhuma forma marcada o bloco fica aberto, pois o catálogo não teria como receber.
-  const expandido = aberto || formas.length === 0;
+  const expandido = sempreAberto || aberto || formas.length === 0;
 
   const avisoPix = faltaChavePix && (
     <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
       <AlertTriangle size={14} />
       <span className="flex-1">Sem chave Pix cadastrada, o Pix não aparece no catálogo.</span>
-      <Link to={ROTA_CONFIG_PIX} className="rounded-md bg-amber-400 px-2.5 py-1 font-black text-black hover:bg-amber-300">
+      {!semLinkPix && <Link to={ROTA_CONFIG_PIX} className="rounded-md bg-amber-400 px-2.5 py-1 font-black text-black hover:bg-amber-300">
         Cadastrar chave Pix
-      </Link>
+      </Link>}
     </div>
   );
 
@@ -89,7 +89,7 @@ export default function PagamentosCatalogo({ organizacaoId, temChavePix }) {
             {mensagem.texto}
           </span>
         )}
-        {formas.length > 0 && (
+        {formas.length > 0 && !sempreAberto && (
           <button
             type="button"
             onClick={() => setAberto(false)}

@@ -55,6 +55,7 @@ export function situacaoPedido(pedido) {
   const pago = pedido.pagamento_status === "pago";
   const forma = pedido.forma_escolhida || pedido.forma_pagamento || null;
   const delivery = pedido.modalidade === "delivery" || pedido.forma_entrega === "entrega";
+  const mesa = Boolean(pedido.mesa_ref) || pedido.modalidade === "mesa" || pedido.forma_entrega === "mesa";
 
   let etapa = "recebido";
   if (op === "em_preparo") etapa = "em_preparo";
@@ -64,6 +65,7 @@ export function situacaoPedido(pedido) {
   let pagamento = "pendente";
   if (pago) pagamento = "pago";
   else if (forma === "pix" && pedido.pix_informado_em) pagamento = "pix_informado";
+  else if (mesa && forma !== "pix") pagamento = "na_mesa";
   else if (forma && forma !== "pix") pagamento = "na_entrega";
 
   return {
@@ -73,9 +75,39 @@ export function situacaoPedido(pedido) {
     aguardandoLoja: !cancelado && op === "aguardando_confirmacao",
     saiuParaEntrega: op === "em_entrega",
     delivery,
+    mesa,
     pagamento,
     forma,
   };
+}
+
+const OP_PREPARO = ["em_preparo", "pronto", "em_entrega", "entregue", "finalizado"];
+const OP_PRONTO = ["pronto", "em_entrega", "entregue", "finalizado"];
+const OP_FIM = ["entregue", "finalizado"];
+
+/**
+ * Etapas da página pública do pedido, com { id, label, feito, atual }.
+ * "Aguardando confirmação do pagamento" só aparece quando o cliente escolheu Pix.
+ */
+export function etapasPedido(pedido) {
+  const sit = situacaoPedido(pedido);
+  if (!sit) return [];
+  const op = pedido.status_operacional;
+  const pago = sit.pagamento === "pago";
+  const etapas = [{ id: "recebido", label: "Pedido recebido", feito: true }];
+  if (sit.forma === "pix") {
+    etapas.push({
+      id: "pagamento",
+      label: pago ? "Pagamento confirmado" : "Aguardando confirmação do pagamento",
+      feito: pago,
+    });
+  }
+  etapas.push({ id: "em_preparo", label: "Em preparação", feito: OP_PREPARO.includes(op) });
+  etapas.push({ id: "pronto", label: "Pronto", feito: OP_PRONTO.includes(op) });
+  etapas.push({ id: "concluido", label: "Concluído", feito: OP_FIM.includes(op) });
+  if (sit.cancelado) return etapas.map((e) => ({ ...e, atual: false }));
+  const idxAtual = etapas.findIndex((e) => !e.feito);
+  return etapas.map((e, i) => ({ ...e, atual: i === idxAtual }));
 }
 
 /** Pedido com Pix informado pelo cliente e ainda nao confirmado pelo caixa. */

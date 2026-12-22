@@ -690,6 +690,52 @@ export const GUIAS_AUTOAJUDA = [
     ],
   },
   {
+    id: 'pagamentos-pix',
+    categoria: 'gestao',
+    rota: '/configuracoes/pagamentos',
+    rotas: ['/configuracoes/pagamentos'],
+    titulo: 'Pagamentos e Pix',
+    subtitulo: 'Chave Pix da empresa e formas de pagamento do catálogo e do QR da mesa',
+    resumo:
+      'Cadastre a chave Pix (tipo, chave, titular e instituição) e escolha as formas aceitas: Pix, Dinheiro e Cartão. O catálogo online e o QR Code das mesas usam esses dados automaticamente.',
+    palavrasChave: ['pix', 'chave pix', 'pagamento', 'titular', 'banco', 'instituicao', 'cartao', 'dinheiro', 'qr', 'mesa', 'configuracoes'],
+    prints: [
+      {
+        src: '/ajuda/prints/pagamentos-pix.png',
+        titulo: 'Pagamentos e Pix',
+        legenda: 'Chave Pix da empresa e formas de pagamento aceitas no catálogo e no QR Code das mesas.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Abra Gestão > Pagamentos e Pix',
+        detalhe: 'No menu lateral, em Gestão, clique em "Pagamentos e Pix". Só o administrador da empresa pode alterar; os demais veem em modo leitura. O botão "Cadastrar chave Pix" de Catálogo & Pedidos também leva para esta tela.',
+      },
+      {
+        titulo: 'Cadastre a chave Pix',
+        detalhe: 'Escolha o tipo (CPF, CNPJ, E-mail, Celular ou Chave aleatória), digite a chave, o nome do titular (é o nome que o cliente vê como recebedor) e a instituição financeira. O sistema confere o formato antes de salvar; celular vira +55 automaticamente. Clique em "Salvar dados do Pix".',
+      },
+      {
+        titulo: 'Escolha as formas de pagamento aceitas',
+        detalhe: 'Marque Pix, Dinheiro e/ou Cartão. Elas aparecem para o cliente no catálogo online e no QR Code da mesa. Sem chave cadastrada, o Pix não é oferecido.',
+      },
+      {
+        titulo: 'Confirme o Pix ao receber',
+        detalhe: 'Quando o cliente paga e toca em "Já paguei", o pedido mostra "Cliente informou Pix: confira" em Catálogo & Pedidos. Confira no app do banco e clique em "Confirmar Pix recebido". O sistema nunca marca como pago sozinho.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Onde eu cadastro a chave Pix?',
+        resposta: 'Em Gestão > Pagamentos e Pix (/configuracoes/pagamentos). A chave é a mesma usada no PDV; o campo das Configurações do PDV continua funcionando e mostra um atalho para esta tela.',
+      },
+      {
+        pergunta: 'O pedido fica pago quando o cliente escolhe Pix?',
+        resposta: 'Não. Escolher Pix ou tocar em "Já paguei" só avisa a loja. O pagamento fica confirmado quando alguém da equipe clica em "Confirmar Pix recebido" depois de conferir no banco.',
+      },
+    ],
+  },
+  {
     id: 'lanchonete',
     categoria: 'operacao',
     rota: '/pdv',
@@ -941,7 +987,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Atenda o pedido da mesa',
-        detalhe: 'Em Catálogo & Pedidos, os pedidos de mesa têm uma etiqueta roxa com o nome da mesa e os de comanda uma etiqueta azul com o número; o filtro "Só mesas e comandas" mostra só eles. Clique em "Aceitar pedido" para mandar para o preparo (ou acompanhe na tela da Cozinha). O pagamento é feito no fim, em "Receber pagamento", antes de finalizar.',
+        detalhe: 'Em Catálogo & Pedidos, os pedidos de mesa têm uma etiqueta roxa com o nome da mesa e os de comanda uma etiqueta azul com o número; o filtro "Só mesas e comandas" mostra só eles. Clique em "Aceitar pedido" para mandar para o preparo (ou acompanhe na tela da Cozinha). O pagamento é feito no fim, em "Receber pagamento", antes de finalizar. Se o cliente pagou pelo Pix no celular, o botão aparece como "Confirmar Pix recebido".',
       },
       {
         titulo: 'Feche a conta da mesa ou comanda',
@@ -955,7 +1001,7 @@ export const GUIAS_AUTOAJUDA = [
     duvidas: [
       {
         pergunta: 'Como o cliente faz um pedido pela mesa?',
-        resposta: 'Ao escanear o QR Code, o cliente abre o catálogo da sua organização já vinculado à mesa. Ele escolhe os itens, informa o nome e toca em "Enviar pedido para a cozinha". Aparece a tela "Pedido enviado!", que informa que o pagamento é feito no final com o atendente. Ele pode tocar em "Pedir mais itens" para fazer outro pedido na mesma mesa. Se a loja tiver chave PIX, aparece também a opção "Prefiro pagar agora com PIX".',
+        resposta: 'Ao escanear o QR Code, o cliente abre o catálogo da sua organização já vinculado à mesa. Ele escolhe os itens, informa o nome, escolhe a forma de pagamento (as marcadas em Pagamentos e Pix) e envia. No Pix, aparecem o QR Code, a chave, o recebedor e os botões de copiar; depois de pagar ele toca em "Já paguei". Em Dinheiro ou Cartão, paga ao atendente ao fechar a conta. Em seguida abre a página do pedido, com o número, a mesa, as etapas (Pedido recebido, Aguardando confirmação do pagamento quando for Pix, Em preparação, Pronto, Concluído) atualizadas sozinhas, o botão "Copiar link do pedido" e "Pedir mais itens" para pedir de novo na mesma mesa.',
       },
       {
         pergunta: 'Apareceu "Já existe uma mesa com esse nome". O que faço?',
@@ -1104,6 +1150,7 @@ export function resolverGuiaDaRota(pathname = '/', search = '') {
   if (path.startsWith('/pdv')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'pdv')
   if (path.startsWith('/crm')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'crm')
   if (path.startsWith('/equipe')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'equipe')
+  if (path.startsWith('/configuracoes/pagamentos')) return GUIAS_AUTOAJUDA.find((g) => g.id === 'pagamentos-pix')
   if (path.startsWith('/pedidos') || path.startsWith('/relatorios')) {
     return GUIAS_AUTOAJUDA.find((g) => g.id === 'pedidos-relatorios')
   }

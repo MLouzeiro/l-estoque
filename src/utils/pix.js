@@ -19,9 +19,49 @@ export function crc16Pix(texto) {
   return crc.toString(16).toUpperCase().padStart(4, "0");
 }
 
-export function normalizarChavePix(chave) {
+export const TIPOS_CHAVE_PIX = [
+  { id: "cpf", label: "CPF" },
+  { id: "cnpj", label: "CNPJ" },
+  { id: "email", label: "E-mail" },
+  { id: "telefone", label: "Celular" },
+  { id: "aleatoria", label: "Chave aleatória" },
+];
+
+const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RE_ALEATORIA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Valida a chave conforme o tipo. Retorna { ok, chave (normalizada), erro }. */
+export function validarChavePix(tipo, chave) {
+  const limpa = String(chave || "").trim();
+  if (!limpa) return { ok: false, chave: "", erro: "Informe a chave Pix." };
+  const numeros = limpa.replace(/\D/g, "");
+  switch (tipo) {
+    case "cpf":
+      return numeros.length === 11 ? { ok: true, chave: numeros } : { ok: false, chave: limpa, erro: "CPF deve ter 11 números." };
+    case "cnpj":
+      return numeros.length === 14 ? { ok: true, chave: numeros } : { ok: false, chave: limpa, erro: "CNPJ deve ter 14 números." };
+    case "email":
+      return RE_EMAIL.test(limpa) ? { ok: true, chave: limpa.toLowerCase() } : { ok: false, chave: limpa, erro: "E-mail inválido." };
+    case "telefone": {
+      const nac = numeros.startsWith("55") && numeros.length >= 12 ? numeros.slice(2) : numeros;
+      return nac.length === 10 || nac.length === 11
+        ? { ok: true, chave: `+55${nac}` }
+        : { ok: false, chave: limpa, erro: "Celular deve ter DDD + número (ex.: 85 99999-0000)." };
+    }
+    case "aleatoria":
+      return RE_ALEATORIA.test(limpa) ? { ok: true, chave: limpa.toLowerCase() } : { ok: false, chave: limpa, erro: "Chave aleatória inválida (formato 0000…-0000-…)." };
+    default:
+      return { ok: false, chave: limpa, erro: "Escolha o tipo da chave." };
+  }
+}
+
+export function normalizarChavePix(chave, tipo = null) {
   const limpa = String(chave || "").trim();
   if (!limpa) return "";
+  if (tipo) {
+    const v = validarChavePix(tipo, limpa);
+    if (v.ok) return v.chave;
+  }
   if (limpa.includes("@") || limpa.startsWith("+")) return limpa;
   const numeros = limpa.replace(/\D/g, "");
   if (numeros.length === 11 || numeros.length === 14) return numeros; // CPF / CNPJ
@@ -31,8 +71,8 @@ export function normalizarChavePix(chave) {
 /**
  * Gera o codigo Pix copia e cola. Retorna "" sem chave ou sem valor positivo.
  */
-export function gerarPixCopiaECola({ chave, nome, cidade, txid, valor }) {
-  const chaveOk = normalizarChavePix(chave);
+export function gerarPixCopiaECola({ chave, tipo = null, nome, cidade, txid, valor }) {
+  const chaveOk = normalizarChavePix(chave, tipo);
   const numero = Number(valor);
   if (!chaveOk || !Number.isFinite(numero) || numero <= 0) return "";
 
