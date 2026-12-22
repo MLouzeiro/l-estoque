@@ -124,7 +124,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Vendas rápidas no balcão, carrinho, desconto, unidade e emissão de NFS-e',
     resumo:
       'Tela pensada para agilidade no caixa. Você busca produtos por nome ou código, aplica desconto, escolhe a forma de pagamento, define opcionalmente a unidade e conclui a venda em segundos.',
-    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao', 'menu', 'voltar', 'navegacao', 'responsivo', 'notebook', 'unidade', 'loja'],
+    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao', 'menu', 'voltar', 'navegacao', 'responsivo', 'notebook', 'unidade', 'loja', 'categoria', 'mais vendidos', 'contas abertas', 'mesa', 'comanda', 'atendimento'],
     prints: [
       {
         src: '/ajuda/prints/pdv.png',
@@ -139,7 +139,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Adicione os itens ao carrinho',
-        detalhe: 'Pesquise pelo nome ou código de barras do produto, ajuste a quantidade e, se precisar, aplique desconto. Produtos com opções (tamanho, sabor, borda ou adicionais) abrem a janela de escolha antes de entrar no carrinho; produtos simples entram direto.',
+        detalhe: 'Use "Buscar produto" (nome, código ou código de barras) ou toque numa categoria acima da grade para ver só aqueles itens. A caixa ao lado ordena a grade de A a Z ou por Mais vendidos (com base nas últimas vendas, sem contar as canceladas). Produtos sem foto aparecem com as iniciais, na cor da categoria. Ajuste a quantidade e, se precisar, aplique desconto. Produtos com opções (tamanho, sabor, borda ou adicionais) abrem a janela de escolha antes de entrar no carrinho; produtos simples entram direto.',
       },
       {
         titulo: 'Confira variações e observações no carrinho',
@@ -158,6 +158,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Como volto ao menu principal depois de entrar no PDV?',
         resposta: 'Toque em "← Sistema", no canto superior esquerdo, em qualquer tamanho de tela. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV.',
+      },
+      {
+        pergunta: 'Onde vejo as mesas e comandas com conta aberta no caixa?',
+        resposta: 'No topo da Frente de caixa, botão "Contas abertas" com o número de contas. Ele aparece quando a empresa usa mesa ou comanda (ou já tem conta aberta). Se o seletor de atendimento (Balcão, Viagem, Mesa, Comanda, Delivery) não aparece no carrinho, o administrador vê o convite "Atende mesa, viagem ou delivery?", que abre as Configurações para ligar as formas de atendimento.',
       },
       {
         pergunta: 'A venda do PDV dá baixa no estoque e entra no financeiro?',

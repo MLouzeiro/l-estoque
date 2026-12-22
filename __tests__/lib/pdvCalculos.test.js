@@ -167,3 +167,39 @@ describe('status e faturamento das vendas', async () => {
     expect(vendaFaturada({ status: 'concluida', pagamento_status: 'estornado' })).toBe(false)
   })
 })
+
+describe('grade do caixa: categorias e mais vendidos', async () => {
+  const m = await import('../../src/sistemas/estoque-pdv/pdvCalculos')
+  const lista = [
+    { id: 'a', nome: 'X-Burger', categoria: 'Lanches' },
+    { id: 'b', nome: 'Coca Lata', categoria: 'Bebidas' },
+    { id: 'c', nome: 'Água', categoria: 'bebidas' },
+    { id: 'd', nome: 'Brinde' },
+  ]
+
+  it('lista categorias sem repetir e filtra (inclusive sem categoria)', () => {
+    expect(m.categoriasDosProdutos(lista)).toEqual(['Bebidas', 'Lanches'])
+    expect(m.filtrarPorCategoria(lista, 'Bebidas').map((p) => p.id)).toEqual(['b', 'c'])
+    expect(m.filtrarPorCategoria(lista, m.SEM_CATEGORIA).map((p) => p.id)).toEqual(['d'])
+    expect(m.filtrarPorCategoria(lista, '')).toHaveLength(4)
+  })
+
+  it('ranking ignora vendas canceladas e ordena por mais vendidos', () => {
+    const ranking = m.rankingMaisVendidos([
+      { status: 'concluida', venda_itens: [{ produto_id: 'b', qtd: 3 }, { produto_id: 'a', quantidade: 1 }] },
+      { status: 'cancelada', venda_itens: [{ produto_id: 'a', qtd: 10 }] },
+      { status: 'concluida', venda_itens: [{ produto_id: 'c', qtd: 3 }] },
+    ])
+    expect(ranking).toEqual({ b: 3, a: 1, c: 3 })
+    expect(m.ordenarProdutosPdv(lista, 'mais_vendidos', ranking).map((p) => p.id)).toEqual(['c', 'b', 'a', 'd'])
+    expect(m.ordenarProdutosPdv(lista, 'nome').map((p) => p.id)).toEqual(['c', 'd', 'b', 'a'])
+  })
+
+  it('iniciais e cor estável para cartão sem foto', () => {
+    expect(m.iniciaisProduto('Coca Lata 350ml')).toBe('CL')
+    expect(m.iniciaisProduto('pastel')).toBe('PA')
+    expect(m.iniciaisProduto('')).toBe('?')
+    expect(m.corCategoria('Bebidas')).toBe(m.corCategoria('bebidas'))
+    expect(m.corCategoria('')).toBe('slate')
+  })
+})

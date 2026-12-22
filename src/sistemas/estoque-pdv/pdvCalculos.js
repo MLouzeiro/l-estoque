@@ -206,3 +206,70 @@ export function rotuloStatusVenda(venda) {
   }
   return { label: 'Pagamento pendente', tom: 'alerta' };
 }
+
+// --- Grade do caixa: categorias, mais vendidos e cartão sem foto ---
+
+export const SEM_CATEGORIA = 'Sem categoria';
+
+/** Categorias presentes nos produtos, em ordem alfabética (sem repetição). */
+export function categoriasDosProdutos(produtos = []) {
+  const nomes = new Map();
+  produtos.forEach((p) => {
+    const nome = String(p?.categoria || '').trim();
+    if (!nome) return;
+    const chave = normalizarTexto(nome);
+    if (!nomes.has(chave)) nomes.set(chave, nome);
+  });
+  return [...nomes.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+/** Filtra pela categoria escolhida ('' = todas). */
+export function filtrarPorCategoria(produtos = [], categoria = '') {
+  if (!categoria) return produtos;
+  if (categoria === SEM_CATEGORIA) return produtos.filter((p) => !String(p?.categoria || '').trim());
+  const alvo = normalizarTexto(categoria);
+  return produtos.filter((p) => normalizarTexto(p?.categoria) === alvo);
+}
+
+/** Soma a quantidade vendida por produto a partir de vendas com venda_itens (canceladas ficam de fora). */
+export function rankingMaisVendidos(vendas = []) {
+  const ranking = {};
+  vendas.forEach((venda) => {
+    if (vendaCancelada(venda)) return;
+    (venda?.venda_itens || []).forEach((item) => {
+      if (!item?.produto_id) return;
+      const qtd = Number(item.qtd ?? item.quantidade ?? 0) || 0;
+      ranking[item.produto_id] = (ranking[item.produto_id] || 0) + qtd;
+    });
+  });
+  return ranking;
+}
+
+/** Ordena a grade: 'nome' (A–Z) ou 'mais_vendidos' (empate cai no nome). Não altera o array original. */
+export function ordenarProdutosPdv(produtos = [], ordem = 'nome', ranking = {}) {
+  const porNome = (a, b) => String(a?.nome || '').localeCompare(String(b?.nome || ''), 'pt-BR');
+  const lista = [...produtos];
+  if (ordem === 'mais_vendidos') {
+    return lista.sort((a, b) => (ranking[b?.id] || 0) - (ranking[a?.id] || 0) || porNome(a, b));
+  }
+  return lista.sort(porNome);
+}
+
+/** Até 2 iniciais do nome do produto, para o cartão sem foto. */
+export function iniciaisProduto(nome = '') {
+  const palavras = String(nome).trim().split(/\s+/).filter((p) => /[\p{L}\p{N}]/u.test(p));
+  if (!palavras.length) return '?';
+  const letras = palavras.length === 1 ? palavras[0].slice(0, 2) : palavras[0][0] + palavras[1][0];
+  return letras.toUpperCase();
+}
+
+const CORES_CATEGORIA = ['emerald', 'sky', 'amber', 'rose', 'violet', 'teal', 'orange', 'indigo'];
+
+/** Cor estável por categoria (mesma categoria = mesma cor). */
+export function corCategoria(categoria = '') {
+  const texto = normalizarTexto(categoria);
+  if (!texto) return 'slate';
+  let hash = 0;
+  for (const ch of texto) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return CORES_CATEGORIA[hash % CORES_CATEGORIA.length];
+}

@@ -22,11 +22,11 @@ Ao concluir um item: atualizar `src/data/autoajudaGuias.js`, regerar prints (`np
 - [ ] **P3** KPIs clicáveis (Pedidos pendentes → `/pedidos`, Estoque baixo → `/produtos`).
 
 ## 2. PDV — Caixa (aba Caixa)
-- [ ] **P2** Filtro por categoria (chips acima da grade) e ordenação "mais vendidos" para achar o produto em 1 toque.
-- [ ] **P2** Cards sem foto ficam com ícone genérico grande: mostrar iniciais/cor da categoria e reduzir a altura para caber mais itens.
-- [ ] **P2** Sem a Lanchonete configurada, o seletor de atendimento (Balcão/Viagem/Mesa/Comanda/Delivery) simplesmente não aparece (`modalidadesPdv` = só venda direta, Pdv.jsx:302). Para quem tem o módulo Catálogo, mostrar um convite "Atende mesa ou viagem? Ativar formas de atendimento" no carrinho.
-- [ ] **P2** Celular: placeholder da busca cortado ("Nome, código ou…"); encurtar para "Buscar produto".
-- [ ] **P2** Botão "Contas abertas" (mesa/comanda) mais visível no topo do caixa, com contador.
+- [x] **P2** Filtro por categoria (chips acima da grade) e ordenação "mais vendidos" (últimas 300 vendas, sem canceladas). Feito (22/12): chips só aparecem se houver categoria cadastrada.
+- [x] **P2** Cards sem foto ficam com ícone genérico grande: mostrar iniciais/cor da categoria e reduzir a altura para caber mais itens. Feito (22/12): iniciais na cor da categoria, cartão 160px.
+- [x] **P2** Sem a Lanchonete configurada, o seletor de atendimento (Balcão/Viagem/Mesa/Comanda/Delivery) simplesmente não aparece (`modalidadesPdv` = só venda direta, Pdv.jsx:302). Para quem tem o módulo Catálogo, mostrar um convite "Atende mesa ou viagem? Ativar formas de atendimento" no carrinho. Feito (22/12): convite no carrinho para o admin, abre Configurações.
+- [x] **P2** Celular: placeholder da busca cortado ("Nome, código ou…"); encurtar para "Buscar produto". Feito (22/12).
+- [x] **P2** Botão "Contas abertas" (mesa/comanda) mais visível no topo do caixa, com contador. Feito (22/12): saiu do carrinho e foi para o topo da Frente de caixa.
 - [ ] **P3** Atalhos F2/F3/F5 já existem: exibir também "Esc limpa" e confirmação ao limpar carrinho.
 - [ ] **P3** Código duplicado: Pdv.jsx tem sua própria `class PixPayload` (linha 49); usar `src/utils/pix.js` (`gerarPixCopiaECola`), já testado.
 

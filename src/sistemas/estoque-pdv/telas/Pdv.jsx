@@ -30,6 +30,13 @@ import {
   validarQuantidade,
   rotuloStatusVenda,
   somarFaturamento,
+  categoriasDosProdutos,
+  filtrarPorCategoria,
+  ordenarProdutosPdv,
+  rankingMaisVendidos,
+  iniciaisProduto,
+  corCategoria,
+  SEM_CATEGORIA,
 } from "../pdvCalculos";
 import {
   aceitarPedidoOnline as aceitarPedidoOnlineService,
@@ -96,6 +103,19 @@ const playNotificationSound = () => {
 const fmtBRL = (valor) =>
   Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+// Classes completas (o Tailwind só gera classes escritas por extenso).
+const COR_CARTAO = {
+  emerald: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  sky: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
+  amber: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  rose: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
+  violet: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
+  teal: "bg-teal-100 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300",
+  orange: "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300",
+  indigo: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300",
+  slate: "bg-slate-100 text-slate-500 dark:bg-slate-800/70 dark:text-slate-400",
+};
+
 const TOM_STATUS = {
   ok: "text-emerald-600 dark:text-emerald-400",
   alerta: "text-amber-600 dark:text-amber-400",
@@ -138,6 +158,9 @@ export default function Sistema() {
 
   // --- ESTADOS PDV ---
   const [busca, setBusca] = useState("");
+  const [categoriaFiltro, setCategoriaFiltro] = useState("");
+  const [ordemGrade, setOrdemGrade] = useState("nome");
+  const [rankingVendas, setRankingVendas] = useState({});
   const [qtdInput, setQtdInput] = useState(1);
   const [carrinho, setCarrinho] = useState([]);
   const [metodoPagamento, setMetodoPagamento] = useState("dinheiro");
@@ -258,6 +281,21 @@ export default function Sistema() {
       const { data: prods } = await supabase.from('produtos').select('*').eq('organizacao_id', oid).order('nome');
       setProdutos(prods || []);
 
+      // Mais vendidos: itens das últimas 300 vendas (ordenação opcional da grade)
+      try {
+        const { data: vendasRanking, error: erroRanking } = await supabase
+          .from('vendas')
+          .select('status,status_operacional,venda_itens(produto_id,qtd,quantidade)')
+          .eq('organizacao_id', oid)
+          .order('created_at', { ascending: false })
+          .limit(300);
+        if (erroRanking) throw erroRanking;
+        setRankingVendas(rankingMaisVendidos(vendasRanking || []));
+      } catch (err) {
+        console.error("Erro ao calcular mais vendidos:", err);
+        setRankingVendas({});
+      }
+
       // Unidades para vincular o estoque da venda
       try {
         setUnidades(await listarUnidades(oid));
@@ -359,9 +397,14 @@ export default function Sistema() {
   }
 
   // --- AÇÕES PDV ---
+  const categoriasGrade = useMemo(() => {
+    const lista = categoriasDosProdutos(produtos);
+    if (lista.length && produtos.some((p) => !String(p?.categoria || "").trim())) lista.push(SEM_CATEGORIA);
+    return lista;
+  }, [produtos]);
   const produtosFiltrados = useMemo(
-    () => filtrarProdutos(produtos, busca),
-    [produtos, busca],
+    () => ordenarProdutosPdv(filtrarPorCategoria(filtrarProdutos(produtos, busca), categoriaFiltro), ordemGrade, rankingVendas),
+    [produtos, busca, categoriaFiltro, ordemGrade, rankingVendas],
   );
   const totais = useMemo(() => calcularTotais(carrinho, desconto), [carrinho, desconto]);
   const totalCarrinho = totais.total;
@@ -825,9 +868,23 @@ export default function Sistema() {
                              <p className="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">Ponto de venda</p>
                              <h1 className="mt-0.5 text-2xl font-black tracking-tight text-slate-900 dark:text-white">Frente de caixa</h1>
                          </div>
-                         <div className="max-sm:hidden items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 sm:flex">
-                             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                             Operação online
+                         <div className="flex items-center gap-2">
+                             {contasHabilitadas && (
+                                 <button
+                                     type="button"
+                                     onClick={() => { setContasOpen(true); carregarContas(); }}
+                                     className="flex min-h-[40px] items-center gap-2 rounded-xl border border-emerald-500/30 bg-white px-3 text-xs font-black text-emerald-700 shadow-sm hover:bg-emerald-50 dark:bg-transparent dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+                                     title="Mesas e comandas com conta aberta"
+                                 >
+                                     <ReceiptText size={16} />
+                                     Contas abertas
+                                     <span className={`min-w-[22px] rounded-full px-1.5 py-0.5 text-center text-[11px] ${contas.length ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400"}`}>{contas.length}</span>
+                                 </button>
+                             )}
+                             <div className="max-sm:hidden items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 sm:flex">
+                                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                                 Operação online
+                             </div>
                          </div>
                      </div>
 
@@ -851,7 +908,8 @@ export default function Sistema() {
                              <input
                                  ref={searchInputRef}
                                  className="h-full min-h-[58px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-11 pr-24 text-base font-medium text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-800 dark:bg-slate-900/70 dark:text-white"
-                                 placeholder="Nome, código ou código de barras..."
+                                 placeholder="Buscar produto"
+                                 aria-label="Buscar por nome, código ou código de barras"
                                  value={busca}
                                  onChange={e => setBusca(e.target.value)}
                                  onKeyDown={e => {
@@ -881,13 +939,47 @@ export default function Sistema() {
                          <span>{produtosFiltrados.length} produto(s) encontrado(s)</span>
                          <span className="max-sm:hidden sm:inline">Leitor de código: pressione Enter para adicionar</span>
                      </div>
+
+                     {produtos.length > 0 && (
+                         <div className="mt-3 flex items-center gap-2">
+                             <div className={`-mx-1 flex flex-1 gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]${categoriasGrade.length ? "" : " invisible"}`} role="group" aria-label="Filtrar por categoria">
+                                 {["", ...categoriasGrade].map((cat) => {
+                                     const ativo = categoriaFiltro === cat;
+                                     return (
+                                         <button
+                                             key={cat || "todas"}
+                                             type="button"
+                                             onClick={() => setCategoriaFiltro(cat)}
+                                             aria-pressed={ativo}
+                                             className={`min-h-[34px] shrink-0 rounded-full border px-3 text-xs font-bold transition-colors ${
+                                                 ativo
+                                                     ? "border-emerald-500 bg-emerald-500 text-white"
+                                                     : "border-slate-200 bg-white text-slate-600 hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300"
+                                             }`}
+                                         >
+                                             {cat || "Todos"}
+                                         </button>
+                                     );
+                                 })}
+                             </div>
+                             <select
+                                 value={ordemGrade}
+                                 onChange={(e) => setOrdemGrade(e.target.value)}
+                                 className="min-h-[34px] shrink-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-600 outline-none focus:border-emerald-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300"
+                                 aria-label="Ordenar produtos"
+                             >
+                                 <option value="nome">A–Z</option>
+                                 <option value="mais_vendidos">Mais vendidos</option>
+                             </select>
+                         </div>
+                     )}
                  </div>
 
                  <div className="flex-1 overflow-y-auto p-3 md:p-5">
                      {loading ? (
                          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
                              {Array.from({ length: 8 }).map((_, i) => (
-                                 <div key={i} className="h-44 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60" />
+                                 <div key={i} className="h-40 animate-pulse rounded-2xl border border-slate-200 bg-white dark:border-slate-800/80 dark:bg-slate-900/60" />
                              ))}
                          </div>
                      ) : produtosFiltrados.length === 0 ? (
@@ -907,17 +999,17 @@ export default function Sistema() {
                                     <div
                                         key={prod.id}
                                         onClick={() => !semEstoque && adicionarProduto(prod)}
-                                         className={`group relative flex h-48 flex-col overflow-hidden rounded-2xl border bg-white transition-all dark:bg-[#0d1522] ${
+                                         className={`group relative flex h-40 flex-col overflow-hidden rounded-2xl border bg-white transition-all dark:bg-[#0d1522] ${
                                              semEstoque
                                                  ? "cursor-not-allowed border-slate-200 opacity-55 dark:border-slate-800/70"
                                                  : "cursor-pointer border-slate-200 hover:-translate-y-0.5 hover:border-emerald-400/70 hover:shadow-xl hover:shadow-emerald-950/10 dark:border-slate-800/80 dark:hover:border-emerald-500/50"
                                          }`}
                                      >
-                                         <div className="relative flex h-24 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 to-slate-50 p-3 dark:from-slate-800/70 dark:to-slate-900/50">
+                                         <div className={`relative flex h-[72px] items-center justify-center overflow-hidden ${imagemProduto ? "bg-gradient-to-br from-slate-100 to-slate-50 p-2 dark:from-slate-800/70 dark:to-slate-900/50" : COR_CARTAO[corCategoria(prod.categoria)]}`}>
                                             {imagemProduto ? (
                                                 <img src={imagemProduto} alt={prod.nome} className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105" />
                                             ) : (
-                                                <Package size={34} className="text-slate-300 dark:text-slate-600" />
+                                                <span className="text-2xl font-black tracking-tight opacity-80" aria-hidden="true">{iniciaisProduto(prod.nome)}</span>
                                             )}
                                             <span className={`absolute left-2 top-2 rounded-md px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wide ${
                                                 semEstoque
@@ -982,15 +1074,6 @@ export default function Sistema() {
                          </div>
                      </div>
                      <div className="flex items-center gap-1">
-                         {contasHabilitadas && (
-                             <button
-                                 type="button"
-                                 onClick={() => { setContasOpen(true); carregarContas(); }}
-                                 className="min-h-[36px] rounded-md border border-emerald-500/30 px-2 text-[10px] font-black uppercase text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
-                             >
-                                 Contas abertas ({contas.length})
-                             </button>
-                         )}
                          {carrinho.length > 0 && (
                              <button type="button" onClick={limparCarrinho} className="rounded-md px-2 py-1 text-[10px] font-black uppercase text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10">
                                  Limpar
@@ -1109,6 +1192,20 @@ export default function Sistema() {
                          </div>
                          <span className="text-2xl font-black tracking-tight text-emerald-700 dark:text-emerald-300">{fmtBRL(totalCarrinho)}</span>
                      </div>
+
+                     {foodDisponivel && !foodConfigurado && podeConfigurar && (
+                         <button
+                             type="button"
+                             onClick={() => setModalConfigOpen(true)}
+                             className="mb-3 flex w-full items-center gap-2.5 rounded-xl border border-dashed border-emerald-500/40 px-3 py-2 text-left hover:bg-emerald-50 dark:hover:bg-emerald-500/10"
+                         >
+                             <Store size={16} className="shrink-0 text-emerald-600 dark:text-emerald-400" />
+                             <span className="text-[11px] leading-tight text-slate-600 dark:text-slate-300">
+                                 <b className="text-slate-800 dark:text-slate-100">Atende mesa, viagem ou delivery?</b> Ativar formas de atendimento
+                             </span>
+                             <ChevronRight size={14} className="ml-auto shrink-0 text-slate-400" />
+                         </button>
+                     )}
 
                      <SeletorModalidade
                          modalidades={modalidadesPdv}
