@@ -2,8 +2,9 @@ import React, { useEffect, useState } from "react";
 import {
   X, Armchair, ReceiptText, Loader2, Banknote, Wallet, CreditCard, CheckCircle, RefreshCw, Clock,
 } from "lucide-react";
-import { calcularTroco, parseValorMonetario } from "../../estoque-pdv/regras";
+import { parseValorMonetario } from "../../estoque-pdv/regras";
 import { tempoDesde } from "./modalidadesPdv";
+import CalculadoraTroco from "../../../components/pagamento/CalculadoraTroco";
 
 const fmtBRL = (valor) =>
   Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -20,7 +21,6 @@ function FecharContaModal({ conta, onCancelar, onConfirmar, processando }) {
   const [forma, setForma] = useState("dinheiro");
   const [recebido, setRecebido] = useState(Number(conta.total || 0).toFixed(2));
   const total = Number(conta.total || 0);
-  const troco = forma === "dinheiro" ? calcularTroco(total, recebido) : 0;
   const insuficiente = forma === "dinheiro" && recebido.trim() !== "" && parseValorMonetario(recebido) < total;
 
   useEffect(() => {
@@ -61,22 +61,7 @@ function FecharContaModal({ conta, onCancelar, onConfirmar, processando }) {
             ); })}
           </div>
           {forma === "dinheiro" && (
-            <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900/60">
-              <label className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                Recebido (R$)
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  value={recebido}
-                  onChange={(e) => setRecebido(e.target.value)}
-                  className="mt-1 h-10 w-full rounded-md border border-slate-200 bg-white px-2 text-sm font-bold text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                />
-              </label>
-              <div className="text-right text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                Troco
-                <p className={`mt-2 text-lg font-black ${troco > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"}`}>{fmtBRL(troco)}</p>
-              </div>
-            </div>
+            <CalculadoraTroco total={total} valor={recebido} onChange={setRecebido} disabled={processando} />
           )}
           {insuficiente && <p className="text-xs font-bold text-red-600 dark:text-red-400">Valor recebido menor que o total.</p>}
         </div>

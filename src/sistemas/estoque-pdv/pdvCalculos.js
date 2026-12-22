@@ -273,3 +273,36 @@ export function corCategoria(categoria = '') {
   for (const ch of texto) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
   return CORES_CATEGORIA[hash % CORES_CATEGORIA.length];
 }
+
+const NOTAS_TROCO = [5, 10, 20, 50, 100, 200]
+
+/**
+ * Valores prováveis que o cliente entrega em dinheiro para pagar `total`:
+ * o valor exato e os próximos arredondamentos por nota (5, 10, 20, 50, 100, 200).
+ * Ex.: 37,50 -> [37.5, 40, 50, 100]. Máximo de `limite` itens, sem repetir.
+ */
+export function sugestoesRecebido(total, limite = 5) {
+  const valor = arredondarMoeda(Number(total || 0))
+  if (!(valor > 0)) return []
+  const lista = [valor]
+  for (const nota of NOTAS_TROCO) {
+    const proximo = Math.ceil(valor / nota) * nota
+    if (proximo > valor && !lista.includes(proximo)) lista.push(proximo)
+  }
+  for (const nota of NOTAS_TROCO) {
+    if (nota > valor && !lista.includes(nota)) lista.push(nota)
+  }
+  // totais altos: próximos múltiplos de 50 e 100 (ex.: 199,90 -> 250, 300)
+  for (const extra of [Math.ceil(valor / 50) * 50 + 50, Math.ceil(valor / 100) * 100 + 100]) {
+    if (!lista.includes(extra)) lista.push(extra)
+  }
+  return lista.sort((a, b) => a - b).slice(0, limite)
+}
+
+/** Quanto falta quando o valor recebido não cobre o total (0 se cobre ou se vazio). */
+export function faltaReceber(total, valorRecebido) {
+  if (String(valorRecebido ?? '').trim() === '') return 0
+  return arredondarMoeda(
+    Math.max(0, Number(total || 0) - parseValorMonetario(valorRecebido)),
+  )
+}

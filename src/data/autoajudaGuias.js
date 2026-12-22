@@ -147,7 +147,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Finalize o pagamento e emita nota se desejar',
-        detalhe: 'Escolha a forma de pagamento (Pix, dinheiro, cartão) e revise a venda. Se houver unidades cadastradas, selecione opcionalmente a unidade/loja que terá o estoque baixado. Ao confirmar, a venda fica paga e finalizada; na lista de vendas você pode clicar no ícone de NFS-e.',
+        detalhe: 'Escolha a forma de pagamento (Pix, dinheiro, cartão) e revise a venda. No Dinheiro, digite o valor recebido ou toque num valor rápido (Exato, R$ 50, R$ 100...): o troco aparece em destaque e, se o valor não cobrir, aparece "Falta R$ ...". No Pix, o QR Code sai com o valor da venda e mostra o recebedor, a instituição e a chave cadastrados em Pagamentos e Pix; toque em "Mostrar ao cliente" para ampliar. Sem chave cadastrada, o caixa avisa e o administrador vê o link "Configurar Pix". Se houver unidades cadastradas, selecione opcionalmente a unidade/loja que terá o estoque baixado. Ao confirmar, a venda fica paga e finalizada; na lista de vendas você pode clicar no ícone de NFS-e.',
       },
       {
         titulo: 'Volte ao menu principal quando precisar',
@@ -162,6 +162,14 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Onde vejo as mesas e comandas com conta aberta no caixa?',
         resposta: 'No topo da Frente de caixa, botão "Contas abertas" com o número de contas. Ele aparece quando a empresa usa mesa ou comanda (ou já tem conta aberta). Se o seletor de atendimento (Balcão, Viagem, Mesa, Comanda, Delivery) não aparece no carrinho, o administrador vê o convite "Atende mesa, viagem ou delivery?", que abre as Configurações para ligar as formas de atendimento.',
+      },
+      {
+        pergunta: 'Como calculo o troco no caixa?',
+        resposta: 'Escolha Dinheiro e informe quanto o cliente entregou, digitando ou tocando nos valores rápidos (Exato e as notas mais prováveis para o total). O troco aparece na hora; se faltar dinheiro, aparece "Falta R$ ..." e a venda não é finalizada. O mesmo cálculo vale ao fechar a conta de uma mesa ou comanda.',
+      },
+      {
+        pergunta: 'Onde altero a chave Pix usada no caixa?',
+        resposta: 'Em Gestão > Pagamentos e Pix. Cada empresa tem a sua chave, com tipo, titular e instituição; o caixa, o catálogo e o QR das mesas usam esses mesmos dados. Nas Configurações do PDV aparece só o resumo e o atalho para essa tela.',
       },
       {
         pergunta: 'A venda do PDV dá baixa no estoque e entra no financeiro?',
@@ -901,7 +909,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Escolha como o cliente paga no catálogo',
-        detalhe: 'Em "Pagamento no catálogo", no topo de Catálogo & Pedidos, marque as formas aceitas: Pix, Dinheiro e Cartão (na entrega ou retirada). Depois de configurado, o bloco fica recolhido mostrando só o resumo; toque em "Editar" para mudar. Se o Pix estiver ligado sem chave Pix, aparece o botão "Cadastrar chave Pix", que abre as Configurações do PDV. O cliente escolhe uma ao finalizar o pedido. No Pix, o catálogo gera o QR Code com o valor do pedido usando a chave Pix da empresa; no Dinheiro, o cliente pode informar "troco para", que aparece no pedido.',
+        detalhe: 'Em "Pagamento no catálogo", no topo de Catálogo & Pedidos, marque as formas aceitas: Pix, Dinheiro e Cartão (na entrega ou retirada). Depois de configurado, o bloco fica recolhido mostrando só o resumo; toque em "Editar" para mudar. Se o Pix estiver ligado sem chave Pix, aparece o botão "Cadastrar chave Pix", que abre a tela Pagamentos e Pix. O cliente escolhe uma ao finalizar o pedido. No Pix, o catálogo gera o QR Code com o valor do pedido usando a chave Pix da empresa; no Dinheiro, o cliente pode informar "troco para", que aparece no pedido.',
       },
       {
         titulo: 'Confira o Pix quando o cliente avisar',

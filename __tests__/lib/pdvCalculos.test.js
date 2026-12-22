@@ -203,3 +203,22 @@ describe('grade do caixa: categorias e mais vendidos', async () => {
     expect(m.corCategoria('')).toBe('slate')
   })
 })
+
+describe('calculadora de troco', () => {
+  it('sugere valor exato e notas prováveis', async () => {
+    const m = await import('../../src/sistemas/estoque-pdv/pdvCalculos')
+    expect(m.sugestoesRecebido(37.5)).toEqual([37.5, 40, 50, 100, 200])
+    expect(m.sugestoesRecebido(52)).toEqual([52, 55, 60, 100, 150])
+    expect(m.sugestoesRecebido(199.9)).toEqual([199.9, 200, 250, 300])
+    expect(m.sugestoesRecebido(100)).toEqual([100, 150, 200])
+    expect(m.sugestoesRecebido(0)).toEqual([])
+  })
+
+  it('calcula quanto falta receber', async () => {
+    const m = await import('../../src/sistemas/estoque-pdv/pdvCalculos')
+    expect(m.faltaReceber(30, '20')).toBe(10)
+    expect(m.faltaReceber(30, '50')).toBe(0)
+    expect(m.faltaReceber(30, '')).toBe(0)
+    expect(m.calcularTroco(37.5, '50,00')).toBe(12.5)
+  })
+})

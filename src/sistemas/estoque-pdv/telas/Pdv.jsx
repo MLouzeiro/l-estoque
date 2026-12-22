@@ -51,48 +51,11 @@ import {
 } from "../../../services/pedidoService";
 import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, modalidadeLancaNaConta, validarComandaRef, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido } from "../../lanchonete";
 import { obterFoodConfig, salvarFoodConfig } from "../../../services/empresaService";
+import CalculadoraTroco from "../../../components/pagamento/CalculadoraTroco";
+import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../../../utils/pix";
+import { ROTA_CONFIG_PIX } from "../../../components/pedidos/PagamentosCatalogo";
 
 const MODALIDADES_CAIXA = ["pdv", "consumo_local", "retirada", "mesa", "comanda"];
-
-// --- CLASSE AUXILIAR PIX ---
-class PixPayload {
-  constructor(chave, nome, cidade, txid, valor) {
-    this.chave = this.formatarChave(chave);
-    this.nome = nome ? nome.substring(0, 25).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "Recebedor";
-    this.cidade = cidade ? cidade.substring(0, 15).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "Cidade";
-    this.txid = txid || "***";
-    this.valor = valor ? parseFloat(valor).toFixed(2) : null;
-  }
-  formatarChave(chave) {
-    if (!chave) return "";
-    const c = chave.trim();
-    if (c.includes("@")) return c;
-    if (c.length > 30 && isNaN(Number(c.replace(/-/g, "")))) return c;
-    const n = c.replace(/\D/g, "");
-    if (n.length === 14) return n;
-    if (n.length === 11) return c.includes(".") || c.includes("-") ? n : `+55${n}`;
-    if (n.length >= 10 && n.length < 12) return `+55${n}`;
-    return c;
-  }
-  generate() {
-    if(!this.chave || !this.valor) return "";
-    const p = [
-      this.f("00", "01"), this.f("26", [this.f("00", "BR.GOV.BCB.PIX"), this.f("01", this.chave)].join("")),
-      this.f("52", "0000"), this.f("53", "986"), this.f("54", this.valor), this.f("58", "BR"),
-      this.f("59", this.nome), this.f("60", this.cidade), this.f("62", this.f("05", this.txid)), "6304"
-    ];
-    const S = p.join(""); return S + this.crc16(S);
-  }
-  f(id, v) { return `${id}${v.length.toString().padStart(2, "0")}${v}`; }
-  crc16(b) {
-    let c = 0xFFFF, p = 0x1021;
-    for (let i = 0; i < b.length; i++) {
-        c ^= (b.charCodeAt(i) << 8);
-        for (let j = 0; j < 8; j++) c = (c & 0x8000) !== 0 ? ((c << 1) ^ p) & 0xFFFF : (c << 1) & 0xFFFF;
-    }
-    return c.toString(16).toUpperCase().padStart(4, "0");
-  }
-}
 
 // Som de notificação
 const playNotificationSound = () => {
@@ -178,7 +141,6 @@ export default function Sistema() {
   // --- MODAIS E CONFIG ---
   const [modalConfigOpen, setModalConfigOpen] = useState(false);
   const [podeConfigurar, setPodeConfigurar] = useState(false);
-  const [chavePixEditavel, setChavePixEditavel] = useState("");
   const [whatsappEditavel, setWhatsappEditavel] = useState("");
   const [catalogoAtivoEditavel, setCatalogoAtivoEditavel] = useState(true);
   const [modalProdutoOpen, setModalProdutoOpen] = useState(false);
@@ -257,7 +219,6 @@ export default function Sistema() {
       const { data: emp } = await supabase.from('organizacoes').select('*').eq('id', oid).single();
       setEmpresa(emp);
       if(emp) { 
-          setChavePixEditavel(emp.chave_pix || ""); 
           // CORREÇÃO: Usa campo 'telefone' já que whatsapp não existe
           setWhatsappEditavel(emp.telefone || ""); 
           setCatalogoAtivoEditavel(emp.catalogo_ativo !== false);
@@ -539,10 +500,18 @@ export default function Sistema() {
     }
   };
 
+  const rotuloTipoPix = TIPOS_CHAVE_PIX.find((t) => t.id === empresa?.pix_tipo)?.label || "";
+
   useEffect(() => {
     if (metodoPagamento === 'pix' && totalCarrinho > 0 && empresa?.chave_pix) {
-       const pix = new PixPayload(empresa.chave_pix, empresa.nome, empresa.cidade || 'Cidade', `PDV${Date.now().toString().slice(-4)}`, totalCarrinho.toFixed(2));
-       setPixCode(pix.generate());
+       setPixCode(gerarPixCopiaECola({
+         chave: empresa.chave_pix,
+         tipo: empresa.pix_tipo || null,
+         nome: empresa.pix_titular || empresa.nome,
+         cidade: empresa.cidade,
+         txid: `PDV${Date.now().toString().slice(-4)}`,
+         valor: totalCarrinho,
+       }));
     } else setPixCode("");
   }, [metodoPagamento, totalCarrinho, empresa]);
 
@@ -1243,28 +1212,28 @@ export default function Sistema() {
                      </div>
 
                      {metodoPagamento === 'pix' && pixCode && (
-                         <button type="button" onClick={() => setPixAmpliado(true)} className="mt-2 flex w-full justify-center rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-800" title="Ampliar QR Code Pix">
-                             <QRCode value={pixCode} size={78} />
-                         </button>
+                         <div className="mt-2 flex items-center gap-2 rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900/60">
+                             <button type="button" onClick={() => setPixAmpliado(true)} className="shrink-0 rounded bg-white p-1" title="Ampliar QR Code Pix para o cliente">
+                                 <QRCode value={pixCode} size={78} />
+                             </button>
+                             <div className="min-w-0 text-[10px] leading-snug text-slate-500 dark:text-slate-400">
+                                 <p className="truncate font-bold text-slate-700 dark:text-slate-200">{empresa?.pix_titular || empresa?.nome}</p>
+                                 {empresa?.pix_banco && <p className="truncate">{empresa.pix_banco}</p>}
+                                 <p className="truncate">{rotuloTipoPix ? `${rotuloTipoPix}: ` : ""}{empresa?.chave_pix}</p>
+                                 <button type="button" onClick={() => setPixAmpliado(true)} className="mt-1 font-bold text-emerald-700 hover:underline dark:text-emerald-400">Mostrar ao cliente</button>
+                             </div>
+                         </div>
+                     )}
+                     {metodoPagamento === 'pix' && totalCarrinho > 0 && !pixCode && (
+                         <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-[11px] text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+                             {empresa?.chave_pix ? "A chave Pix cadastrada parece inválida; confira o tipo da chave." : "Sem chave Pix cadastrada: o QR Code não aparece."}
+                             {podeConfigurar && <a href={ROTA_CONFIG_PIX} className="ml-1 font-bold underline">Configurar Pix</a>}
+                         </div>
                      )}
 
                      {metodoPagamento === 'dinheiro' && (
-                         <div className="mt-2 grid grid-cols-2 gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900/60">
-                             <label className="text-[9px] font-bold uppercase tracking-wide text-slate-400">
-                                 Recebido (R$)
-                                 <input
-                                     type="text"
-                                     inputMode="decimal"
-                                     value={valorRecebido}
-                                     onChange={e => setValorRecebido(e.target.value)}
-                                     placeholder={totalCarrinho.toFixed(2)}
-                                     className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs font-bold text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                                 />
-                             </label>
-                             <div className="text-right text-[9px] font-bold uppercase tracking-wide text-slate-400">
-                                 Troco
-                                 <p className={`mt-1 text-sm font-black ${troco > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-slate-500 dark:text-slate-400"}`}>{fmtBRL(troco)}</p>
-                             </div>
+                         <div className="mt-2">
+                             <CalculadoraTroco compacto total={totalCarrinho} valor={valorRecebido} onChange={setValorRecebido} disabled={processando} />
                          </div>
                      )}
 
@@ -1546,7 +1515,15 @@ export default function Sistema() {
                           </button>
                       </div>
 
-                      <div><label className="text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-500 uppercase">Chave Pix</label><input className="w-full border p-2 rounded" value={chavePixEditavel} onChange={e=>setChavePixEditavel(e.target.value)} placeholder="CPF/Email..."/><a href="/configuracoes/pagamentos" className="mt-1 inline-block text-xs font-bold text-emerald-700 hover:underline">Tipo da chave, titular, banco e formas aceitas: Pagamentos e Pix</a></div>
+                      <div className="rounded border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+                          <span className="block text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Pix da empresa</span>
+                          {empresa?.chave_pix ? (
+                            <p className="mt-1 break-all text-sm text-slate-700 dark:text-slate-200">{rotuloTipoPix ? `${rotuloTipoPix}: ` : ""}{empresa.chave_pix}{empresa?.pix_titular ? ` · ${empresa.pix_titular}` : ""}</p>
+                          ) : (
+                            <p className="mt-1 text-sm text-amber-700 dark:text-amber-300">Nenhuma chave Pix cadastrada.</p>
+                          )}
+                          <a href={ROTA_CONFIG_PIX} className="mt-1 inline-block text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400">{empresa?.chave_pix ? "Alterar chave, titular e banco" : "Cadastrar chave Pix"} em Pagamentos e Pix</a>
+                      </div>
                       
                       {/* CORRIGIDO: Agora salva no campo 'telefone' */}
                       <div><label className="text-xs font-bold text-slate-500 dark:text-slate-400 dark:text-slate-500 uppercase">WhatsApp / Telefone</label><input className="w-full border p-2 rounded" value={whatsappEditavel} onChange={e=>setWhatsappEditavel(e.target.value)} placeholder="55859..."/></div>
@@ -1562,7 +1539,6 @@ export default function Sistema() {
                           if (!empresa?.id) return;
                           if (!podeConfigurar) { alert("Você não tem permissão para alterar as configurações."); return; }
                           const { data, error } = await supabase.from('organizacoes').update({
-                              chave_pix:chavePixEditavel, 
                               telefone:whatsappEditavel, 
                               catalogo_ativo: catalogoAtivoEditavel
                           }).eq('id',empresa.id).select('id');
@@ -1573,7 +1549,6 @@ export default function Sistema() {
                           }
                           setEmpresa(prev => ({
                             ...prev,
-                            chave_pix: chavePixEditavel,
                             telefone: whatsappEditavel,
                             catalogo_ativo: catalogoAtivoEditavel,
                           }));
@@ -1603,7 +1578,10 @@ export default function Sistema() {
       {pixAmpliado && pixCode && (
           <div className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4 backdrop-blur-sm" onClick={()=>setPixAmpliado(false)}>
               <h2 className="text-white text-3xl font-bold mb-8">{fmtBRL(totalCarrinho)}</h2>
-              <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-2xl animate-in zoom-in"><QRCode value={pixCode} size={300} /></div>
+              <div className="bg-white p-4 rounded-xl shadow-2xl animate-in zoom-in"><QRCode value={pixCode} size={300} /></div>
+              <p className="mt-6 text-center text-lg font-bold text-white">{empresa?.pix_titular || empresa?.nome}</p>
+              {empresa?.pix_banco && <p className="text-center text-sm text-slate-300">{empresa.pix_banco}</p>}
+              <p className="mt-1 text-center font-mono text-sm text-slate-300 break-all">{empresa?.chave_pix}</p>
               <p className="text-slate-400 dark:text-slate-500 mt-8 animate-pulse">Toque para fechar</p>
           </div>
       )}
