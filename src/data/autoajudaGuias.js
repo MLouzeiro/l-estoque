@@ -94,6 +94,10 @@ export const GUIAS_AUTOAJUDA = [
     ],
     duvidas: [
       {
+        pergunta: 'Onde revejo o tour de boas-vindas?',
+        resposta: 'O tour abre sozinho no primeiro acesso de cada usuário e mostra só as telas liberadas para a empresa. Para ver de novo, clique em "Ver tour de boas-vindas" no topo da Autoajuda ou busque "tour" na busca rápida (Ctrl+K).',
+      },
+      {
         pergunta: 'O Léo sabe usar todas as telas?',
         resposta: 'Ele cobre as telas e fluxos documentados na Autoajuda: Dashboard, PDV, Estoque, Ordens, Financeiro, Contratos/NFS-e, Saúde/Uber-IR, CRM, Equipe, Pedidos/Relatórios e Perfil/Assinatura.',
       },

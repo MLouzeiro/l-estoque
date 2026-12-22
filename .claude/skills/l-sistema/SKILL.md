@@ -32,7 +32,7 @@ Leia `CLAUDE.md` primeiro e não releia o projeto inteiro. Use grep e offset, e 
 ## Roteiro: deploy
 1. A árvore precisa estar limpa, com testes e build verdes. Confirme que as migrations novas já foram aplicadas no remoto.
 2. `git push -u origin <branch>`. Se `origin/main` for ancestral, rode também `git push origin HEAD:main`.
-3. `npx vercel --prod --yes` (projeto `l-sistema`). Depois, rode um smoke test com Playwright em https://l-sistema.vercel.app (login e `/quero-assinar`).
+3. `npx vercel --prod --yes` (projeto `l-sistema`). O push não dispara deploy sozinho; se a permissão bloquear o comando, peça ao usuário para rodá-lo. Depois, rode um smoke test com Playwright em https://l-sistema.vercel.app (login e `/quero-assinar`).
 
 ## Roteiro: MCP (Claude usando o sistema)
 - O código fica em `integracao/mcp-l-sistema/` (ferramentas em `ferramentas.mjs`, testes em `__tests__/server/mcpFerramentas.test.js`).

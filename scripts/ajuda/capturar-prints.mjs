@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { chromium } from '@playwright/test'
+import { chaveTour } from '../../src/data/tourPrimeiroAcesso.js'
 
 const ROOT = path.resolve(import.meta.dirname, '../..')
 const OUT_DIR = path.join(ROOT, 'public', 'ajuda', 'prints')
@@ -55,6 +56,11 @@ if (!envTest.BASE_URL) {
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+
+// O tour de boas-vindas não deve aparecer por cima dos prints.
+await page.addInitScript((chave) => {
+  try { if (chave) window.localStorage.setItem(chave, '1') } catch { /* sem storage */ }
+}, envTest.QA_USER_ID ? chaveTour(envTest.QA_USER_ID) : '')
 
 await page.addInitScript(() => {
   const esconderLia = () => document.body?.classList.add('captura-sem-lia')

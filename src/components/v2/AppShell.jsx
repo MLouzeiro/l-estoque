@@ -6,6 +6,8 @@ import { supabase } from '../../lib/supabaseClient'
 import { useToastHost, useEscape, useClickOutside } from './ui'
 import AjudaDrawer from '../ajuda/AjudaDrawer'
 import MarcaDesenvolvedor from '../marca/MarcaDesenvolvedor'
+import TourBoasVindas from './TourBoasVindas'
+import { EVENTO_ABRIR_TOUR } from '../../data/tourPrimeiroAcesso'
 
 const IC = {
   dashboard: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>,
@@ -35,7 +37,7 @@ const IC = {
 }
 
 export default function AppShell() {
-  const { user, empresa, isSuperAdmin, isOrgAdmin, signOut, verificarAcessoModulo, empresasDisponiveis, trocarEmpresa } = useAuth()
+  const { user, empresa, isSuperAdmin, isOrgAdmin, signOut, verificarAcessoModulo, empresasDisponiveis, trocarEmpresa, permissoesProntas } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
@@ -155,6 +157,7 @@ export default function AppShell() {
       { type: 'nav', to: '/pdv', label: 'Abrir PDV', sub: 'Ação · F2', ic: IC.cart },
       { type: 'nav', to: '/perfil', label: 'Meu perfil', sub: 'Ação', ic: IC.check },
       { type: 'nav', to: '/assinatura', label: 'Assinatura e plano', sub: 'Ação', ic: IC.caixa },
+      { type: 'tour', to: null, label: 'Ver tour de boas-vindas', sub: 'Ação', ic: IC.ajuda },
     ]
     const prods = produtos.map((p) => ({ type: 'produto', to: '/produtos', label: p.nome, sub: `Produto · ${p.codigo || 's/ código'} · ${p.estoque} un.`, ic: IC.estoque }))
     const q = paletteQuery.trim().toLowerCase()
@@ -166,6 +169,7 @@ export default function AppShell() {
   function goItem(item) {
     setPaletteOpen(false)
     setPaletteQuery('')
+    if (item.type === 'tour') { window.dispatchEvent(new Event(EVENTO_ABRIR_TOUR)); return }
     navigate(item.to)
   }
 
@@ -332,6 +336,7 @@ export default function AppShell() {
       )}
 
       <AjudaDrawer open={ajudaOpen} onClose={() => setAjudaOpen(false)} />
+      {permissoesProntas && empresa && <TourBoasVindas key={user?.id || 'anon'} userId={user?.id} podeModulo={podeModulo} isOrgAdmin={isOrgAdmin || isSuperAdmin} />}
       <div className={`toast${show ? ' show' : ''}`}>{msg}</div>
     </div>
   )

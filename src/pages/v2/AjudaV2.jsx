@@ -4,6 +4,7 @@ import { Search } from 'lucide-react'
 import { PageHead, Card } from '../../components/v2/ui'
 import { CATEGORIAS_AJUDA, GUIAS_AUTOAJUDA, buscarGuias } from '../../data/autoajudaGuias'
 import { GuiaAutoajudaView } from '../../components/ajuda/GuiaAutoajudaView'
+import { EVENTO_ABRIR_TOUR } from '../../data/tourPrimeiroAcesso'
 
 export default function AjudaV2() {
   const navigate = useNavigate()
@@ -19,6 +20,11 @@ export default function AjudaV2() {
       <PageHead
         title="Central de Autoajuda"
         sub="Guias visuais com prints das telas e passo a passo para usar todo o sistema sem treinamento"
+        actions={
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_TOUR))}>
+            Ver tour de boas-vindas
+          </button>
+        }
       />
 
       <div className="filter-bar" style={{ marginBottom: 14 }}>
