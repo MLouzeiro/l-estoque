@@ -68,7 +68,10 @@ import {
   cancelarPedido,
   carregarPainelPedidos,
   confirmarPagamentoPedido,
+  acompanharPedidoPublico,
   consultarStatusPedido,
+  formasPagamentoCatalogo,
+  informarPagamentoCatalogo,
   criarPedidoCatalogo,
   criarPedidoUnificado,
   gerarChaveIdempotencia,
@@ -308,5 +311,38 @@ describe('consultas e tempo real', () => {
 
     cancelar()
     expect(state.removedChannels).toEqual([state.channels[0]])
+  })
+})
+
+describe('pagamento e acompanhamento do catálogo (031)', () => {
+  it('lista formas, informa pagamento e acompanha o pedido', async () => {
+    state.rpcResponses.catalogo_formas_pagamento = { data: ['pix', 'dinheiro'], error: null }
+    state.rpcResponses.catalogo_informar_pagamento = { data: { ok: true, pago: false }, error: null }
+    state.rpcResponses.acompanhar_pedido_publico = { data: { id: VENDA_ID, status_operacional: 'em_preparo' }, error: null }
+
+    expect(await formasPagamentoCatalogo(ORG_ID)).toEqual(['pix', 'dinheiro'])
+    await informarPagamentoCatalogo(VENDA_ID, { forma: 'Dinheiro', trocoPara: 50 })
+    const pedido = await acompanharPedidoPublico(VENDA_ID)
+
+    expect(pedido.status_operacional).toBe('em_preparo')
+    expect(state.rpcCalls[1]).toEqual({
+      name: 'catalogo_informar_pagamento',
+      params: { p_venda_id: VENDA_ID, p_forma: 'dinheiro', p_troco_para: 50, p_cliente_pagou: false },
+    })
+  })
+
+  it('retorna null quando o banco ainda não tem a 031', async () => {
+    state.rpcResponses.catalogo_formas_pagamento = { data: null, error: { code: 'PGRST202' } }
+    expect(await formasPagamentoCatalogo(ORG_ID)).toBeNull()
+  })
+
+  it('só repassa mensagens das RPCs e valida o id', async () => {
+    state.rpcResponses.catalogo_informar_pagamento = { data: null, error: { code: 'P0001', message: 'Pedido expirado. Fale com a loja.' } }
+    await expect(informarPagamentoCatalogo(VENDA_ID, { forma: 'pix', clientePagou: true }))
+      .rejects.toThrow('Pedido expirado')
+    state.rpcResponses.catalogo_informar_pagamento = { data: null, error: { code: '42P01', message: 'relation x' } }
+    await expect(informarPagamentoCatalogo(VENDA_ID, { forma: 'pix' }))
+      .rejects.toThrow('Não foi possível registrar o pagamento')
+    await expect(acompanharPedidoPublico('abc')).rejects.toThrow()
   })
 })

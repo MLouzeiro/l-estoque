@@ -819,7 +819,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Pedidos do catálogo, mesas, PDV, delivery e retirada em um painel unificado, além de relatórios',
     resumo:
       'Receba pedidos do catálogo online e acompanhe vendas de todos os canais no painel de Pedidos, com etapas de preparo, entrega, retirada e mesas, filtros e histórico legado somente leitura.',
-    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas', 'delivery', 'retirada', 'status', 'cozinha', 'entrega', 'balcao', 'mesa', 'qr', 'comanda', 'senha', 'imprimir', 'viagem'],
+    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas', 'delivery', 'retirada', 'status', 'cozinha', 'entrega', 'balcao', 'mesa', 'qr', 'comanda', 'senha', 'imprimir', 'viagem', 'pix', 'pagamento', 'troco', 'dinheiro', 'cartao', 'caixa', 'acompanhar', 'ja paguei'],
     prints: [
       {
         src: '/ajuda/prints/pedidos.png',
@@ -844,6 +844,14 @@ export const GUIAS_AUTOAJUDA = [
       {
         titulo: 'Avance o atendimento até a conclusão',
         detalhe: 'Pedidos pendentes aguardam confirmação: use "Aceitar pedido" para confirmar pagamento e baixar estoque. Depois siga "Marcar pronto", "Saiu para entrega" (quando for delivery) e "Confirmar entrega", ou "Finalizar" para retirada e consumo local. Cancelamentos pedem o motivo.',
+      },
+      {
+        titulo: 'Escolha como o cliente paga no catálogo',
+        detalhe: 'Em "Pagamento no catálogo", no topo de Catálogo & Pedidos, marque as formas aceitas: Pix, Dinheiro e Cartão (na entrega ou retirada). O cliente escolhe uma ao finalizar o pedido. No Pix, o catálogo gera o QR Code com o valor do pedido usando a chave Pix da empresa; no Dinheiro, o cliente pode informar "troco para", que aparece no pedido.',
+      },
+      {
+        titulo: 'Confira o Pix quando o cliente avisar',
+        detalhe: 'Esta é a tela do caixa para pedidos online. Quando o cliente toca em "Já paguei", o painel toca um alerta, mostra um aviso amarelo e o pedido ganha a etiqueta "Cliente informou Pix: confira". Veja no app do banco se o valor caiu e clique em "Confirmar Pix recebido": o pedido é pago, baixa o estoque e vai para o preparo.',
       },
       {
         titulo: 'Consulte o histórico legado sem editar',
@@ -874,6 +882,14 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Os pedidos de balcão e mesa sumiram do painel. Por quê?',
         resposta: 'Quando a opção "Painel de pedidos" da cozinha está desligada nas configurações, o painel começa sem os pedidos de balcão, viagem, mesa e comanda. Marque "Mostrar balcão e mesas" para vê-los.',
+      },
+      {
+        pergunta: 'Qual é a tela do caixa para os pedidos do catálogo?',
+        resposta: 'É Catálogo & Pedidos (/pedidos). Deixe-a aberta no computador do caixa: pedidos novos e avisos de Pix pago chegam em tempo real, com som. Vendas no balcão continuam no PDV.',
+      },
+      {
+        pergunta: 'Como o cliente acompanha o pedido?',
+        resposta: 'Depois de finalizar, o cliente vai para a página "Pedido #..." (/pedido/...), que se atualiza sozinha: recebido, em preparo, pronto (ou saiu para entrega) e entregue, além da situação do pagamento. Ele pode guardar o link ou tocar em "Acompanhar pedido". O Pix é confirmado pelo caixa: o "Já paguei" só avisa a loja.',
       },
       {
         pergunta: 'O que é o Histórico legado?',

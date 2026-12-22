@@ -21,7 +21,7 @@ npm run lia:exportar        # sincroniza guias -> integracao/lia
 - `src/main.jsx` → `src/App.jsx` (rotas). Telas novas usam `LayoutV2`/`src/components/v2/AppShell.jsx` (menu) + `ModuloRoute modulo="..."`.
 - **Sistemas separados** em `src/sistemas/<nome>/`: `portal`, `lanchonete`, `estoque-pdv` (Pdv, Produtos, produto/estoque services, pdvCalculos), `financeiro` (Financeiro, Notas, saude/, financeiro*/nota*/IR/saúde, ModalEmitirNfse, useSaudeDados). Entradas públicas: `index.js` (telas/componentes) e `regras.js` (serviços/cálculos sem tela). Fora do sistema importe só delas. Contratos em `docs/integracoes.md`.
 - Lanchonete (`src/sistemas/lanchonete`): modalidades em `foodConfig.js` (pdv=venda direta, consumo_local=balcão, retirada=viagem, mesa, comanda, delivery), config por empresa em `organizacoes.food_config`; cozinha em `/cozinha` (`telas/CozinhaV2.jsx`, fora do AppShell), mesas em `telas/MesasV2.jsx`, componentes do PDV em `pdv/` e cupom térmico em `cozinha/impressao.js`.
-- Rotas públicas: `/` (visitante vê `sistemas/portal/telas/Apresentacao.jsx`), `/login`, `/reset-senha`, `/quero-assinar` (pedido de adesão), `/catalogo/:organizacaoSlug` (aceita `?mesa=<token>`), `/assinar-os/:token`.
+- Rotas públicas: `/` (visitante vê `sistemas/portal/telas/Apresentacao.jsx`), `/login`, `/reset-senha`, `/quero-assinar` (pedido de adesão), `/catalogo/:organizacaoSlug` (aceita `?mesa=<token>`), `/pedido/:id` (cliente acompanha o pedido), `/assinar-os/:token`.
 - `src/pages/` (legado) e `src/pages/v2/` (atual: Dashboard, Produtos, Financeiro, Contratos, Notas, OS, CRM, Mesas, Equipe, Ajuda, saude/).
 - `src/services/*Service.js` — único lugar que fala com Supabase (`src/lib/supabaseClient.js`). Funções nomeadas em PT (`listarX`, `criarX`, `atualizarX`), validam entrada e lançam `Error("mensagem PT")`.
 - `src/utils/` — cálculos puros e testáveis (pdv, financeiro, IR, saúde, PDFs, `produtoForm`, `permissoes`).
@@ -31,12 +31,12 @@ npm run lia:exportar        # sincroniza guias -> integracao/lia
 - MCP para o Claude: `integracao/mcp-l-sistema` (login do usuário, RLS). Skill `l-sistema` e agentes `ls-*` por sistema em `.claude/`.
 - `api/nfse.js` + `server/nfse/` — emissão NFS-e no servidor (ver AGENTS.md).
 
-## Banco (supabase/migrations, 001–030)
+## Banco (supabase/migrations, 001–031)
 - 001 planos · 002 notas · 003–008 financeiro · 009–015 saúde financeira/IR/comprovantes · 016 certificado A1 · 017 comprovantes financeiro · 018 opções de cardápio
-- 019 RLS multi-tenant · 020 catálogo público seguro · 021 RPCs transacionais · 022 pedidos+vendas unificados (`modalidade`, `mesa_ref`, `comanda_ref`) · 023 mesas/QR · 024 libera mesa ao finalizar/cancelar · 025 segurança (storage, mesas, rate limit, catálogo por slug) + pedido de mesa sem pagamento antecipado · 026 lanchonete: `food_config`, senha de chamada, contas abertas e `fechar_conta` · 027 mesa vira Ocupada em qualquer pedido aberto · 028 `solicitacoes_adesao` + RPC pública `solicitar_adesao` · 029 `modulos_precos`, plano Personalizado, `organizacoes.valor_mensal_fixo` · 030 leitura pública de `modulos_precos` para anon
+- 019 RLS multi-tenant · 020 catálogo público seguro · 021 RPCs transacionais · 022 pedidos+vendas unificados (`modalidade`, `mesa_ref`, `comanda_ref`) · 023 mesas/QR · 024 libera mesa ao finalizar/cancelar · 025 segurança (storage, mesas, rate limit, catálogo por slug) + pedido de mesa sem pagamento antecipado · 026 lanchonete: `food_config`, senha de chamada, contas abertas e `fechar_conta` · 027 mesa vira Ocupada em qualquer pedido aberto · 028 `solicitacoes_adesao` + RPC pública `solicitar_adesao` · 029 `modulos_precos`, plano Personalizado, `organizacoes.valor_mensal_fixo` · 030 leitura pública de `modulos_precos` para anon · 031 pagamento no catálogo (`organizacoes.catalogo_pagamentos`, RPCs anon `catalogo_formas_pagamento`, `catalogo_informar_pagamento`, `acompanhar_pedido_publico`; rota pública `/pedido/:id`)
 - Helpers RLS (SQL): `app_can_access_org`, `app_is_org_admin`, `app_is_super_admin`, `app_pode_financeiro`, `app_can_see_pedido/venda/profile`. Políticas novas devem reutilizá-los.
 - Escrita sensível (venda, pedido, estoque) vai por RPC `security definer` (`app_criar_venda_unificada`, `criar_pedido_catalogo_*`), não por insert direto.
-- Nunca editar migration aplicada; criar a próxima numerada (`031_...`).
+- Nunca editar migration aplicada; criar a próxima numerada (`032_...`).
 
 ## Convenções
 - Todo dado filtrado por `organizacao_id`; RLS é a defesa final, mas o service também filtra.

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 import { ShoppingCart, Package, X, MapPin, Phone, User, MessageSquare, CheckCircle, Loader, ExternalLink } from "lucide-react";
 import QRCode from "react-qr-code";
@@ -8,8 +8,17 @@ import {
   consultarStatusPedido,
   criarPedidoCatalogo,
   criarPedidoCatalogoMesa,
+  formasPagamentoCatalogo,
   gerarChaveIdempotencia,
+  informarPagamentoCatalogo,
 } from "../services/pedidoService";
+import { gerarPixCopiaECola } from "../utils/pix";
+import {
+  FORMAS_CATALOGO,
+  lembrarPedido,
+  rotuloForma,
+  validarTroco,
+} from "../utils/pagamentoCatalogo";
 import { obterMesaPublica } from "../sistemas/lanchonete";
 import {
   chaveItemCarrinho,
@@ -29,6 +38,7 @@ export default function Catalogo() {
   const { organizacaoSlug } = useParams(); // URL: /catalogo/:organizacaoSlug
   const [searchParams] = useSearchParams();
   const mesaToken = searchParams.get("mesa");
+  const navigate = useNavigate();
   
   const [empresa, setEmpresa] = useState(null);
   const [produtos, setProdutos] = useState([]);
@@ -44,6 +54,10 @@ export default function Catalogo() {
   const [endereco, setEndereco] = useState("");
   const [formaEntrega, setFormaEntrega] = useState("retirada");
   const [observacoes, setObservacoes] = useState("");
+  const [formasPagamento, setFormasPagamento] = useState([]);
+  const [formaPagamento, setFormaPagamento] = useState("");
+  const [trocoPara, setTrocoPara] = useState("");
+  const [informandoPix, setInformandoPix] = useState(false);
   
   // Estados do checkout
   const [etapa, setEtapa] = useState("catalogo"); // catalogo | checkout | pagamento | sucesso
@@ -77,6 +91,11 @@ export default function Catalogo() {
       }
 
       setEmpresa(data.organizacao);
+      const formas = await formasPagamentoCatalogo(data.organizacao.id);
+      // null = banco sem a migration 031: mantem o fluxo antigo (so Pix)
+      const lista = formas === null ? (data.organizacao.chave_pix ? ["pix"] : []) : formas;
+      setFormasPagamento(lista);
+      setFormaPagamento((atual) => (lista.includes(atual) ? atual : lista[0] || ""));
       setProdutos((data.produtos || []).filter((produto) =>
         produto.cardapio_ativo !== false &&
         (!produtoControlaEstoque(produto) || Number(produto.estoque) > 0)
@@ -109,10 +128,28 @@ export default function Catalogo() {
     try {
       const status = await consultarStatusPedido(pedidoAtual.venda_id || pedidoAtual.id);
       if (status === 'concluida' || status === 'aprovado') {
-        setEtapa('sucesso');
+        irParaAcompanhamento(pedidoAtual.venda_id || pedidoAtual.id);
       }
     } catch (error) {
       console.error("Erro ao verificar pagamento:", error);
+    }
+  }
+
+  function irParaAcompanhamento(vendaId) {
+    if (!vendaId) return;
+    navigate(`/pedido/${vendaId}`);
+  }
+
+  async function avisarPixPago() {
+    if (!pedidoAtual || informandoPix) return;
+    setInformandoPix(true);
+    try {
+      await informarPagamentoCatalogo(pedidoAtual.venda_id, { forma: "pix", clientePagou: true });
+      irParaAcompanhamento(pedidoAtual.venda_id);
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setInformandoPix(false);
     }
   }
 
@@ -122,6 +159,10 @@ export default function Catalogo() {
     if (!mesa && !telefone) return alert("Preencha seu WhatsApp!");
     if (!mesa && formaEntrega === 'entrega' && !endereco.trim()) return alert("Informe o endereço de entrega!");
     if (carrinho.length === 0) return alert("Carrinho vazio!");
+    const usarForma = !mesa && formasPagamento.length > 0;
+    if (usarForma && !formasPagamento.includes(formaPagamento)) return alert("Escolha a forma de pagamento!");
+    const trocoOk = usarForma && formaPagamento === 'dinheiro' ? validarTroco(trocoPara, totalCarrinho) : { ok: true, valor: null };
+    if (!trocoOk.ok) return alert(trocoOk.erro);
     
     try {
       setLoading(true);
@@ -169,7 +210,20 @@ export default function Catalogo() {
           });
 
       const totalPedido = Number(pedido.total || 0);
-      const pixData = await gerarPix(pedido, totalPedido);
+      const pixData = gerarPix(pedido, totalPedido);
+      lembrarPedido(window.localStorage, pedido.venda_id);
+
+      if (usarForma) {
+        try {
+          await informarPagamentoCatalogo(pedido.venda_id, {
+            forma: formaPagamento,
+            trocoPara: formaPagamento === 'dinheiro' ? trocoOk.valor : null,
+          });
+        } catch (errPag) {
+          // O pedido ja foi criado; a loja ve como "a combinar".
+          console.error("Forma de pagamento nao registrada:", errPag);
+        }
+      }
 
       const resumoItens = carrinho.map(i => {
         const detalhes = i.resumo || resumirOpcoesSalvas(i.opcoes);
@@ -179,8 +233,15 @@ export default function Catalogo() {
       const localPedido = mesa
         ? `*Mesa:* ${mesa.nome}`
         : `*Endereço:* ${formaEntrega === 'entrega' ? endereco : 'Retirada no balcão'}`;
+      const textoPagamentoZap = mesa
+        ? 'no local'
+        : !usarForma
+          ? 'a combinar'
+          : formaPagamento === 'pix'
+            ? 'PIX (aguardando)'
+            : `${rotuloForma(formaPagamento)} na ${formaEntrega === 'entrega' ? 'entrega' : 'retirada'}${trocoOk.valor ? ` (troco para ${formatBRL(trocoOk.valor)})` : ''}`;
       const telefoneLinha = telefone ? `\n*Telefone:* ${telefone}` : '';
-      const msgZap = `*NOVO PEDIDO ${mesa ? 'NA MESA' : 'ONLINE'}!*\nPedido: #${pedido.venda_id.slice(0, 6)}\n\n*Cliente:* ${nome}${telefoneLinha}\n${localPedido}\n\n*Itens:*\n${resumoItens}\n\n*Total:* ${formatBRL(totalPedido)}\n*Pagamento:* ${mesa ? 'no local' : 'PIX (Aguardando)'}\n\n_Enviado pelo Catálogo Online_`;
+      const msgZap = `*NOVO PEDIDO ${mesa ? 'NA MESA' : 'ONLINE'}!*\nPedido: #${pedido.venda_id.slice(0, 6)}\n\n*Cliente:* ${nome}${telefoneLinha}\n${localPedido}\n\n*Itens:*\n${resumoItens}\n\n*Total:* ${formatBRL(totalPedido)}\n*Pagamento:* ${textoPagamentoZap}\n\n_Enviado pelo Catálogo Online_`;
 
       const numeroLoja = empresa.telefone;
       let linkZap = null;
@@ -204,6 +265,8 @@ export default function Catalogo() {
         setObservacoes("");
         setMostrarPixMesa(false);
         setEtapa('mesa_enviado');
+      } else if (usarForma && formaPagamento !== 'pix') {
+        irParaAcompanhamento(pedido.venda_id);
       } else {
         setEtapa('pagamento');
       }
@@ -222,24 +285,15 @@ export default function Catalogo() {
     }
   }
 
-  async function gerarPix(pedido, valor) {
-    if (!empresa.chave_pix) return { id: null, qrcode: '', codigo: '' };
-
-    const pix = new PixPayload(
-      empresa.chave_pix,
-      empresa.nome,
-      empresa.cidade || 'Cidade',
-      `PED${String(pedido.venda_id).slice(0, 6)}`,
-      Number(valor || 0).toFixed(2)
-    );
-    
-    const pixCode = pix.generate();
-    
-    return {
-      id: null,
-      qrcode: pixCode,
-      codigo: pixCode
-    };
+  function gerarPix(pedido, valor) {
+    const pixCode = gerarPixCopiaECola({
+      chave: empresa.chave_pix,
+      nome: empresa.nome,
+      cidade: empresa.cidade,
+      txid: `PED${String(pedido.venda_id).slice(0, 6)}`,
+      valor,
+    });
+    return { id: null, qrcode: pixCode, codigo: pixCode };
   }
 
   const totalCarrinho = carrinho.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
@@ -484,6 +538,45 @@ export default function Catalogo() {
                 </>
               )}
 
+              {!mesa && formasPagamento.length > 0 && (
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-2">Forma de Pagamento</label>
+                  <div className="grid gap-2">
+                    {FORMAS_CATALOGO.filter((f) => formasPagamento.includes(f.id)).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setFormaPagamento(f.id)}
+                        className={`min-h-[44px] p-3 border-2 rounded-lg text-left ${formaPagamento === f.id ? 'border-emerald-600 bg-emerald-50 text-emerald-800' : 'border-slate-200 text-slate-700'}`}
+                      >
+                        <span className="block font-bold text-sm">{f.label}</span>
+                        <span className="block text-xs text-slate-500">{f.descricao}</span>
+                      </button>
+                    ))}
+                  </div>
+                  {formaPagamento === 'dinheiro' && (
+                    <div className="mt-3">
+                      <label className="block text-sm font-bold text-slate-700 mb-1">Troco para quanto? (opcional)</label>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={trocoPara}
+                        onChange={e => setTrocoPara(e.target.value)}
+                        className="w-full border border-slate-300 rounded-lg p-3 bg-white text-black placeholder:text-slate-400"
+                        placeholder="Ex.: 50,00 — deixe vazio se não precisar"
+                      />
+                      {(() => {
+                        const t = validarTroco(trocoPara, totalCarrinho);
+                        if (!trocoPara.trim()) return null;
+                        return t.ok
+                          ? <p className="mt-1 text-xs font-semibold text-emerald-700">Troco: {formatBRL(t.troco)}</p>
+                          : <p className="mt-1 text-xs font-semibold text-red-600">{t.erro}</p>;
+                      })()}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1 flex items-center gap-2">
                   <MessageSquare size={16} /> Observações (opcional)
@@ -502,7 +595,13 @@ export default function Catalogo() {
                 disabled={loading}
                 className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-lg font-bold text-lg disabled:opacity-50"
               >
-                {loading ? "Processando..." : mesa ? "Enviar pedido para a cozinha" : "Gerar PIX para Pagamento"}
+                {loading
+                  ? "Processando..."
+                  : mesa
+                    ? "Enviar pedido para a cozinha"
+                    : formasPagamento.length === 0 || formaPagamento === 'pix'
+                      ? "Gerar PIX para Pagamento"
+                      : "Fazer pedido"}
               </button>
             </div>
           </div>
@@ -555,7 +654,26 @@ export default function Catalogo() {
               </div>
             )}
             
-            <div className="flex items-center justify-center gap-2 text-slate-500 mt-6 bg-yellow-50 p-3 rounded-lg text-yellow-700 text-xs">
+            {pedidoAtual.pix_codigo && (
+              <button
+                type="button"
+                onClick={avisarPixPago}
+                disabled={informandoPix}
+                className="min-h-[44px] w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg mt-2 disabled:opacity-50"
+              >
+                {informandoPix ? "Avisando a loja..." : "Já paguei"}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => irParaAcompanhamento(pedidoAtual.venda_id)}
+              className="min-h-[44px] w-full text-emerald-700 font-bold text-sm mt-2 hover:underline"
+            >
+              Acompanhar pedido
+            </button>
+
+            <div className="flex items-center justify-center gap-2 text-slate-500 mt-4 bg-yellow-50 p-3 rounded-lg text-yellow-700 text-xs">
               <Loader className="animate-spin" size={16} />
               <span>Aguardando confirmação da loja...</span>
             </div>
@@ -580,6 +698,14 @@ export default function Catalogo() {
               className="min-h-[44px] w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg mb-3"
             >
               Pedir mais itens
+            </button>
+
+            <button
+              type="button"
+              onClick={() => irParaAcompanhamento(pedidoAtual.venda_id)}
+              className="min-h-[44px] w-full border border-slate-200 text-slate-700 font-bold py-3 rounded-lg mb-3"
+            >
+              Acompanhar pedido
             </button>
 
             {pedidoAtual.linkZap && (
@@ -668,69 +794,4 @@ export default function Catalogo() {
       )}
     </div>
   );
-}
-
-// Classe PixPayload
-class PixPayload {
-  constructor(chave, nome, cidade, txid, valor) {
-    this.chave = this.formatarChave(chave);
-    this.nome = nome ? nome.substring(0, 25).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "Recebedor";
-    this.cidade = cidade ? cidade.substring(0, 15).normalize("NFD").replace(/[\u0300-\u036f]/g, "") : "Cidade";
-    this.txid = txid || "***";
-    this.valor = valor ? parseFloat(valor).toFixed(2) : null;
-  }
-
-  formatarChave(chave) {
-    if (!chave) return "";
-    const chaveLimpa = chave.trim();
-    if (chaveLimpa.includes("@")) return chaveLimpa; // Email
-    
-    // CPF/CNPJ/Telefone (tenta limpar formatação)
-    const numeros = chaveLimpa.replace(/\D/g, "");
-    
-    // CNPJ (14), CPF (11) ou Telefone (+55...)
-    if (numeros.length === 11) {
-        // Se tiver @ ou . pode ser email, mas aqui assumimos que se limpou e deu 11, é CPF ou celular
-        // Dilema: CPF (11) vs Celular com DDD (11). 
-        // Normalmente chave celular precisa do +55 antes. CPF não.
-        // Se o usuário digitou (11)99999-9999 -> vira 11999999999.
-        // O ideal é o usuário digitar com +55 se for telefone.
-        // Vou assumir CPF se não tiver +55 explícito, ou tentar identificar.
-        return numeros; 
-    }
-    
-    // Celular formatado corretamente (+55...)
-    if (chaveLimpa.startsWith("+")) return chaveLimpa;
-    
-    return chaveLimpa;
-  }
-
-  generate() {
-    if(!this.chave || !this.valor) return "";
-    const payload = [
-      this.formatField("00", "01"),
-      this.formatField("26", [this.formatField("00", "BR.GOV.BCB.PIX"), this.formatField("01", this.chave)].join("")),
-      this.formatField("52", "0000"),
-      this.formatField("53", "986"),
-    ];
-    if (this.valor) payload.push(this.formatField("54", this.valor));
-    payload.push(this.formatField("58", "BR"));
-    payload.push(this.formatField("59", this.nome));
-    payload.push(this.formatField("60", this.cidade));
-    payload.push(this.formatField("62", this.formatField("05", this.txid)));
-    payload.push("6304"); 
-    const payloadString = payload.join("");
-    return payloadString + this.crc16(payloadString);
-  }
-
-  formatField(id, value) { return `${id}${value.length.toString().padStart(2, "0")}${value}`; }
-  
-  crc16(buffer) {
-    let crc = 0xFFFF, polynomial = 0x1021;
-    for (let i = 0; i < buffer.length; i++) {
-        crc ^= (buffer.charCodeAt(i) << 8);
-        for (let j = 0; j < 8; j++) crc = (crc & 0x8000) !== 0 ? ((crc << 1) ^ polynomial) & 0xFFFF : (crc << 1) & 0xFFFF;
-    }
-    return crc.toString(16).toUpperCase().padStart(4, "0");
-  }
 }

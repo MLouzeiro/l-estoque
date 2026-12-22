@@ -27,6 +27,9 @@ import {
   carregarPainelPedidos,
   confirmarPagamentoPedido,
 } from "../services/pedidoService";
+import PagamentosCatalogo from "../components/pedidos/PagamentosCatalogo";
+import { tocarAlertaCaixa } from "../utils/alertaSonoro";
+import { pixAguardandoConfirmacao, rotuloForma } from "../utils/pagamentoCatalogo";
 
 const fmtBRL = (valor) =>
   Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -190,7 +193,9 @@ function proximaAcao(pedido) {
     const aceitarOnline = pedido.origem === "online" && status !== "pendente_pagamento";
     return {
       tipo: "confirmar",
-      label: aceitarOnline ? "Aceitar pedido" : "Confirmar pagamento",
+      label: pixAguardandoConfirmacao(pedido)
+        ? "Confirmar Pix recebido"
+        : aceitarOnline ? "Aceitar pedido" : "Confirmar pagamento",
       Icone: CheckCircle,
     };
   }
@@ -228,6 +233,7 @@ export default function GerenciarPedidos() {
   const [acaoId, setAcaoId] = useState(null);
   const [foodConfig, setFoodConfig] = useState(() => normalizarFoodConfig({}));
   const [mostrarSalao, setMostrarSalao] = useState(true);
+  const [alertaPix, setAlertaPix] = useState(null);
   const orgIdRef = useRef(null);
   const pedidosRef = useRef(pedidos);
   pedidosRef.current = pedidos;
@@ -292,7 +298,21 @@ export default function GerenciarPedidos() {
       if (!ativo || !orgIdRef.current) return;
       cancelarRealtime = assinarPedidos(orgIdRef.current, (payload) => {
         if (!ativo) return;
+        if (payload?.eventType === "UPDATE" && pixAguardandoConfirmacao(payload.new)) {
+          const anterior = pedidosRef.current.find((p) => p.id === payload.new.id);
+          if (!anterior || !pixAguardandoConfirmacao(anterior)) {
+            tocarAlertaCaixa();
+            setAlertaPix({ id: payload.new.id, cliente: payload.new.cliente, total: payload.new.total });
+            if ("Notification" in window && Notification.permission === "granted") {
+              new Notification("Cliente informou pagamento Pix", {
+                body: `${payload.new.cliente || "Cliente"} - ${fmtBRL(payload.new.total)}. Confira no banco e confirme.`,
+                icon: "/logo.png",
+              });
+            }
+          }
+        }
         if (payload?.eventType === "INSERT" && payload.new?.origem === "online") {
+          tocarAlertaCaixa();
           if ("Notification" in window && Notification.permission === "granted") {
             new Notification("Novo pedido online", {
               body: `${payload.new.cliente || "Cliente"} - ${fmtBRL(payload.new.total)}`,
@@ -414,6 +434,26 @@ export default function GerenciarPedidos() {
           )}
           </div>
         </div>
+
+        {alertaPix && (
+          <div className="mb-4 flex flex-col gap-2 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 text-amber-900 sm:flex-row sm:items-center dark:bg-amber-500/10 dark:text-amber-200">
+            <Bell size={20} className="animate-bounce" />
+            <p className="flex-1 text-sm font-bold">
+              {alertaPix.cliente || "Cliente"} avisou que pagou o Pix de {fmtBRL(alertaPix.total)} (pedido {numeroPedido(alertaPix.id)}). Confira no app do banco e clique em "Confirmar Pix recebido".
+            </p>
+            <button
+              type="button"
+              onClick={() => setAlertaPix(null)}
+              className="rounded-lg bg-amber-400 px-3 py-2 text-sm font-black text-black"
+            >
+              Entendi
+            </button>
+          </div>
+        )}
+
+        {organizacaoId && (
+          <PagamentosCatalogo organizacaoId={organizacaoId} temChavePix={empresa ? Boolean(empresa.chave_pix) : true} />
+        )}
 
         <div className="mb-4 flex flex-wrap gap-2 overflow-x-auto pb-1">
           {FILTROS_STATUS.map((filtro) => (
@@ -580,7 +620,22 @@ export default function GerenciarPedidos() {
                         </span>
                         <span className="text-xs font-semibold text-slate-400">
                           Pagamento: {pedido.pagamento_status === "pago" ? "pago" : pedido.pagamento_status === "estornado" ? "estornado" : "pendente"}
+                          {pedido.origem === "online" && pedido.pagamento_detalhes?.forma_escolhida && (
+                            <> · {rotuloForma(pedido.pagamento_detalhes.forma_escolhida)}
+                              {pedido.pagamento_detalhes.forma_escolhida !== "pix" && pedido.pagamento_status !== "pago" ? " na entrega/retirada" : ""}
+                            </>
+                          )}
                         </span>
+                        {pedido.pagamento_status !== "pago" && Number(pedido.pagamento_detalhes?.troco_para) > 0 && (
+                          <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
+                            Troco para {fmtBRL(pedido.pagamento_detalhes.troco_para)} ({fmtBRL(Number(pedido.pagamento_detalhes.troco_para) - Number(pedido.total))})
+                          </span>
+                        )}
+                        {pixAguardandoConfirmacao(pedido) && (
+                          <span className="animate-pulse rounded-full bg-amber-400 px-2 py-0.5 text-xs font-black text-black">
+                            Cliente informou Pix: confira
+                          </span>
+                        )}
                       </div>
                     </div>
 

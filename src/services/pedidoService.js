@@ -384,6 +384,45 @@ export async function consultarStatusPedido(vendaId) {
   return data || null;
 }
 
+// --- Catálogo: pagamento escolhido pelo cliente e acompanhamento (031) -------
+
+export async function formasPagamentoCatalogo(organizacaoId) {
+  const orgId = validarUuid(organizacaoId, "Catálogo inválido.");
+  const { data, error } = await supabase.rpc("catalogo_formas_pagamento", {
+    p_organizacao_id: orgId,
+  });
+  if (error) return null; // banco sem a 031: catálogo segue só com Pix
+  return Array.isArray(data) ? data : [];
+}
+
+export async function informarPagamentoCatalogo(
+  vendaId,
+  { forma, trocoPara = null, clientePagou = false } = {},
+) {
+  const id = validarUuid(vendaId, "Pedido inválido.");
+  const { data, error } = await supabase.rpc("catalogo_informar_pagamento", {
+    p_venda_id: id,
+    p_forma: String(forma || "").toLowerCase(),
+    p_troco_para: trocoPara ?? null,
+    p_cliente_pagou: !!clientePagou,
+  });
+  if (error) {
+    throw new Error(error.code === "P0001" && error.message
+      ? String(error.message)
+      : "Não foi possível registrar o pagamento. Tente novamente.");
+  }
+  return data || null;
+}
+
+export async function acompanharPedidoPublico(vendaId) {
+  const id = validarUuid(vendaId, "Pedido inválido.");
+  const { data, error } = await supabase.rpc("acompanhar_pedido_publico", {
+    p_venda_id: id,
+  });
+  if (error) throw new Error("Não foi possível carregar o pedido.");
+  return data || null;
+}
+
 // --- Food service: contas (mesa/comanda) e cozinha (migration 026) -----------
 
 const CODIGOS_RECURSO_AUSENTE = ["42703", "PGRST202", "PGRST204", "PGRST205", "42883", "42P01"];

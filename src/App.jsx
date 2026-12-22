@@ -229,6 +229,7 @@ export default function App() {
           
           {/* Rota do Catálogo para o Cliente Final (PÚBLICA) */}
           <Route path="/catalogo/:organizacaoSlug" element={<Catalogo />} />
+          <Route path="/pedido/:id" element={<AcompanharPedido />} />
           
           {/* Rota Pública de Assinatura de OS */}
           <Route path="/assinar-os/:token" element={<AssinarOS />} />
@@ -359,6 +360,7 @@ import DetalhesOrdemServico from './pages/DetalhesOrdemServico';
 import CrmClienteDetalhes from './pages/CrmClienteDetalhes';
 import CrmTarefas from './pages/CrmTarefas';
 import Catalogo from './pages/Catalogo';
+import AcompanharPedido from './pages/AcompanharPedido';
 import AppShell from './components/v2/AppShell';
 import AssistenteLia from './components/assistente/AssistenteLia';
 import MarcaDesenvolvedor from './components/marca/MarcaDesenvolvedor';

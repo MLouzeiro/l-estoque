@@ -1,6 +1,7 @@
 import { supabase } from "../lib/supabaseClient";
 // Regra pura (sem tela): o core pode importar direto, sem passar pelo index com componentes.
 import { normalizarFoodConfig } from "../sistemas/lanchonete/regras";
+import { normalizarFormasCatalogo } from "../utils/pagamentoCatalogo";
 
 export async function listarEmpresas() {
   const { data, error } = await supabase
@@ -106,4 +107,38 @@ export async function salvarFoodConfig(organizacaoId, config) {
     throw new Error("Somente o administrador da empresa pode alterar a configuração de atendimento.");
   }
   return normalizarFoodConfig(data[0]?.food_config ?? normalizado);
+}
+
+// --- Formas de pagamento do catálogo público (migration 031) -----------------
+
+export async function obterPagamentosCatalogo(organizacaoId) {
+  if (!organizacaoId) return normalizarFormasCatalogo(null);
+  const { data, error } = await supabase
+    .from("organizacoes")
+    .select("catalogo_pagamentos")
+    .eq("id", organizacaoId)
+    .maybeSingle();
+  if (error) {
+    if (CODIGOS_RECURSO_AUSENTE.includes(String(error.code || "")) || /catalogo_pagamentos/i.test(String(error.message || ""))) {
+      return null; // banco sem a 031
+    }
+    throw new Error("Não foi possível carregar as formas de pagamento do catálogo.");
+  }
+  return normalizarFormasCatalogo(data?.catalogo_pagamentos);
+}
+
+export async function salvarPagamentosCatalogo(organizacaoId, formas) {
+  if (!organizacaoId) throw new Error("Empresa inválida.");
+  const lista = normalizarFormasCatalogo(formas);
+  if (!lista.length) throw new Error("Mantenha ao menos uma forma de pagamento ligada.");
+  const { data, error } = await supabase
+    .from("organizacoes")
+    .update({ catalogo_pagamentos: lista })
+    .eq("id", organizacaoId)
+    .select("catalogo_pagamentos");
+  if (error) throw new Error("Não foi possível salvar as formas de pagamento do catálogo.");
+  if (!data?.length) {
+    throw new Error("Somente o administrador da empresa pode alterar as formas de pagamento.");
+  }
+  return normalizarFormasCatalogo(data[0]?.catalogo_pagamentos ?? lista);
 }
