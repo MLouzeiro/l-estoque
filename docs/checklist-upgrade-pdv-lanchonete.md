@@ -70,4 +70,4 @@ Ao concluir um item: atualizar `src/data/autoajudaGuias.js`, regerar prints (`np
 5. Mesas com total e "Fechar conta".
 
 ## Bugs encontrados em produção
-- [x] Pizzaria Blitz: "Receber pagamento" falhava com `null value in column "conta_id" of relation "titulo_baixas"`. Empresas criadas depois da 013 não tinham as contas "Caixa"/"Banco/Pix". Corrigido na migration 032 (backfill + trigger em organizações + `financeiro_conta_por_forma` nunca devolve NULL). **Rodar a 032.**
+- [x] Pizzaria Blitz: "Receber pagamento" falhava com `null value in column "conta_id" of relation "titulo_baixas"`. Empresas criadas depois da 013 não tinham as contas "Caixa"/"Banco/Pix". Corrigido na migration 032 (backfill + trigger em organizações + `financeiro_conta_por_forma` nunca devolve NULL). Rodar a 032. O erro persistiu na Pizzaria Blitz depois da 032; a 033 coloca um trigger BEFORE INSERT em `titulo_baixas` que preenche a conta quando vier nula (cobre qualquer caminho). **Rodar a 033.**
