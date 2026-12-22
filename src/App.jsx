@@ -277,6 +277,7 @@ export default function App() {
               {/* === MÓDULO: CATÁLOGO/PEDIDOS === */}
               <Route element={<ModuloRoute modulo="catalogo" />}>
                 <Route path="/mesas" element={<MesasV2 />} />
+                <Route path="/pedidos" element={<GerenciarPedidos />} />
               </Route>
 
               {/* Rotas de Admin (Master) */}
@@ -305,11 +306,6 @@ export default function App() {
               <Route element={<ModuloRoute modulo="crm" />}>
                 <Route path="/crm/clientes/:id" element={<CrmClienteDetalhes />} />
                 <Route path="/crm/tarefas" element={<CrmTarefas />} />
-              </Route>
-
-              {/* === MÓDULO: CATÁLOGO/PEDIDOS === */}
-              <Route element={<ModuloRoute modulo="catalogo" />}>
-                <Route path="/pedidos" element={<GerenciarPedidos />} />
               </Route>
 
               {/* === MÓDULO: RELATÓRIOS === */}

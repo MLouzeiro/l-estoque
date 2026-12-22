@@ -47,7 +47,8 @@
 .lsys-v2 input:disabled, .lsys-v2 select:disabled, .lsys-v2 textarea:disabled { -webkit-text-fill-color:var(--muted); opacity:1; }
 .lsys-v2 ::selection { background:var(--accent); color:#fff; }
 .lsys-v2 h1, .lsys-v2 h2, .lsys-v2 h3, .lsys-v2 h4 { font-family:var(--font-display); letter-spacing:.01em; }
-.lsys-v2 a { color:var(--accent-2); text-decoration:none; }
+/* Em @layer base: links sem cor própria usam o acento, mas classes text-* do Tailwind prevalecem. */
+@layer base { .lsys-v2 a { color:var(--accent-2); text-decoration:none; } }
 .lsys-v2 input::placeholder, .lsys-v2 textarea::placeholder { color:var(--muted) !important; opacity:.9; -webkit-text-fill-color:var(--muted); }
 .lsys-v2 ::-webkit-scrollbar { width:9px; height:9px; }
 .lsys-v2 ::-webkit-scrollbar-track { background:transparent; }
@@ -468,6 +469,8 @@ table.tbl { width:100%; border-collapse:collapse; }
 }
 
 @media (max-width:560px) {
+  .lsys-v2 .global-search { flex:0 0 auto; }
+  .lsys-v2 .global-search .gs-texto { display:none; }
   /* Login: painel único, brand some */
   .lsys-v2 .login-wrap { grid-template-columns:1fr; }
   .lsys-v2 .login-brand { display:none; }

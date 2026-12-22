@@ -162,3 +162,47 @@ export function montarItensVenda(carrinho = [], desconto = 0) {
     return item
   })
 }
+
+const STATUS_CANCELADOS = ['cancelada', 'cancelado'];
+
+export function vendaCancelada(venda) {
+  return (
+    STATUS_CANCELADOS.includes(venda?.status) ||
+    venda?.status_operacional === 'cancelado' ||
+    venda?.pagamento_status === 'estornado'
+  );
+}
+
+/** Venda que entra no faturamento: paga e não cancelada. */
+export function vendaFaturada(venda) {
+  if (!venda || vendaCancelada(venda)) return false;
+  if (venda.pagamento_status) return venda.pagamento_status === 'pago';
+  return venda.status === 'concluida'; // vendas antigas sem pagamento_status
+}
+
+export function somarFaturamento(vendas = []) {
+  return arredondarMoeda(vendas.filter(vendaFaturada).reduce((acc, v) => acc + Number(v.total || 0), 0));
+}
+
+const ROTULO_OPERACIONAL = {
+  em_preparo: 'Em preparo',
+  pronto: 'Pronto',
+  em_entrega: 'Em entrega',
+  entregue: 'Entregue',
+};
+
+/** Rótulo e tom (ok | alerta | info | erro) do status de uma venda para listas. */
+export function rotuloStatusVenda(venda) {
+  if (vendaCancelada(venda)) return { label: 'Cancelada', tom: 'erro' };
+  const op = venda?.status_operacional;
+  if (vendaFaturada(venda)) {
+    return ROTULO_OPERACIONAL[op]
+      ? { label: `Paga · ${ROTULO_OPERACIONAL[op]}`, tom: 'ok' }
+      : { label: 'Concluída', tom: 'ok' };
+  }
+  if (op === 'aguardando_confirmacao') return { label: 'Aguardando aceite', tom: 'alerta' };
+  if (['mesa', 'comanda'].includes(venda?.modalidade) || venda?.mesa_ref || venda?.comanda_ref) {
+    return { label: 'Conta aberta', tom: 'info' };
+  }
+  return { label: 'Pagamento pendente', tom: 'alerta' };
+}

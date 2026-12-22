@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../contexts/AuthContext";
 import { getOrganizacaoID } from "../utils/authHelper";
-import Header from "../components/Header";
 import { Link } from "react-router-dom";
 import { obterFoodConfig } from "../services/empresaService";
 import { normalizarFoodConfig, etiquetaModalidade, numeroPedido, formatarSenha, BotaoImprimirPedido, useOuvinteImpressaoPedido } from "../sistemas/lanchonete";
@@ -234,6 +233,7 @@ export default function GerenciarPedidos() {
   const [foodConfig, setFoodConfig] = useState(() => normalizarFoodConfig({}));
   const [mostrarSalao, setMostrarSalao] = useState(true);
   const [alertaPix, setAlertaPix] = useState(null);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const orgIdRef = useRef(null);
   const pedidosRef = useRef(pedidos);
   pedidosRef.current = pedidos;
@@ -398,11 +398,12 @@ export default function GerenciarPedidos() {
     return true;
   });
 
-  return (
-    <div className="min-h-screen bg-slate-100 dark:bg-[#070b12]">
-      <Header />
+  const filtrosExtrasAtivos =
+    (filtroCanal !== "todos" ? 1 : 0) + (filtroModalidade !== "todos" ? 1 : 0) + (soMesa ? 1 : 0);
 
-      <div className="mx-auto max-w-6xl p-6 pt-16">
+  return (
+    <div>
+      <div className="mx-auto max-w-6xl">
         <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h1 className="flex items-center gap-2 text-3xl font-bold text-slate-800 dark:text-white">
@@ -413,13 +414,13 @@ export default function GerenciarPedidos() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row">
           {foodConfig.cozinha_tela && (
             <Link
               to="/cozinha"
               className="flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 font-bold text-white hover:bg-slate-800 dark:bg-amber-400 dark:text-black dark:hover:bg-amber-300"
             >
-              <ChefHat size={18} /> Abrir tela da cozinha
+              <ChefHat size={18} /> <span className="sm:hidden">Cozinha</span><span className="max-sm:hidden">Abrir tela da cozinha</span>
             </Link>
           )}
           {organizacaoId && (
@@ -455,7 +456,7 @@ export default function GerenciarPedidos() {
           <PagamentosCatalogo organizacaoId={organizacaoId} temChavePix={empresa ? Boolean(empresa.chave_pix) : true} />
         )}
 
-        <div className="mb-4 flex flex-wrap gap-2 overflow-x-auto pb-1">
+        <div className="mb-3 flex gap-2 overflow-x-auto pb-1 sm:mb-4 sm:flex-wrap">
           {FILTROS_STATUS.map((filtro) => (
             <button
               key={filtro.id}
@@ -472,7 +473,27 @@ export default function GerenciarPedidos() {
           ))}
         </div>
 
-        <div className="mb-6 flex flex-col gap-2 sm:flex-row">
+        <div className="mb-3 flex gap-2 sm:hidden">
+          <button
+            type="button"
+            onClick={() => setFiltrosAbertos((v) => !v)}
+            aria-expanded={filtrosAbertos}
+            className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            {filtrosAbertos ? "Esconder filtros" : `Mais filtros${filtrosExtrasAtivos ? ` (${filtrosExtrasAtivos})` : ""}`}
+          </button>
+          <button
+            type="button"
+            onClick={() => carregarPedidos()}
+            disabled={loading}
+            aria-label="Atualizar pedidos"
+            className="flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-slate-600 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+          >
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+          </button>
+        </div>
+
+        <div className={`mb-6 flex-col gap-2 sm:flex sm:flex-row ${filtrosAbertos ? "flex" : "hidden"}`}>
           <select
             value={filtroCanal}
             onChange={(event) => setFiltroCanal(event.target.value)}

@@ -3,7 +3,7 @@ import { supabase } from "../../../lib/supabaseClient";
 import { useAuth } from "../../../contexts/AuthContext";
 import { getOrganizacaoID, perfilAdministraOrganizacao } from "../../../utils/authHelper";
 import { diaFortaleza } from "../../../utils/data";
-import Header from "../../../components/Header";
+import BarraTelaCheia from "../../../components/v2/BarraTelaCheia";
 import QRCode from "react-qr-code";
 import {
   Package, Search, Plus, Trash2, Edit, X, Layers,
@@ -28,6 +28,8 @@ import {
   filtrarProdutos,
   parseValorMonetario,
   validarQuantidade,
+  rotuloStatusVenda,
+  somarFaturamento,
 } from "../pdvCalculos";
 import {
   aceitarPedidoOnline as aceitarPedidoOnlineService,
@@ -93,6 +95,13 @@ const playNotificationSound = () => {
 
 const fmtBRL = (valor) =>
   Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+const TOM_STATUS = {
+  ok: "text-emerald-600 dark:text-emerald-400",
+  alerta: "text-amber-600 dark:text-amber-400",
+  info: "text-sky-600 dark:text-sky-400",
+  erro: "text-red-600 dark:text-red-400",
+};
 
 const NAV_ITENS = [
   { id: "dashboard", label: "Dashboard", Icone: BarChart2 },
@@ -272,8 +281,8 @@ export default function Sistema() {
 
       // KPIs
       const hoje = diaFortaleza();
-      const { data: vendasHoje } = await supabase.from('vendas').select('total').eq('organizacao_id', oid).gte('created_at', hoje);
-      const totalHoje = vendasHoje?.reduce((acc, v) => acc + Number(v.total), 0) || 0;
+      const { data: vendasHoje } = await supabase.from('vendas').select('total,status,pagamento_status,status_operacional').eq('organizacao_id', oid).gte('created_at', hoje);
+      const totalHoje = somarFaturamento(vendasHoje || []);
       
       setKpis({
           hoje: totalHoje,
@@ -668,7 +677,7 @@ export default function Sistema() {
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-[#070b12] font-sans text-slate-600 dark:text-slate-100 transition-colors duration-300">
-      <Header />
+      <BarraTelaCheia titulo="Ponto de venda" />
 
       {/* MENU LATERAL COMPACTO */}
       <aside className="fixed left-0 top-12 bottom-0 z-40 max-md:hidden w-[76px] flex-col items-center gap-2 border-r border-slate-200 bg-white py-4 dark:border-slate-800/80 dark:bg-[#0b111b] md:flex">
@@ -756,7 +765,7 @@ export default function Sistema() {
               
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-center justify-between">
-                      <div><p className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase">Faturamento Hoje</p><h3 className="text-2xl font-black text-emerald-600">R$ {kpis.hoje.toFixed(2)}</h3></div>
+                      <div><p className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase">Faturamento Hoje</p><h3 className="text-2xl font-black text-emerald-600">{fmtBRL(kpis.hoje)}</h3></div>
                       <div className="bg-emerald-100 p-3 rounded-full text-emerald-600"><DollarSign size={24}/></div>
                   </div>
                   <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-center justify-between">
@@ -782,14 +791,14 @@ export default function Sistema() {
                       <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs text-slate-500 dark:text-slate-400 dark:text-slate-500 uppercase font-bold">
                           <tr><th className="p-4">ID</th><th className="p-4">Cliente</th><th className="p-4">Origem</th><th className="p-4">Valor</th><th className="p-4">Status</th><th className="p-4">Ações</th></tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
                           {ultimasVendas.map(v => (
-                              <tr key={v.id} className="hover:bg-slate-50 dark:bg-slate-800/50">
+                              <tr key={v.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30">
                                   <td className="p-4 text-xs font-mono text-slate-400 dark:text-slate-500">{numeroPedido(v.id)}</td>
                                   <td className="p-4 font-bold text-slate-700 dark:text-slate-200">{v.cliente || "Consumidor"}</td>
                                   <td className="p-4"><span className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${v.origem==='online'?'bg-blue-100 text-blue-700':'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}>{v.origem}</span></td>
-                                  <td className="p-4 font-bold text-emerald-600">R$ {Number(v.total).toFixed(2)}</td>
-                                  <td className="p-4 text-xs">{v.status === 'concluida' ? <span className="text-emerald-600 flex items-center gap-1"><CheckCircle size={12}/> Concluída</span> : <span className="text-orange-500">Pendente</span>}</td>
+                                  <td className="p-4 font-bold text-emerald-600">{fmtBRL(v.total)}</td>
+                                  <td className="p-4 text-xs">{(() => { const st = rotuloStatusVenda(v); return <span className={`inline-flex items-center gap-1 font-bold ${TOM_STATUS[st.tom]}`}>{st.tom === 'ok' && <CheckCircle size={12}/>}{st.label}</span>; })()}</td>
                                   <td className="p-4">
                                       {v.status === 'concluida' && (
                                           <button onClick={() => setNotaParaEmitir(v)} title="Emitir NFS-e" className="text-emerald-500 hover:bg-emerald-50 p-1.5 rounded">
@@ -1240,7 +1249,7 @@ export default function Sistema() {
                                                       {detalhesItem && <p className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">{detalhesItem}</p>}
                                                       {item.observacoes && <p className="text-[10px] leading-snug text-amber-700 dark:text-amber-400">Obs.: {item.observacoes}</p>}
                                                   </div>
-                                                  <span className="shrink-0 text-slate-500 dark:text-slate-400 dark:text-slate-500 font-bold">R$ {Number(item.subtotal).toFixed(2)}</span>
+                                                  <span className="shrink-0 text-slate-500 dark:text-slate-400 dark:text-slate-500 font-bold">{fmtBRL(item.subtotal)}</span>
                                               </li>
                                               );
                                           })}
@@ -1251,7 +1260,7 @@ export default function Sistema() {
                               </div>
 
                               <div className="flex justify-between items-center pt-4 border-t border-slate-100 dark:border-slate-700">
-                                  <span className="font-black text-2xl text-slate-800 dark:text-white">R$ {Number(pedido.total).toFixed(2)}</span>
+                                  <span className="font-black text-2xl text-slate-800 dark:text-white">{fmtBRL(pedido.total)}</span>
                                   <div className="flex gap-2">
                                       {/* Link do WhatsApp usando o telefone do cliente */}
                                       {pedido.telefone_contato && (
@@ -1284,7 +1293,7 @@ export default function Sistema() {
                                       {(p.imagemurl || p.img_url) && <img src={p.imagemurl || p.img_url} className="w-8 h-8 rounded object-cover"/>}
                                       {p.nome}
                                   </td>
-                                  <td className="p-4 text-right text-slate-600 dark:text-slate-300">R$ {Number(p.preco).toFixed(2)}</td>
+                                  <td className="p-4 text-right text-slate-600 dark:text-slate-300">{fmtBRL(p.preco)}</td>
                                   <td className="p-4 text-center"><span className={`px-2 py-1 rounded text-xs font-bold ${p.estoque>0?'bg-emerald-100 text-emerald-700':'bg-red-100 text-red-700'}`}>{p.estoque} un</span></td>
                                   <td className="p-4 text-center"><button onClick={()=>{setProdutoEditando(p); setModalProdutoOpen(true)}} className="text-slate-400 dark:text-slate-500 hover:text-blue-600"><Edit size={16}/></button></td>
                               </tr>
@@ -1496,7 +1505,7 @@ export default function Sistema() {
       {/* --- MODAL PIX --- */}
       {pixAmpliado && pixCode && (
           <div className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-4 backdrop-blur-sm" onClick={()=>setPixAmpliado(false)}>
-              <h2 className="text-white text-3xl font-bold mb-8">R$ {totalCarrinho.toFixed(2)}</h2>
+              <h2 className="text-white text-3xl font-bold mb-8">{fmtBRL(totalCarrinho)}</h2>
               <div className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-2xl animate-in zoom-in"><QRCode value={pixCode} size={300} /></div>
               <p className="text-slate-400 dark:text-slate-500 mt-8 animate-pulse">Toque para fechar</p>
           </div>

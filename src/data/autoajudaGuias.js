@@ -151,13 +151,13 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Volte ao menu principal quando precisar',
-        detalhe: 'Em monitores largos, use os links da barra superior (Dashboard, Financeiro, Estoque etc.). Em notebooks, tablets e celulares, toque no ícone de menu ☰ no canto superior esquerdo. O item Dashboard do menu interno do PDV volta apenas para a visão geral do caixa.',
+        detalhe: 'O PDV abre em tela cheia. Para voltar ao sistema, toque em "← Sistema" no canto superior esquerdo. Na mesma barra ficam Ajuda, tema claro/escuro e Sair. O item Dashboard do menu interno do PDV mostra a visão geral do caixa: o Faturamento hoje soma só vendas pagas (canceladas não entram) e cada venda mostra o status real (Concluída, Paga · Em preparo, Aguardando aceite, Conta aberta ou Cancelada).',
       },
     ],
     duvidas: [
       {
         pergunta: 'Como volto ao menu principal depois de entrar no PDV?',
-        resposta: 'Em monitores largos, use a barra superior. Em notebooks, tablets e celulares, toque no ícone ☰ no canto superior esquerdo para abrir o menu principal e escolher outra área. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV.',
+        resposta: 'Toque em "← Sistema", no canto superior esquerdo, em qualquer tamanho de tela. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV.',
       },
       {
         pergunta: 'A venda do PDV dá baixa no estoque e entra no financeiro?',
@@ -839,7 +839,7 @@ export const GUIAS_AUTOAJUDA = [
     passos: [
       {
         titulo: 'Acompanhe pedidos em um painel único',
-        detalhe: 'Pedidos do catálogo online, PDV, balcão, delivery, viagem, mesas e comandas aparecem juntos, atualizados em tempo real. Cada pedido mostra a etiqueta do jeito de atender (Balcão, Viagem, Mesa, Comanda, Delivery) e a senha de chamada quando houver. Use os filtros de status, canal e modalidade, "Só mesas e comandas" e "Mostrar balcão e mesas" para encontrar cada atendimento.',
+        detalhe: 'Pedidos do catálogo online, PDV, balcão, delivery, viagem, mesas e comandas aparecem juntos, atualizados em tempo real, agora dentro do menu principal do sistema. No celular, os status ficam numa linha que desliza para o lado e os demais filtros (canal, modalidade, só mesas) ficam em "Mais filtros". Cada pedido mostra a etiqueta do jeito de atender (Balcão, Viagem, Mesa, Comanda, Delivery) e a senha de chamada quando houver. Use os filtros de status, canal e modalidade, "Só mesas e comandas" e "Mostrar balcão e mesas" para encontrar cada atendimento.',
       },
       {
         titulo: 'Abra a cozinha e imprima pedidos',

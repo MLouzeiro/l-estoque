@@ -5,16 +5,20 @@ Prioridade: **P1** = erro visível ao usuário · **P2** = melhora clara de uso 
 Ao concluir um item: atualizar `src/data/autoajudaGuias.js`, regerar prints (`npm run ajuda:prints`) e, se for tela nova, `src/data/tourPrimeiroAcesso.js`.
 
 ## 0. Padrão geral (todas as telas)
-- [ ] **P1** Unificar o layout: PDV (`/pdv`) e Catálogo & Pedidos (`/pedidos`) ainda usam o cabeçalho antigo (`components/Header`), enquanto Mesas usa o AppShell v2 (menu lateral, busca Ctrl+K, Léo). Migrar as duas para o AppShell, mantendo o PDV em modo "tela cheia" opcional.
-- [ ] **P2** Mesmo formato de dinheiro em todo lugar (`fmtBRL` / `src/utils/money.js`); hoje há `R$ 799.60` com ponto.
+- [x] **P1** Unificar o layout: PDV (`/pdv`) e Catálogo & Pedidos (`/pedidos`) ainda usam o cabeçalho antigo (`components/Header`), enquanto Mesas usa o AppShell v2 (menu lateral, busca Ctrl+K, Léo). Migrar as duas para o AppShell, mantendo o PDV em modo "tela cheia" opcional.
+  - Feito (22/12): `/pedidos` dentro do AppShell; PDV segue em tela cheia (como a Cozinha) com a barra v2 `components/v2/BarraTelaCheia.jsx` ("← Sistema", Ajuda, tema, Sair). Links do tema v2 passaram para `@layer base` (cores do Tailwind valem) e a busca do topo vira ícone em telas ≤ 560px.
+- [x] **P2** Mesmo formato de dinheiro em todo lugar (`fmtBRL` / `src/utils/money.js`); hoje há `R$ 799.60` com ponto.
 - [ ] **P2** Mesmos rótulos e cores de status em PDV, Pedidos, Cozinha e Mesas (uma única tabela de status compartilhada).
 - [ ] **P3** Botões com no mínimo 44px no celular e foco visível pelo teclado.
 
+- [x] **P1** (achado ao corrigir) "Faturamento hoje" somava vendas canceladas e pendentes; agora usa `somarFaturamento` (só pagas) em `pdvCalculos.js`.
+- [ ] **P3** Cabeçalho v2 no celular (390px): o botão "Sair" fica cortado na borda direita; agrupar Tema/Sair no menu do avatar.
+
 ## 1. PDV — Dashboard (`src/sistemas/estoque-pdv/telas/Pdv.jsx`, aba Dashboard)
-- [ ] **P1** Coluna Status das "Últimas Vendas" mostra **Pendente** para vendas canceladas e finalizadas (só reconhece `concluida`) — Pdv.jsx:792. Usar o status efetivo (cancelada/estornado, finalizado, aguardando).
-- [ ] **P1** Valores com `toFixed(2)` (`R$ 199.90`) — Pdv.jsx:791 e cards de KPI. Trocar por `fmtBRL`.
+- [x] **P1** Coluna Status das "Últimas Vendas" mostra **Pendente** para vendas canceladas e finalizadas (só reconhece `concluida`) — Pdv.jsx:792. Usar o status efetivo (cancelada/estornado, finalizado, aguardando).
+- [x] **P1** Valores com `toFixed(2)` (`R$ 199.90`) — Pdv.jsx:791 e cards de KPI. Trocar por `fmtBRL`.
 - [ ] **P2** Coluna "Ações" vazia na maioria das linhas: mostrar "Ver cupom / Reimprimir" ou remover a coluna.
-- [ ] **P2** Linhas da tabela com divisória branca forte no tema escuro; usar a borda do tema.
+- [x] **P2** Linhas da tabela com divisória branca forte no tema escuro; usar a borda do tema.
 - [ ] **P3** KPIs clicáveis (Pedidos pendentes → `/pedidos`, Estoque baixo → `/produtos`).
 
 ## 2. PDV — Caixa (aba Caixa)
@@ -31,7 +35,7 @@ Ao concluir um item: atualizar `src/data/autoajudaGuias.js`, regerar prints (`np
 - [ ] **P2** Configuração da Lanchonete fica escondida em Ajustes do PDV (`lanchonete/pdv/ConfigLanchonete.jsx`); criar uma tela "Configurar atendimento" acessível também por Mesas e Pedidos.
 
 ## 4. Catálogo & Pedidos — tela do caixa (`src/pages/GerenciarPedidos.jsx`)
-- [ ] **P1** Celular: filtros (7 botões de status + 2 selects + 2 checkboxes) ocupam a primeira tela inteira antes do primeiro pedido. Agrupar em um botão "Filtros" e deixar só "Pendentes / Em andamento / Todos" à vista.
+- [x] **P1** Celular: filtros (7 botões de status + 2 selects + 2 checkboxes) ocupam a primeira tela inteira antes do primeiro pedido. Agrupar em um botão "Filtros" e deixar só "Pendentes / Em andamento / Todos" à vista.
 - [ ] **P2** Lista com pedidos antigos misturados aos de hoje: padrão "Hoje" com opção de período, e contador por status nos filtros.
 - [ ] **P2** Visual em colunas (Novos / Em preparo / Prontos) no desktop, como a Cozinha, com o card atual no celular.
 - [ ] **P2** Bloco "Pagamento no catálogo" sempre aberto: recolher depois de configurado (mostrar só um resumo "Pix · Dinheiro · Cartão — editar").

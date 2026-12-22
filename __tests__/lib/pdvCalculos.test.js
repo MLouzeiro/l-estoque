@@ -139,3 +139,31 @@ describe('payload da venda', () => {
     expect(itens[1]).not.toHaveProperty('observacoes')
   })
 })
+
+describe('status e faturamento das vendas', async () => {
+  const { rotuloStatusVenda, somarFaturamento, vendaFaturada } = await import('../../src/sistemas/estoque-pdv/pdvCalculos')
+
+  it('cancelada nunca aparece como pendente', () => {
+    expect(rotuloStatusVenda({ status: 'cancelada', pagamento_status: 'estornado' })).toEqual({ label: 'Cancelada', tom: 'erro' })
+    expect(rotuloStatusVenda({ status: 'pendente_aprovacao', status_operacional: 'cancelado' }).label).toBe('Cancelada')
+  })
+
+  it('descreve pagas, aguardando aceite e contas abertas', () => {
+    expect(rotuloStatusVenda({ status: 'concluida', pagamento_status: 'pago', status_operacional: 'finalizado' }).label).toBe('Concluída')
+    expect(rotuloStatusVenda({ status: 'concluida', pagamento_status: 'pago', status_operacional: 'em_preparo' }).label).toBe('Paga · Em preparo')
+    expect(rotuloStatusVenda({ status: 'pendente_aprovacao', pagamento_status: 'pendente', status_operacional: 'aguardando_confirmacao' }).label).toBe('Aguardando aceite')
+    expect(rotuloStatusVenda({ status: 'pendente', pagamento_status: 'pendente', status_operacional: 'em_preparo', modalidade: 'mesa' }).label).toBe('Conta aberta')
+    expect(rotuloStatusVenda({ status: 'concluida' }).label).toBe('Concluída')
+  })
+
+  it('faturamento soma só vendas pagas e não canceladas', () => {
+    const vendas = [
+      { total: 199.9, status: 'cancelada', pagamento_status: 'estornado' },
+      { total: 59.9, status: 'concluida', pagamento_status: 'pago' },
+      { total: 30, status: 'pendente_aprovacao', pagamento_status: 'pendente' },
+      { total: 10.1, status: 'concluida' },
+    ]
+    expect(somarFaturamento(vendas)).toBe(70)
+    expect(vendaFaturada({ status: 'concluida', pagamento_status: 'estornado' })).toBe(false)
+  })
+})

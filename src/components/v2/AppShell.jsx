@@ -238,9 +238,9 @@ export default function AppShell() {
             <button className="icon-btn menu-btn" aria-label="Abrir menu" onClick={() => setMenuOpen(true)}>
               {IC.menu}
             </button>
-            <div className="global-search" onClick={() => setPaletteOpen(true)}>
+            <div className="global-search" onClick={() => setPaletteOpen(true)} role="button" aria-label="Buscar telas, produtos e ações">
               {IC.busca}
-              Buscar produtos, clientes, OS…
+              <span className="gs-texto">Buscar produtos, clientes, OS…</span>
               <span className="kbd" style={{ marginLeft: 'auto' }}>Ctrl K</span>
             </div>
             <div className="topbar-right">
