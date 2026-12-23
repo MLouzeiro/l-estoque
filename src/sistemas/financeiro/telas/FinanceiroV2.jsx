@@ -4,6 +4,8 @@ import { criarDespesa, atualizarDespesa, deletarDespesa, listarDespesas, registr
 import { resumoCompleto, hojeStr, centsToBRL } from '../financeiroResumo'
 import { indicadoresEmpresa } from '../financeiroIndicadores'
 import { Modal, PageHead, Badge, Field, KV, toast } from '../../../components/v2/ui'
+import AnalistaFinanceiro from './AnalistaFinanceiro'
+import ConciliacaoBancaria from './ConciliacaoBancaria'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 const fmtFull = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -18,6 +20,7 @@ const emptyForm = { descricao: '', valor: '', tipo: 'saida', categoria: 'geral',
 export default function FinanceiroV2() {
   const { empresa } = useAuth()
   const oid = empresa?.id
+  const [aba, setAba] = useState('lancamentos')
   const [movs, setMovs] = useState([])
   const [fin, setFin] = useState(null)
   const [erros, setErros] = useState(null)
@@ -173,6 +176,22 @@ export default function FinanceiroV2() {
   }
   function fecharModal() { limparAnexo(); setModalOpen(false) }
   function abrirNovo() { setEditing(null); setForm(emptyForm); setCategoriaCustom(false); limparAnexo(); setModalOpen(true) }
+  // Conciliação: abre o lançamento já preenchido com a linha do extrato (pago na data do banco)
+  function lancarDoExtrato(l) {
+    setEditing(null)
+    setForm({
+      ...emptyForm,
+      descricao: l.descricao,
+      valor: (l.valorCents / 100).toFixed(2),
+      tipo: l.tipo === 'receita' ? 'entrada' : 'saida',
+      categoria: l.tipo === 'receita' ? 'extra' : 'geral',
+      data_vencimento: l.data,
+      data_pagamento: l.data,
+      forma_pagamento: 'pix',
+      pago: true,
+    })
+    setCategoriaCustom(false); limparAnexo(); setModalOpen(true)
+  }
   function abrirEditar(d) {
     setEditing(d)
     setForm({
@@ -232,7 +251,7 @@ export default function FinanceiroV2() {
           : editing
             ? (editing.pago ? 0 : (editing.valor_pago || 0))
             : 0,
-        data_pagamento: form.pago ? hojeStr() : (editing?.pago ? null : editing?.data_pagamento || null),
+        data_pagamento: form.pago ? (form.data_pagamento || hojeStr()) : (editing?.pago ? null : editing?.data_pagamento || null),
       }
       if (comprovante_path) dados.comprovante_path = comprovante_path
       if (editing) { await atualizarDespesa(editing.id, dados); toast('Lançamento atualizado ✓') }
@@ -331,6 +350,16 @@ export default function FinanceiroV2() {
         </div>
       )}
 
+      <div role="tablist" aria-label="Seções do financeiro" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16, borderBottom: '1px solid var(--border)', paddingBottom: 10 }}>
+        {[['lancamentos', 'Lançamentos'], ['analista', 'Saúde e alertas (analista)'], ['conciliacao', 'Conciliação bancária']].map(([v, r]) => (
+          <button key={v} role="tab" aria-selected={aba === v} className={`btn btn-sm ${aba === v ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setAba(v)}>{r}</button>
+        ))}
+      </div>
+
+      {aba === 'analista' && <AnalistaFinanceiro fin={fin} loading={loading} onIrConciliacao={() => setAba('conciliacao')} />}
+      {aba === 'conciliacao' && <ConciliacaoBancaria fin={fin} onLancar={lancarDoExtrato} />}
+
+      {aba === 'lancamentos' && (<>
       <div className="kpi-grid">
         <div className="card kpi">
           <div className="k-top"><span className="k-label">Saldo em contas (hoje)</span></div>
@@ -534,6 +563,8 @@ export default function FinanceiroV2() {
           </tbody>
         </table>
       </div>
+
+      </>)}
 
       {modalOpen && (
         <Modal

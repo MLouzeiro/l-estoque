@@ -11,3 +11,5 @@ export * from "./saudeInteligencia";
 export { rotuloMes } from "./saudeInteligencia";
 export * from "./irCalculos";
 export * from "./saudeCalculos";
+export * from "./analistaFinanceiro";
+export * from "./conciliacaoBancaria";

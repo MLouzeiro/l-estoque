@@ -298,7 +298,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Entradas, saídas, baixas parciais e controle de contas atrasadas',
     resumo:
       'Acompanhe o saldo real das contas, o que há para receber dos contratos, contas a pagar do mês, contas vencidas com baixa rápida e comprovantes dos lançamentos.',
-    palavrasChave: ['caixa', 'despesa', 'receita', 'conta', 'pagar', 'receber', 'baixa', 'atraso', 'saldo', 'categoria', 'comprovante', 'recibo'],
+    palavrasChave: ['caixa', 'despesa', 'receita', 'conta', 'pagar', 'receber', 'baixa', 'atraso', 'saldo', 'categoria', 'comprovante', 'recibo', 'conciliacao', 'conciliação', 'extrato', 'ofx', 'banco', 'contador', 'contabil', 'dre', 'margem', 'ponto de equilibrio', 'liquidez', 'inadimplencia', 'alertas', 'saude financeira', 'analista'],
     prints: [
       {
         src: '/ajuda/prints/financeiro.png',
@@ -323,6 +323,14 @@ export const GUIAS_AUTOAJUDA = [
         titulo: 'Resolva contas atrasadas clicando no card vermelho',
         detalhe: 'O card "Contas atrasadas" abre a lista de títulos vencidos em aberto para você dar baixa na hora.',
       },
+      {
+        titulo: 'Veja a saúde da empresa na aba "Saúde e alertas (analista)"',
+        detalhe: 'O analista contábil calcula uma nota de 0 a 100 (liquidez, rentabilidade, reserva de caixa, recebíveis e organização contábil), mostra DRE gerencial, margem de contribuição, ponto de equilíbrio, liquidez de 30 dias, inadimplência e projeção de saldo, e lista alertas críticos, de atenção e informativos com o que fazer. Use "Pergunte ao analista contábil" para tirar dúvidas.',
+      },
+      {
+        titulo: 'Concilie o banco na aba "Conciliação bancária"',
+        detalhe: 'Escolha a conta (ex.: Banco/Pix), envie o extrato OFX ou CSV do banco e confira o saldo final. O sistema casa cada linha do extrato com as baixas pelo valor e pela data (até 3 dias) e separa: conciliados, sugestões para conferir (data distante ou valor líquido da taxa do cartão), só no extrato e só no sistema. Use "Lançar no sistema" para registrar tarifas e recebimentos que faltam e "Exportar relatório (CSV)" para enviar ao contador.',
+      },
     ],
     duvidas: [
       {
@@ -332,6 +340,14 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Onde ficam guardados os comprovantes e recibos?',
         resposta: 'Cada comprovante fica anexado ao lançamento no armazenamento privado da organização. Use "Anexar comprovante" para enviar foto ou PDF e "Ver comprovante" para abrir. O Financeiro não substitui os documentos fiscais exigidos pela Receita.',
+      },
+      {
+        pergunta: 'Como faço a conciliação bancária?',
+        resposta: 'No Financeiro, abra a aba "Conciliação bancária", escolha a conta, envie o extrato OFX ou CSV do banco e informe o saldo final (o OFX já preenche). Lance o que aparece só no extrato, corrija o que aparece só no sistema (conta ou data errada) e exporte o relatório em CSV. Nada é alterado no banco de dados sem você salvar um lançamento.',
+      },
+      {
+        pergunta: 'O que significam os alertas do analista contábil?',
+        resposta: 'Crítico pede ação imediata (falta de caixa, prejuízo, saldo projetado negativo, faturamento abaixo do ponto de equilíbrio). Atenção indica risco (margem baixa, inadimplência, despesas sem categoria, imposto não lançado). Informativo traz observações. A análise é gerencial e não substitui o contador da empresa.',
       },
     ],
   },
