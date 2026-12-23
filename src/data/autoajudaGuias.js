@@ -329,7 +329,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Concilie o banco na aba "Conciliação bancária"',
-        detalhe: 'Escolha a conta (ex.: Banco/Pix), envie o extrato OFX ou CSV do banco e confira o saldo final. O sistema casa cada linha do extrato com as baixas pelo valor e pela data (até 3 dias) e separa: conciliados, sugestões para conferir (data distante ou valor líquido da taxa do cartão), só no extrato e só no sistema. Use "Lançar no sistema" para registrar tarifas e recebimentos que faltam e "Exportar relatório (CSV)" para enviar ao contador.',
+        detalhe: 'Escolha a conta (ex.: Banco/Pix), envie o extrato OFX ou CSV do banco e confira o saldo final. O sistema casa cada linha do extrato com as baixas pelo valor e pela data (até 3 dias) e separa: conciliados, sugestões para conferir (data distante ou valor líquido da taxa do cartão), só no extrato e só no sistema. Use "Lançar no sistema" para registrar tarifas e recebimentos que faltam, "Confirmar" nas sugestões corretas, "Salvar conciliação" para marcar as baixas e guardar o resumo, e "Exportar relatório (CSV)" para enviar ao contador. As conciliações salvas aparecem embaixo, com "Desfazer".',
       },
     ],
     duvidas: [
@@ -343,7 +343,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         pergunta: 'Como faço a conciliação bancária?',
-        resposta: 'No Financeiro, abra a aba "Conciliação bancária", escolha a conta, envie o extrato OFX ou CSV do banco e informe o saldo final (o OFX já preenche). Lance o que aparece só no extrato, corrija o que aparece só no sistema (conta ou data errada) e exporte o relatório em CSV. Nada é alterado no banco de dados sem você salvar um lançamento.',
+        resposta: 'No Financeiro, abra a aba "Conciliação bancária", escolha a conta, envie o extrato OFX ou CSV do banco e informe o saldo final (o OFX já preenche). Lance o que aparece só no extrato, corrija o que aparece só no sistema (conta ou data errada), confirme as sugestões e clique em "Salvar conciliação". As baixas conciliadas ficam marcadas e não voltam como pendência no mês seguinte. Se errar, use "Desfazer" na lista de conciliações salvas.',
       },
       {
         pergunta: 'O que significam os alertas do analista contábil?',

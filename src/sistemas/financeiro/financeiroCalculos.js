@@ -64,6 +64,7 @@ export function mapearBaixa(b) {
     contaId: b.conta_id || null,
     taxa: b.taxa == null || b.taxa === '' ? 0 : num(b.taxa, `baixa ${b.id}.taxa`),
     estornada: !!b.estornada_em,
+    conciliacaoId: b.conciliacao_id || null,
   }
 }
 

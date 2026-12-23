@@ -144,3 +144,67 @@ export async function registrarBaixaTitulo({
   if (error) throw error;
   return baixa;
 }
+
+// ---------------------------------------------------------------------------
+// CONCILIAÇÃO BANCÁRIA (migration 036). Sem a 036 aplicada, listar devolve
+// { disponivel: false } e a tela segue funcionando sem salvar.
+// ---------------------------------------------------------------------------
+
+function recursoConciliacaoAusente(error) {
+  return ["42P01", "42703", "PGRST202", "PGRST204", "PGRST205", "42883"].includes(error?.code)
+    || /conciliac|schema cache|does not exist/i.test(error?.message || "");
+}
+
+export async function listarConciliacoes(organizacaoId, contaId, limite = 12) {
+  if (!organizacaoId) throw new Error("Empresa não informada.");
+  let q = supabase
+    .from("conciliacoes_bancarias")
+    .select("id, conta_id, periodo_de, periodo_ate, saldo_extrato, saldo_sistema, diferenca, status, arquivo_nome, resumo, qtd_baixas, created_at")
+    .eq("organizacao_id", organizacaoId)
+    .neq("status", "desfeita")
+    .order("periodo_ate", { ascending: false })
+    .limit(limite);
+  if (contaId) q = q.eq("conta_id", contaId);
+  const { data, error } = await q;
+  if (error) {
+    if (recursoConciliacaoAusente(error)) return { disponivel: false, itens: [] };
+    throw new Error("Não foi possível carregar as conciliações salvas.");
+  }
+  return { disponivel: true, itens: data || [] };
+}
+
+export async function salvarConciliacao({
+  organizacaoId, contaId, de, ate, saldoExtrato, saldoSistema, arquivo, resumo, baixaIds,
+}) {
+  if (!organizacaoId) throw new Error("Empresa não informada.");
+  if (!contaId) throw new Error("Escolha a conta financeira.");
+  if (!de || !ate) throw new Error("Informe o período da conciliação.");
+  if (ate < de) throw new Error("A data final deve ser depois da inicial.");
+  const { data, error } = await supabase.rpc("financeiro_salvar_conciliacao", {
+    p_organizacao_id: organizacaoId,
+    p_conta_id: contaId,
+    p_de: de,
+    p_ate: ate,
+    p_saldo_extrato: saldoExtrato == null ? null : Number((saldoExtrato / 100).toFixed(2)),
+    p_saldo_sistema: Number(((saldoSistema || 0) / 100).toFixed(2)),
+    p_arquivo: arquivo || null,
+    p_resumo: resumo || {},
+    p_baixas: [...new Set(baixaIds || [])],
+  });
+  if (error) {
+    if (recursoConciliacaoAusente(error)) throw new Error("Salvar conciliação exige a migration 036 no banco.");
+    if (error.code === "P0001" || error.code === "42501") throw new Error(error.message);
+    throw new Error("Não foi possível salvar a conciliação.");
+  }
+  return data;
+}
+
+export async function desfazerConciliacao(id) {
+  if (!id) throw new Error("Conciliação não informada.");
+  const { data, error } = await supabase.rpc("financeiro_desfazer_conciliacao", { p_id: id });
+  if (error) {
+    if (error.code === "P0001" || error.code === "42501") throw new Error(error.message);
+    throw new Error("Não foi possível desfazer a conciliação.");
+  }
+  return data;
+}

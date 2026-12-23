@@ -29,6 +29,7 @@ export function movimentosDaConta({ titulos = [], baixas = [], contaId }) {
       tipo: t.tipo,
       descricao: t.descricao || (t.tipo === 'receita' ? 'Recebimento' : 'Pagamento'),
       forma: b.formaPagamento || '',
+      conciliacaoId: b.conciliacaoId || null,
     })
   }
   return out.sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0))
@@ -99,7 +100,9 @@ export function conciliar({ extrato = [], movimentos = [], de, ate, tolerancia =
       sugeridos.push({ extrato: l, sistema: par.mov, dias: par.dias, motivo: par.motivo || `${par.dias} dia(s) de diferença` })
     } else soNoExtrato.push(l)
   }
-  const soNoSistema = candidatos.filter((m) => !usados.has(m.id) && dentro(m.data))
+  // Baixa já conciliada em conciliação salva antes não é pendência
+  const soNoSistema = candidatos.filter((m) => !usados.has(m.id) && dentro(m.data) && !m.conciliacaoId)
+  const jaConciliados = conciliados.filter((c) => c.sistema.conciliacaoId).length
 
   const soma = (arr, sel) => arr.reduce((a, x) => a + (sel(x).tipo === 'receita' ? sel(x).valorCents : -sel(x).valorCents), 0)
   const totais = {
@@ -108,6 +111,7 @@ export function conciliar({ extrato = [], movimentos = [], de, ate, tolerancia =
     sugeridos: sugeridos.length,
     soNoExtrato: soNoExtrato.length,
     soNoSistema: soNoSistema.length,
+    jaConciliados,
     liquidoExtrato: soma(linhas, (x) => x),
     liquidoSistema: soma(movimentos.filter((m) => dentro(m.data)), (x) => x),
     valorSoNoExtrato: soma(soNoExtrato, (x) => x),
@@ -116,6 +120,30 @@ export function conciliar({ extrato = [], movimentos = [], de, ate, tolerancia =
   totais.percentual = linhas.length ? Math.round((conciliados.length / linhas.length) * 100) : 0
 
   return { de: ini, ate: fim, conciliados, sugeridos, soNoExtrato, soNoSistema, totais }
+}
+
+// Baixas a marcar ao salvar: conciliadas + sugestões confirmadas, ainda sem marcação
+export function baixasParaSalvar(resultado, confirmadas = new Set()) {
+  const ids = resultado.conciliados.map((c) => c.sistema)
+    .concat(resultado.sugeridos.filter((s) => confirmadas.has(s.sistema.id)).map((s) => s.sistema))
+    .filter((m) => !m.conciliacaoId)
+    .map((m) => m.id)
+  return [...new Set(ids)]
+}
+
+// Resumo gravado junto da conciliação (sugestão confirmada deixa de ser pendência)
+export function resumoParaSalvar(resultado, confirmadas = new Set()) {
+  const t = resultado.totais
+  const confirmadasNoResultado = resultado.sugeridos.filter((s) => confirmadas.has(s.sistema.id)).length
+  return {
+    linhasExtrato: t.linhasExtrato,
+    conciliados: t.conciliados + confirmadasNoResultado,
+    sugeridos: t.sugeridos - confirmadasNoResultado,
+    soNoExtrato: t.soNoExtrato,
+    soNoSistema: t.soNoSistema,
+    pendenciasExtrato: resultado.soNoExtrato.slice(0, 200).map((l) => ({ data: l.data, descricao: l.descricao, valor: l.tipo === 'receita' ? l.valorCents : -l.valorCents })),
+    pendenciasSistema: resultado.soNoSistema.slice(0, 200).map((m) => ({ id: m.id, data: m.data, descricao: m.descricao, valor: m.tipo === 'receita' ? m.valorCents : -m.valorCents })),
+  }
 }
 
 // Diferença de saldo e diagnóstico em texto

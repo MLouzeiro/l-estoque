@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { centsToBRL } from '../financeiroResumo'
 import { parseExtrato } from '../extratoImport'
+import { listarConciliacoes, salvarConciliacao, desfazerConciliacao } from '../financeiroService'
 import {
   movimentosDaConta, conciliar, saldoSistemaAte, diagnosticoConciliacao, exportarConciliacaoCsv, saldoFinalOfx, TOLERANCIA_DIAS,
+  baixasParaSalvar, resumoParaSalvar,
 } from '../conciliacaoBancaria'
 
 const fmt = (c) => centsToBRL(Math.round(Number(c) || 0))
@@ -25,7 +27,9 @@ function Valor({ c }) {
   return <span style={{ color: c < 0 ? 'var(--red)' : 'var(--green)', fontVariantNumeric: 'tabular-nums' }}>{fmt(c)}</span>
 }
 
-export default function ConciliacaoBancaria({ fin, onLancar }) {
+const ROTULO_STATUS = { conciliada: 'Conciliada', com_pendencias: 'Com pendências' }
+
+export default function ConciliacaoBancaria({ fin, organizacaoId, onLancar, onSalvo }) {
   const contas = fin?.contas || []
   const [contaId, setContaId] = useState(() => contaPadrao(contas))
   const [extrato, setExtrato] = useState(null) // { nome, transacoes }
@@ -34,8 +38,24 @@ export default function ConciliacaoBancaria({ fin, onLancar }) {
   const [de, setDe] = useState('')
   const [ate, setAte] = useState('')
   const [lancadas, setLancadas] = useState(() => new Set())
+  const [confirmadas, setConfirmadas] = useState(() => new Set())
+  const [historico, setHistorico] = useState({ disponivel: true, itens: [], carregado: false })
+  const [salvando, setSalvando] = useState(false)
+  const [msg, setMsg] = useState('')
 
   const conta = contas.find((c) => c.id === (contaId || contaPadrao(contas)))
+
+  const carregarHistorico = useCallback(async () => {
+    if (!organizacaoId || !conta?.id) return
+    try {
+      const r = await listarConciliacoes(organizacaoId, conta.id)
+      setHistorico({ ...r, carregado: true })
+    } catch (e) {
+      setHistorico({ disponivel: true, itens: [], carregado: true, erro: e.message })
+    }
+  }, [organizacaoId, conta?.id])
+
+  useEffect(() => { carregarHistorico() }, [carregarHistorico])
 
   async function lerArquivo(file) {
     setErro('')
@@ -50,6 +70,8 @@ export default function ConciliacaoBancaria({ fin, onLancar }) {
       setSaldoExtratoTxt(saldoOfx == null ? '' : (saldoOfx / 100).toFixed(2).replace('.', ','))
       setExtrato({ nome: file.name, transacoes })
       setLancadas(new Set())
+      setConfirmadas(new Set())
+      setMsg('')
     } catch (e) {
       setExtrato(null)
       setErro(e.message)
@@ -75,6 +97,38 @@ export default function ConciliacaoBancaria({ fin, onLancar }) {
     a.download = `conciliacao-${(conta?.nome || 'conta').replace(/\W+/g, '-').toLowerCase()}-${calc.resultado.de || ''}-a-${calc.resultado.ate || ''}.csv`
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  async function salvar() {
+    if (!calc || !conta) return
+    setSalvando(true); setMsg('')
+    try {
+      const r = await salvarConciliacao({
+        organizacaoId, contaId: conta.id, de: calc.resultado.de, ate: calc.resultado.ate,
+        saldoExtrato: calc.saldoExtrato, saldoSistema: calc.saldoSistema, arquivo: extrato?.nome,
+        resumo: resumoParaSalvar(calc.resultado, confirmadas),
+        baixaIds: baixasParaSalvar(calc.resultado, confirmadas),
+      })
+      setMsg(`Conciliação salva (${ROTULO_STATUS[r?.status] || 'ok'}): ${r?.baixas ?? 0} baixa(s) marcada(s).`)
+      await carregarHistorico()
+      onSalvo?.()
+    } catch (e) {
+      setMsg(e.message)
+    } finally { setSalvando(false) }
+  }
+
+  async function desfazer(item) {
+    if (!window.confirm(`Desfazer a conciliação de ${dataBr(item.periodo_de)} a ${dataBr(item.periodo_ate)}? As baixas voltam a ficar pendentes.`)) return
+    try {
+      await desfazerConciliacao(item.id)
+      setMsg('Conciliação desfeita.')
+      await carregarHistorico()
+      onSalvo?.()
+    } catch (e) { setMsg(e.message) }
+  }
+
+  function alternarConfirmada(id) {
+    setConfirmadas((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   }
 
   function lancar(linha) {
@@ -124,7 +178,7 @@ export default function ConciliacaoBancaria({ fin, onLancar }) {
       {calc && (
         <>
           <div className="kpi-grid">
-            <div className="card kpi"><div className="k-top"><span className="k-label">Conciliado</span></div><div className="k-value">{t.percentual}%</div><div className="k-delta">{t.conciliados} de {t.linhasExtrato} linha(s)</div></div>
+            <div className="card kpi"><div className="k-top"><span className="k-label">Conciliado</span></div><div className="k-value">{t.percentual}%</div><div className="k-delta">{t.conciliados} de {t.linhasExtrato} linha(s){t.jaConciliados ? ` · ${t.jaConciliados} já salva(s)` : ''}</div></div>
             <div className="card kpi"><div className="k-top"><span className="k-label">Saldo no sistema</span></div><div className="k-value">{fmt(calc.saldoSistema)}</div><div className="k-delta">até {dataBr(calc.resultado.ate)}</div></div>
             <div className="card kpi"><div className="k-top"><span className="k-label">Saldo no extrato</span></div><div className="k-value">{calc.saldoExtrato == null ? '—' : fmt(calc.saldoExtrato)}</div></div>
             <div className="card kpi"><div className="k-top"><span className="k-label">Diferença</span></div>
@@ -135,11 +189,19 @@ export default function ConciliacaoBancaria({ fin, onLancar }) {
           <div className="card panel">
             <div className="panel-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3>Diagnóstico</h3>
-              <button className="btn btn-ghost btn-sm" onClick={exportar}>Exportar relatório (CSV)</button>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <button className="btn btn-ghost btn-sm" onClick={exportar}>Exportar relatório (CSV)</button>
+                <button className="btn btn-primary btn-sm" onClick={salvar} disabled={salvando || !historico.disponivel}
+                  title={historico.disponivel ? 'Marca as baixas conciliadas e guarda o resumo' : 'Requer a migration 036 no banco'}>
+                  {salvando ? 'Salvando…' : 'Salvar conciliação'}
+                </button>
+              </div>
             </div>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: '.84rem' }}>
               {calc.diag.avisos.map((a, k) => <li key={k} style={{ color: COR[a.nivel] }}><span style={{ color: 'var(--text)' }}>{a.texto}</span></li>)}
             </ul>
+            {msg && <div role="status" style={{ marginTop: 8, fontSize: '.82rem', fontWeight: 600 }}>{msg}</div>}
+            {!historico.disponivel && <div style={{ marginTop: 8, fontSize: '.75rem', color: 'var(--muted)' }}>Para salvar a conciliação e marcar as baixas, aplique a migration 036 no banco.</div>}
           </div>
 
           <Grupo titulo={`Só no extrato (${t.soNoExtrato})`} vazio="Tudo que está no banco foi encontrado no sistema.">
@@ -162,16 +224,44 @@ export default function ConciliacaoBancaria({ fin, onLancar }) {
           <Grupo titulo={`Sugestões para conferir (${t.sugeridos})`} vazio="Nenhuma sugestão pendente.">
             {calc.resultado.sugeridos.map((c, k) => (
               <tr key={`g${k}`}><td>{dataBr(c.extrato.data)} × {dataBr(c.sistema.data)}</td><td>{c.extrato.descricao} ↔ {c.sistema.descricao}</td>
-                <td style={{ textAlign: 'right' }}><Valor c={assinado(c.extrato)} /> / <Valor c={assinado(c.sistema)} /></td><td style={{ fontSize: '.75rem', color: 'var(--amber)', textAlign: 'right' }}>{c.motivo}</td></tr>
+                <td style={{ textAlign: 'right' }}><Valor c={assinado(c.extrato)} /> / <Valor c={assinado(c.sistema)} /></td><td style={{ fontSize: '.75rem', color: 'var(--amber)', textAlign: 'right' }}>{c.motivo}{' '}
+                  <button className={`btn btn-sm ${confirmadas.has(c.sistema.id) ? 'btn-primary' : 'btn-ghost'}`} aria-pressed={confirmadas.has(c.sistema.id)} onClick={() => alternarConfirmada(c.sistema.id)}>
+                    {confirmadas.has(c.sistema.id) ? 'Confirmada ✓' : 'Confirmar'}
+                  </button></td></tr>
             ))}
           </Grupo>
 
           <Grupo titulo={`Conciliados (${t.conciliados})`} vazio="Nenhum lançamento conciliado ainda." fechado>
             {calc.resultado.conciliados.map((c, k) => (
-              <tr key={`c${k}`}><td>{dataBr(c.extrato.data)}</td><td>{c.extrato.descricao} ↔ {c.sistema.descricao}</td><td style={{ textAlign: 'right' }}><Valor c={assinado(c.extrato)} /></td><td style={{ fontSize: '.75rem', color: 'var(--green)', textAlign: 'right' }}>✓{c.dias ? ` ${c.dias} dia(s)` : ''}</td></tr>
+              <tr key={`c${k}`}><td>{dataBr(c.extrato.data)}</td><td>{c.extrato.descricao} ↔ {c.sistema.descricao}</td><td style={{ textAlign: 'right' }}><Valor c={assinado(c.extrato)} /></td><td style={{ fontSize: '.75rem', color: 'var(--green)', textAlign: 'right' }}>✓{c.dias ? ` ${c.dias} dia(s)` : ''}{c.sistema.conciliacaoId ? ' · já salva' : ''}</td></tr>
             ))}
           </Grupo>
         </>
+      )}
+
+      {historico.disponivel && historico.carregado && (
+        <div className="card panel">
+          <div className="panel-head"><h3>Conciliações salvas · {conta?.nome}</h3></div>
+          {historico.erro && <div style={{ color: 'var(--red)', fontSize: '.8rem' }}>{historico.erro}</div>}
+          {!historico.itens.length ? (
+            <div style={{ fontSize: '.8rem', color: 'var(--muted)' }}>Nenhuma conciliação salva para esta conta.</div>
+          ) : (
+            <table className="tbl" style={{ fontSize: '.82rem' }}>
+              <thead><tr><th>Período</th><th>Situação</th><th style={{ textAlign: 'right' }}>Diferença</th><th style={{ textAlign: 'right' }}>Baixas</th><th /></tr></thead>
+              <tbody>
+                {historico.itens.map((h) => (
+                  <tr key={h.id}>
+                    <td>{dataBr(h.periodo_de)} a {dataBr(h.periodo_ate)}</td>
+                    <td style={{ color: h.status === 'conciliada' ? 'var(--green)' : 'var(--amber)' }}>{ROTULO_STATUS[h.status] || h.status}</td>
+                    <td style={{ textAlign: 'right' }}>{h.diferenca == null ? '—' : fmt(Math.round(Number(h.diferenca) * 100))}</td>
+                    <td style={{ textAlign: 'right' }}>{h.qtd_baixas}</td>
+                    <td style={{ textAlign: 'right' }}><button className="btn btn-ghost btn-sm" onClick={() => desfazer(h)}>Desfazer</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       )}
     </div>
   )

@@ -357,7 +357,7 @@ export default function FinanceiroV2() {
       </div>
 
       {aba === 'analista' && <AnalistaFinanceiro fin={fin} loading={loading} onIrConciliacao={() => setAba('conciliacao')} />}
-      {aba === 'conciliacao' && <ConciliacaoBancaria fin={fin} onLancar={lancarDoExtrato} />}
+      {aba === 'conciliacao' && <ConciliacaoBancaria fin={fin} organizacaoId={oid} onLancar={lancarDoExtrato} onSalvo={carregar} />}
 
       {aba === 'lancamentos' && (<>
       <div className="kpi-grid">

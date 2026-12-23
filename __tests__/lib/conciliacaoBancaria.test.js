@@ -68,3 +68,19 @@ describe('conciliação bancária', () => {
     expect(saldoFinalOfx('sem saldo')).toBeNull()
   })
 })
+
+describe('conciliação salva antes', () => {
+  it('baixa já conciliada não vira pendência nem é marcada de novo', async () => {
+    const { baixasParaSalvar, resumoParaSalvar } = await import('../../src/sistemas/financeiro/conciliacaoBancaria')
+    const bx = baixas.map((b) => (b.id === 'b1' || b.id === 'b4' ? { ...b, conciliacaoId: 'antiga' } : b))
+    const movs = movimentosDaConta({ titulos, baixas: bx, contaId: 'banco' })
+    const r = conciliar({ extrato, movimentos: movs })
+    expect(r.soNoSistema.map((m) => m.id)).toEqual([]) // b4 já conciliada antes
+    expect(r.totais.jaConciliados).toBe(1)
+    expect(baixasParaSalvar(r)).toEqual(['b2'])
+    expect(baixasParaSalvar(r, new Set(['b3']))).toEqual(['b2', 'b3'])
+    const res = resumoParaSalvar(r, new Set(['b3']))
+    expect(res.sugeridos).toBe(0)
+    expect(res.pendenciasExtrato[0].valor).toBe(-1590)
+  })
+})
