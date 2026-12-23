@@ -162,3 +162,22 @@
 - MCP `integracao/mcp-l-sistema` (10 ferramentas, login do usuário, testado com a org QA). Skill `l-sistema` e agentes ls-lanchonete/estoque-pdv/financeiro/portal/integracao.
 - Separação etapa 1: `src/sistemas/portal` e `src/sistemas/lanchonete` com index.js público; contratos em docs/integracoes.md. Próximo: estoque-pdv e financeiro, depois build/deploy por sistema.
 - Pendente: aplicar 029 no remoto e então deploy.
+
+## 2026-12-22 — Pagamento no catálogo, upgrade do PDV/pedidos, Pix por empresa e data de retirada
+- Separação etapa 2 (`20fa4a3`): `src/sistemas/estoque-pdv` e `src/sistemas/financeiro` com `index.js`/`regras.js`.
+- 030: `modulos_precos` legível por anon. 031: pagamento no catálogo (`catalogo_pagamentos`, RPCs anon de formas/informar pagamento/acompanhar) e rota pública `/pedido/:id`.
+- Tour de boas-vindas no primeiro acesso; P1/P2 do caixa do PDV (categorias, mais vendidos, contas abertas no topo) e do /pedidos (período Hoje, contadores, colunas, pagamento recolhido).
+- 032/033: contas padrão Caixa e Banco/Pix para toda empresa e trigger que preenche `conta_id` nulo em `titulo_baixas` (corrige o erro ao dar baixa no Financeiro).
+- 034: tela Pagamentos e Pix (chave, tipo, titular, banco), pagamento pelo QR da mesa e acompanhamento em tempo real (broadcast `pedido:<id>`).
+- Caixa: calculadora de troco com valores rápidos; Pix do PDV usa os dados da empresa.
+- 035: data de retirada/entrega (`vendas.agendado_para`, Não usar/Opcional/Obrigatório + antecedência), validada no servidor; aparece no painel, cozinha e acompanhamento, e a equipe pode alterar.
+- Manual interativo com guia para confeitaria/bolo de pote (artifact privado do dono).
+
+## 2026-12-23 — Analista financeiro, conciliação bancária e merge na main
+- Financeiro ganhou abas: Lançamentos · Saúde e alertas (analista) · Conciliação bancária.
+- Analista (`analistaFinanceiro.js`): nota 0–100 por 5 pilares (limitada quando há alerta crítico), 14 indicadores (margens, ponto de equilíbrio, liquidez, cobertura de caixa, runway, inadimplência, atraso médio), DRE gerencial, projeção de 3 meses, alertas com ação e perguntas por palavra-chave. Não substitui o contador.
+- Conciliação (`conciliacaoBancaria.js`): extrato OFX/CSV × baixas da conta, tolerância de 3 dias, sugestões (data distante ou líquido de taxa), "Lançar no sistema" preenche o lançamento, diagnóstico de saldo e exportação CSV para o contador.
+- 036: `conciliacoes_bancarias` (só leitura via RLS), `titulo_baixas.conciliacao_id/conciliado_em`, RPCs `financeiro_salvar_conciliacao`/`financeiro_desfazer_conciliacao`. Baixa conciliada não volta como pendência; histórico por conta com Desfazer. Sem a 036 o botão Salvar fica desativado.
+- 035 e 036 aplicadas no remoto e validadas por E2E (desktop e celular); prints da Autoajuda regerados; 300 testes, build ok. Publicado em produção pelo dono; `main` atualizada por fast-forward até `5ad1b14`.
+- Resíduo de QA: um registro `desfeita` em `conciliacoes_bancarias` da org QA (tabela sem política de delete).
+- Próximos: avaliar sinal de encomenda (50%) e validade/lote por produto, apontados como limites no manual.
