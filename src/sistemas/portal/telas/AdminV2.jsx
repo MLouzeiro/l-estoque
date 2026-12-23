@@ -23,6 +23,7 @@ import {
 import { calcularMensalidade } from '../precificacao'
 import { criarConvite, removerConvite, vincularUsuarioEmpresa } from '../../../services/usuarioEmpresaService'
 import { permissoesParaMapa } from '../../../utils/permissoes'
+import UsoEmpresas from './UsoEmpresas'
 
 const STATUS_OPTIONS = [
   { key: 'ativo', label: 'Ativo', color: 'green' },
@@ -526,7 +527,7 @@ export default function AdminV2() {
     <>
       <PageHead
         title="Super Admin"
-        sub="Empresas, módulos contratados, usuários e novos clientes"
+        sub="Empresas, uso do sistema, módulos contratados, usuários e novos clientes"
         actions={(
           <>
             <button className="btn btn-ghost" onClick={() => setAba('planos')}>Planos e preços</button>
@@ -544,9 +545,14 @@ export default function AdminV2() {
 
       <div className="seg" style={{ margin: '4px 0 12px', flexWrap: 'wrap' }}>
         <button className={aba === 'empresas' ? 'on' : ''} onClick={() => setAba('empresas')}>Empresas ({empresas.length})</button>
+        <button className={aba === 'uso' ? 'on' : ''} onClick={() => setAba('uso')}>Uso e alertas</button>
         <button className={aba === 'solicitacoes' ? 'on' : ''} onClick={() => setAba('solicitacoes')}>Solicitações de adesão{novasSolic ? ` (${novasSolic} novas)` : ''}</button>
         <button className={aba === 'planos' ? 'on' : ''} onClick={() => setAba('planos')}>Planos e preços</button>
       </div>
+
+      {aba === 'uso' && (
+        <UsoEmpresas empresas={empresas} onEditar={setEditando} onAcessar={acessarComo} />
+      )}
 
       {aba === 'planos' && (
         <PlanosPrecos planos={planos} precos={precos} onPrecos={setPrecos} onPlanos={() => listarPlanosAdmin().then(setPlanos)} />

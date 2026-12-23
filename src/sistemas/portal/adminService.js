@@ -259,3 +259,14 @@ export async function atualizarSolicitacao(id, { status, observacao, organizacao
   if (error) throw traduzir(error, "Não foi possível atualizar a solicitação.");
   return true;
 }
+
+/** Uso das empresas (migration 038). disponivel=false sem a migration. */
+export async function obterUsoEmpresas() {
+  const { data, error } = await supabase.rpc("admin_uso_empresas");
+  if (error) {
+    if (["PGRST202", "42883"].includes(String(error.code || ""))) return { disponivel: false };
+    if (String(error.code || "") === "42501") throw new Error("Sem permissão. Só o Super Admin pode ver o uso das empresas.");
+    throw new Error("Não foi possível carregar o uso das empresas.");
+  }
+  return { disponivel: true, ...(data || {}) };
+}

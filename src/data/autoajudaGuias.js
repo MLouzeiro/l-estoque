@@ -1113,10 +1113,10 @@ export const GUIAS_AUTOAJUDA = [
     rota: '/admin',
     rotas: ['/admin', '/quero-assinar', '/admin/planos', '/admin/empresas'],
     titulo: 'Super Admin & novos clientes',
-    subtitulo: 'Empresas, módulos contratados, usuários e solicitações de adesão',
+    subtitulo: 'Empresas, uso e alertas, módulos contratados, usuários e solicitações de adesão',
     resumo:
       'Só o usuário Super Admin vê esta tela. Nela você cria e edita empresas, escolhe os módulos contratados, cria usuários com cargo e permissões e acompanha quem pediu para assinar pela página pública Quero assinar.',
-    palavrasChave: ['admin', 'super admin', 'empresa', 'cliente', 'modulos', 'usuario', 'permissao', 'adesao', 'assinar', 'lead', 'plano', 'personalizado', 'preco', 'mensalidade', 'apresentacao'],
+    palavrasChave: ['admin', 'super admin', 'empresa', 'cliente', 'modulos', 'usuario', 'permissao', 'adesao', 'assinar', 'lead', 'plano', 'personalizado', 'preco', 'mensalidade', 'apresentacao', 'uso', 'usabilidade', 'engajamento', 'churn', 'cancelamento', 'parou de usar', 'alertas', 'retencao'],
     prints: [
       {
         src: '/ajuda/prints/quero-assinar.png',
@@ -1143,6 +1143,10 @@ export const GUIAS_AUTOAJUDA = [
         detalhe: 'Na aba Planos e preços, crie ou edite pacotes (nome, valor e módulos incluídos) e defina o preço de cada módulo avulso. Na empresa, escolha um pacote, o plano Personalizado (paga por módulo) ou deixe sem plano; módulos marcados fora do pacote são somados como avulsos. O resumo mostra a mensalidade, e o campo Valor mensal fixo substitui o cálculo quando houver negociação.',
       },
       {
+        titulo: 'Acompanhar o uso das empresas',
+        detalhe: 'Na aba Uso e alertas, veja quantas empresas estão Ativas (uso nos últimos 7 dias), Esfriando (8 a 14 dias), Em risco (até 30), Paradas (mais de 30) ou que Nunca usaram. O quadro "O que está sendo usado" mostra quantas empresas usaram cada módulo em 30 dias sobre as que contratam. Em "Alertas e o que fazer", cada alerta traz as estratégias de ação e os botões Chamar no WhatsApp e Abrir empresa. Na tabela Uso por empresa, clique numa linha para ver a atividade por área, o último login e as estratégias. Precisa da migration 038.',
+      },
+      {
         titulo: 'Ver quem quer assinar',
         detalhe: 'Divulgue o link /quero-assinar (também aparece no login como "Ainda não é cliente? Quero assinar"). Cada pedido entra em Solicitações de adesão; mude o status para Em contato e, quando fechar, clique em Criar empresa: o e-mail vira convite de Dono.',
       },
@@ -1155,6 +1159,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Dá para cobrar um pacote e mais alguns módulos?',
         resposta: 'Sim. Escolha o pacote e marque os módulos extras na aba Módulos: cada extra soma o preço avulso definido em Planos e preços. Para um valor combinado, preencha Valor mensal fixo.',
+      },
+      {
+        pergunta: 'Como sei que uma empresa parou de usar o sistema?',
+        resposta: 'Em Super Admin → Uso e alertas. A situação vem da última atividade registrada (vendas, pedidos, estoque, financeiro, CRM, contratos, OS): sem nada há mais de 30 dias aparece como Parou de usar, com alerta crítico e o passo a passo para reativar. Também há alertas de uso que caiu mais de 50%, módulo contratado sem uso, assinatura atrasada e só 1 usuário. A nota de engajamento (0 a 100) soma recência, volume, módulos em uso e pessoas que entraram.',
       },
       {
         pergunta: 'O Super Admin vê todos os módulos?',

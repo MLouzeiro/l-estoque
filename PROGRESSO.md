@@ -186,3 +186,8 @@
 - Telas: opção "Sinal da encomenda" no bloco de data de retirada; aviso do sinal no checkout; Pix do sinal + "Já paguei o sinal" no /pedido/:id; no painel, etiqueta do sinal, alerta e botão "Confirmar sinal" antes de aceitar.
 - SQL validado com parser e compilação em Postgres local; 037 aplicada no remoto e E2E completo OK (config, checkout, aviso, confirmação, Financeiro, restante, cancelamento, bloqueios de segurança). Prints regerados; 308 testes.
 - Em aberto: "Aceitar sem sinal" não existe (só confirmar sinal ou cancelar); "troco para" ainda é conferido contra o total.
+## 2026-12-23 — Painel de uso das empresas (038)
+- Super Admin ganhou a aba "Uso e alertas": empresas ativas/esfriando/em risco/paradas/nunca usaram, engajamento 0–100 (recência 40, volume 25, módulos em uso 20, pessoas 15), adoção por módulo (usam/contratam em 30 dias), alertas com estratégias de ação (parada, queda >50%, módulo sem uso, inadimplência, 1 usuário, oportunidade de upsell), WhatsApp e detalhe por empresa.
+- 038: RPC `admin_uso_empresas()` somente leitura, só super_admin (checagem com coalesce), conta atividade por tabela em SQL dinâmico com nomes fixos e ignora tabela/coluna ausente. Validada em Postgres local com tabelas de exemplo (bloqueio de não-admin, tabelas ausentes, filtro do catálogo, logins sem o super_admin).
+- Visual conferido com prévia local e dados de exemplo (o usuário QA não é super_admin). Pendente: aplicar a 038 e conferir com dados reais logado como Super Admin.
+- Limitação: "último login" só muda no login; quem fica com a sessão aberta aparece pela atividade, não pelo login.
