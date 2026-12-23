@@ -16,6 +16,7 @@ import {
 } from "../services/pedidoService";
 import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../utils/pix";
 import { formatarAgendamento, minimoAgendamento, paraInputLocal, validarAgendamento } from "../utils/agendamento";
+import { calcularSinal } from "../utils/sinalEncomenda";
 import {
   FORMAS_CATALOGO,
   lembrarPedido,
@@ -243,6 +244,7 @@ export default function Catalogo() {
           });
 
       const totalPedido = Number(pedido.total || 0);
+      const sinalPedido = Number(pedido.sinal_valor || 0);
       const pixData = gerarPix(pedido, totalPedido);
       lembrarPedido(window.localStorage, pedido.venda_id);
 
@@ -274,7 +276,7 @@ export default function Catalogo() {
             ? 'PIX (aguardando)'
             : `${rotuloForma(formaPagamento)} na ${formaEntrega === 'entrega' ? 'entrega' : 'retirada'}${trocoOk.valor ? ` (troco para ${formatBRL(trocoOk.valor)})` : ''}`;
       const telefoneLinha = telefone ? `\n*Telefone:* ${telefone}` : '';
-      const msgZap = `*NOVO PEDIDO ${mesa ? 'NA MESA' : 'ONLINE'}!*\nPedido: #${pedido.venda_id.slice(0, 6)}\n\n*Cliente:* ${nome}${telefoneLinha}\n${localPedido}\n\n*Itens:*\n${resumoItens}\n\n*Total:* ${formatBRL(totalPedido)}\n*Pagamento:* ${textoPagamentoZap}\n\n_Enviado pelo Catálogo Online_`;
+      const msgZap = `*NOVO PEDIDO ${mesa ? 'NA MESA' : 'ONLINE'}!*\nPedido: #${pedido.venda_id.slice(0, 6)}\n\n*Cliente:* ${nome}${telefoneLinha}\n${localPedido}\n\n*Itens:*\n${resumoItens}\n\n*Total:* ${formatBRL(totalPedido)}${sinalPedido > 0 ? `\n*Sinal (Pix):* ${formatBRL(sinalPedido)} · restante ${formatBRL(totalPedido - sinalPedido)} na ${formaEntrega === 'entrega' ? 'entrega' : 'retirada'}` : ''}\n*Pagamento:* ${textoPagamentoZap}\n\n_Enviado pelo Catálogo Online_`;
 
       const numeroLoja = empresa.telefone;
       let linkZap = null;
@@ -297,7 +299,10 @@ export default function Catalogo() {
         setCarrinho([]);
         setObservacoes("");
       }
-      if (usarForma && formaPagamento === 'pix' && pixData.codigo) {
+      if (sinalPedido > 0) {
+        // encomenda com sinal: o Pix do sinal fica na página do pedido
+        irParaAcompanhamento(pedido.venda_id);
+      } else if (usarForma && formaPagamento === 'pix' && pixData.codigo) {
         setEtapa('pagamento');
       } else if (mesa || usarForma) {
         irParaAcompanhamento(pedido.venda_id);
@@ -593,6 +598,14 @@ export default function Catalogo() {
                       ? `Pedidos com pelo menos ${opcoesAgenda.antecedencia_horas >= 24 ? `${opcoesAgenda.antecedencia_horas / 24} dia(s)` : `${opcoesAgenda.antecedencia_horas} h`} de antecedência: a partir de ${formatarAgendamento(minimoAgendamento(opcoesAgenda.antecedencia_horas))}.`
                       : opcoesAgenda.modo === 'opcional' ? 'Deixe em branco para o quanto antes.' : 'Escolha quando vai buscar.'}
                   </p>
+                  {opcoesAgenda.sinal_percentual > 0 && agendadoPara && totalCarrinho > 0 && (() => {
+                    const { sinal, restante } = calcularSinal(totalCarrinho, opcoesAgenda.sinal_percentual);
+                    return (
+                      <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900" role="note">
+                        Encomenda com sinal de {opcoesAgenda.sinal_percentual}%: <b>{formatBRL(sinal)}</b> por Pix agora{restante > 0 ? <> e <b>{formatBRL(restante)}</b> na {formaEntrega === 'entrega' ? 'entrega' : 'retirada'}</> : null}.
+                      </p>
+                    );
+                  })()}
                 </div>
               )}
 

@@ -26,8 +26,10 @@ import {
   cancelarPedido,
   carregarPainelPedidos,
   confirmarPagamentoPedido,
+  confirmarSinalPedido,
   definirAgendamentoPedido,
 } from "../services/pedidoService";
+import { sinalAguardandoConfirmacao, situacaoSinal, valorAReceber } from "../utils/sinalEncomenda";
 import EncomendasCatalogo from "../components/pedidos/EncomendasCatalogo";
 import { formatarAgendamento, inputLocalParaIso, paraInputLocal, rotuloAgendamento, situacaoAgendamento } from "../utils/agendamento";
 
@@ -214,6 +216,15 @@ function proximaAcao(pedido) {
       return { tipo: "confirmar", label: pixAguardandoConfirmacao(pedido) ? "Confirmar Pix recebido" : "Receber pagamento", confirmacao: CONFIRMA_PAGAMENTO_MESA, Icone: CheckCircle };
     }
   }
+  const sinal = situacaoSinal(pedido);
+  if (sinal && !sinal.pago && STATUS_PENDENTES.includes(status) && pedido.origem === "online") {
+    return {
+      tipo: "sinal",
+      label: sinal.informado ? "Confirmar sinal recebido" : "Confirmar sinal",
+      confirmacao: `Confirma que recebeu o sinal de ${fmtBRL(sinal.valor)}? Ele entra no Financeiro e o restante (${fmtBRL(sinal.restante)}) fica para a retirada.`,
+      Icone: CheckCircle,
+    };
+  }
   if (STATUS_PENDENTES.includes(status)) {
     const aceitarOnline = pedido.origem === "online" && status !== "pendente_pagamento";
     return {
@@ -341,6 +352,13 @@ export default function GerenciarPedidos() {
             }
           }
         }
+        if (payload?.eventType === "UPDATE" && sinalAguardandoConfirmacao(payload.new)) {
+          const anterior = pedidosRef.current.find((p) => p.id === payload.new.id);
+          if (!anterior || !sinalAguardandoConfirmacao(anterior)) {
+            tocarAlertaCaixa();
+            setAlertaPix({ id: payload.new.id, cliente: payload.new.cliente, total: payload.new.sinal_valor, sinal: true });
+          }
+        }
         if (payload?.eventType === "INSERT" && payload.new?.origem === "online") {
           tocarAlertaCaixa();
           if ("Notification" in window && Notification.permission === "granted") {
@@ -371,12 +389,18 @@ export default function GerenciarPedidos() {
     if (acao.confirmacao) {
       if (!window.confirm(acao.confirmacao)) return;
     } else if (acao.tipo === "confirmar") {
-      if (!window.confirm("Confirmar o pagamento e baixar o estoque deste pedido?")) return;
+      const sinalPago = situacaoSinal(pedido)?.pago;
+      const texto = sinalPago
+        ? `Sinal já recebido. Confirmar o restante de ${fmtBRL(valorAReceber(pedido))} e baixar o estoque deste pedido?`
+        : "Confirmar o pagamento e baixar o estoque deste pedido?";
+      if (!window.confirm(texto)) return;
     }
 
     setAcaoId(pedido.id);
     try {
-      if (acao.tipo === "confirmar") {
+      if (acao.tipo === "sinal") {
+        await confirmarSinalPedido(pedido.id, "pix");
+      } else if (acao.tipo === "confirmar") {
         if (pedidoDeMesa(pedido)) {
           await confirmarPagamentoPedido(pedido.id);
         } else if (pedido.origem === "online" && statusEfetivo(pedido) !== "pendente_pagamento") {
@@ -570,9 +594,24 @@ export default function GerenciarPedidos() {
               </span>
               {pedido.pagamento_status !== "pago" && Number(pedido.pagamento_detalhes?.troco_para) > 0 && (
                 <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
-                  Troco para {fmtBRL(pedido.pagamento_detalhes.troco_para)} ({fmtBRL(Number(pedido.pagamento_detalhes.troco_para) - Number(pedido.total))})
+                  Troco para {fmtBRL(pedido.pagamento_detalhes.troco_para)} ({fmtBRL(Number(pedido.pagamento_detalhes.troco_para) - valorAReceber(pedido))})
                 </span>
               )}
+              {(() => {
+                const s = situacaoSinal(pedido);
+                if (!s) return null;
+                const cor = s.pago
+                  ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200"
+                  : s.informado
+                    ? "animate-pulse bg-amber-400 text-black"
+                    : "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200";
+                const texto = s.pago
+                  ? `Sinal ${fmtBRL(s.valor)} pago · restante ${fmtBRL(s.restante)}`
+                  : s.informado
+                    ? `Cliente informou o sinal de ${fmtBRL(s.valor)}: confira`
+                    : `Sinal ${fmtBRL(s.valor)} aguardando`;
+                return <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${cor}`}>{texto}</span>;
+              })()}
               {pixAguardandoConfirmacao(pedido) && (
                 <span className="animate-pulse rounded-full bg-amber-400 px-2 py-0.5 text-xs font-black text-black">
                   Cliente informou Pix: confira
@@ -681,7 +720,7 @@ export default function GerenciarPedidos() {
           <div className="mb-4 flex flex-col gap-2 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 text-amber-900 sm:flex-row sm:items-center dark:bg-amber-500/10 dark:text-amber-200">
             <Bell size={20} className="animate-bounce" />
             <p className="flex-1 text-sm font-bold">
-              {alertaPix.cliente || "Cliente"} avisou que pagou o Pix de {fmtBRL(alertaPix.total)} (pedido {numeroPedido(alertaPix.id)}). Confira no app do banco e clique em "Confirmar Pix recebido".
+              {alertaPix.cliente || "Cliente"} avisou que pagou o {alertaPix.sinal ? "sinal" : "Pix"} de {fmtBRL(alertaPix.total)} (pedido {numeroPedido(alertaPix.id)}). Confira no app do banco e clique em "{alertaPix.sinal ? "Confirmar sinal recebido" : "Confirmar Pix recebido"}".
             </p>
             <button
               type="button"

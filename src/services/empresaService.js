@@ -4,6 +4,7 @@ import { normalizarFoodConfig } from "../sistemas/lanchonete/regras";
 import { normalizarFormasCatalogo } from "../utils/pagamentoCatalogo";
 import { validarChavePix } from "../utils/pix";
 import { normalizarOpcoesAgendamento } from "../utils/agendamento";
+import { normalizarPercentualSinal } from "../utils/sinalEncomenda";
 
 export async function listarEmpresas() {
   const { data, error } = await supabase
@@ -223,4 +224,29 @@ export async function salvarConfigAgendamento(organizacaoId, { modo, antecedenci
   if (error) throw new Error("Não foi possível salvar a configuração de encomendas.");
   if (!data || data.length === 0) throw new Error("Somente o administrador da empresa pode alterar esta configuração.");
   return cfg;
+}
+
+/** Sinal das encomendas (migration 037). disponivel=false sem a migration. */
+export async function obterConfigSinal(organizacaoId) {
+  if (!organizacaoId) throw new Error("Empresa inválida.");
+  const { data, error } = await supabase
+    .from("organizacoes")
+    .select("catalogo_sinal_percentual")
+    .eq("id", organizacaoId)
+    .maybeSingle();
+  if (error) return { percentual: 0, disponivel: false };
+  return { percentual: normalizarPercentualSinal(data?.catalogo_sinal_percentual), disponivel: true };
+}
+
+export async function salvarConfigSinal(organizacaoId, percentual) {
+  if (!organizacaoId) throw new Error("Empresa inválida.");
+  const pct = normalizarPercentualSinal(percentual);
+  const { data, error } = await supabase
+    .from("organizacoes")
+    .update({ catalogo_sinal_percentual: pct })
+    .eq("id", organizacaoId)
+    .select("id");
+  if (error) throw new Error("Não foi possível salvar o sinal das encomendas.");
+  if (!data || data.length === 0) throw new Error("Somente o administrador da empresa pode alterar esta configuração.");
+  return pct;
 }

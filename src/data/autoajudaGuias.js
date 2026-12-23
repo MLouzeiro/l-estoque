@@ -897,7 +897,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Pedidos do catálogo, mesas, PDV, delivery e retirada em um painel unificado, além de relatórios',
     resumo:
       'Receba pedidos do catálogo online e acompanhe vendas de todos os canais no painel de Pedidos, com etapas de preparo, entrega, retirada e mesas, filtros e histórico legado somente leitura.',
-    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas', 'delivery', 'retirada', 'status', 'cozinha', 'entrega', 'balcao', 'mesa', 'qr', 'comanda', 'senha', 'imprimir', 'viagem', 'pix', 'pagamento', 'troco', 'dinheiro', 'cartao', 'caixa', 'acompanhar', 'ja paguei', 'encomenda', 'agendamento', 'data de retirada', 'bolo'],
+    palavrasChave: ['catalogo', 'cardapio', 'pizzaria', 'opcoes', 'pedido', 'relatorio', 'exportar', 'vendas', 'delivery', 'retirada', 'status', 'cozinha', 'entrega', 'balcao', 'mesa', 'qr', 'comanda', 'senha', 'imprimir', 'viagem', 'pix', 'pagamento', 'troco', 'dinheiro', 'cartao', 'caixa', 'acompanhar', 'ja paguei', 'encomenda', 'agendamento', 'data de retirada', 'bolo', 'sinal', 'entrada', 'adiantamento', '50%'],
     prints: [
       {
         src: '/ajuda/prints/pedidos.png',
@@ -930,6 +930,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         titulo: 'Receba encomendas com data de retirada',
         detalhe: 'No bloco "Data de retirada no catálogo", no topo de Catálogo & Pedidos, toque em "Editar" e escolha Não usar, Opcional ou Obrigatório, além da antecedência mínima (por exemplo, 1 dia antes). O cliente passa a escolher o dia e o horário em que vai retirar ou receber o pedido. No painel, o pedido ganha a etiqueta "Retirada: sex, 25/12 às 15:00" (amarela se for hoje, vermelha se já passou), que também aparece na tela da cozinha, no cupom impresso e na página de acompanhamento do cliente. Para pedidos por telefone ou WhatsApp, use "Definir data de retirada" no próprio pedido.',
+      },
+      {
+        titulo: 'Cobre sinal nas encomendas',
+        detalhe: 'No mesmo bloco "Data de retirada no catálogo", escolha em "Sinal da encomenda" quanto o cliente paga antes: Sem sinal, 30%, 50% ou 100%. O sinal vale para pedidos com data de retirada. O cliente vê o valor do sinal e do restante ao pedir, e a página do pedido mostra o Pix do sinal com o botão "Já paguei o sinal". No painel, o pedido mostra a etiqueta "Sinal R$ ... aguardando" e o botão "Confirmar sinal". Ao confirmar, o sinal entra no Financeiro como "Sinal de encomenda" e, ao aceitar o pedido ou receber o pagamento, o sistema registra só o restante. Cancelar o pedido estorna o sinal no Financeiro.',
       },
       {
         titulo: 'Confira o Pix quando o cliente avisar',
@@ -972,6 +976,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Como recebo encomendas para outro dia (bolos, tortas)?',
         resposta: 'Ligue a "Data de retirada no catálogo" em Catálogo & Pedidos, como Opcional ou Obrigatório, e defina a antecedência mínima. O cliente escolhe o dia e o horário ao finalizar o pedido, e o sistema recusa datas antes da antecedência. O pedido mostra a data no painel, na cozinha e no cupom; dá para alterar ou remover em "Alterar data de retirada".',
+      },
+      {
+        pergunta: 'Como cobro sinal de 50% na encomenda?',
+        resposta: 'Em Catálogo & Pedidos, no bloco "Data de retirada no catálogo", toque em Editar e escolha "Sinal de 50%" em "Sinal da encomenda". Pedidos com data de retirada passam a pedir o sinal por Pix. Quando o dinheiro cair, clique em "Confirmar sinal" no pedido: ele entra no Financeiro e a etiqueta mostra o restante. Depois, "Aceitar pedido" ou "Receber pagamento" registra só o restante.',
       },
       {
         pergunta: 'Como o cliente acompanha o pedido?',

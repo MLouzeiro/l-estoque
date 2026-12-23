@@ -227,6 +227,6 @@ describe('pedido do catálogo com data de retirada (035)', () => {
 
   it('opcoesAgendamentoCatalogo cai para desligado sem a migration', async () => {
     state.respostas = [falha('PGRST202')]
-    expect(await opcoesAgendamentoCatalogo(ORG)).toEqual({ modo: 'desligado', antecedencia_horas: 0 })
+    expect(await opcoesAgendamentoCatalogo(ORG)).toEqual({ modo: 'desligado', antecedencia_horas: 0, sinal_percentual: 0 })
   })
 })

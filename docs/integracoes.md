@@ -43,6 +43,7 @@ Regras:
 | `vendas.agendado_para`, `organizacoes.catalogo_agendamento`/`catalogo_agendamento_horas` | colunas (035) | Catálogo & Pedidos > "Data de retirada no catálogo"; catálogo (`criar_pedido_catalogo_v3`); painel (`pedido_definir_agendamento`) | Painel, cozinha (também encomendas com mais de 24 h), cupom, `/pedido/:id` |
 | `catalogo_opcoes_agendamento` | RPC (anon) | Catálogo | modo e antecedência; sem a 035 o catálogo segue na v2 |
 | `conciliacoes_bancarias`, `titulo_baixas.conciliacao_id` | tabela + colunas (036) | Financeiro > Conciliação bancária (`financeiro_salvar_conciliacao`, `financeiro_desfazer_conciliacao`) | Financeiro (baixa já conciliada não volta como pendência); sem a 036 a conciliação funciona sem salvar |
+| `vendas.sinal_*`, `organizacoes.catalogo_sinal_percentual` | colunas + RPCs (037) | Catálogo & Pedidos (Sinal da encomenda, Confirmar sinal), catálogo e /pedido/:id (`catalogo_informar_sinal`) | Financeiro (título "Sinal de encomenda"; venda lança só o restante); sem a 037 a opção não aparece |
 | `acompanhar_pedido_publico` + broadcast Realtime `pedido:<id>` (evento `pedido_atualizado`, só id/status) | RPC (anon) + gatilho 034 | banco (ao mudar a venda online) | `/pedido/:id` recarrega pela RPC; polling de 10 s como reserva |
 
 ## Integrações externas

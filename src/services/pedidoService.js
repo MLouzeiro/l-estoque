@@ -1,4 +1,5 @@
 import { normalizarOpcoesAgendamento } from "../utils/agendamento";
+import { normalizarPercentualSinal } from "../utils/sinalEncomenda";
 import { supabase } from "../lib/supabaseClient";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -357,8 +358,33 @@ export async function criarPedidoCatalogo({
 export async function opcoesAgendamentoCatalogo(organizacaoId) {
   const orgId = validarUuid(organizacaoId, "Catálogo inválido.");
   const { data, error } = await supabase.rpc("catalogo_opcoes_agendamento", { p_organizacao_id: orgId });
-  if (error || !data) return { modo: "desligado", antecedencia_horas: 0 };
-  return normalizarOpcoesAgendamento(data);
+  if (error || !data) return { modo: "desligado", antecedencia_horas: 0, sinal_percentual: 0 };
+  // sinal_percentual só existe com a migration 037
+  return { ...normalizarOpcoesAgendamento(data), sinal_percentual: normalizarPercentualSinal(data.sinal_percentual) };
+}
+
+/** Cliente avisa que pagou o sinal da encomenda (a loja confere e confirma). */
+export async function informarSinalCatalogo(vendaId) {
+  const id = validarUuid(vendaId, "Pedido inválido.");
+  const { data, error } = await supabase.rpc("catalogo_informar_sinal", { p_venda_id: id });
+  if (error) {
+    throw new Error(error.code === "P0001" && error.message
+      ? String(error.message)
+      : "Não foi possível avisar a loja. Tente novamente.");
+  }
+  return data || null;
+}
+
+/** Equipe confirma o sinal recebido: lança "Sinal de encomenda" no Financeiro. */
+export async function confirmarSinalPedido(vendaId, forma = "pix") {
+  const id = validarUuid(vendaId, "Pedido inválido.");
+  const { data, error } = await supabase.rpc("pedido_confirmar_sinal", { p_venda_id: id, p_forma: forma || "pix" });
+  if (error) {
+    if (error.code === "P0001" && error.message) throw new Error(String(error.message));
+    if (["PGRST202", "42883"].includes(String(error.code || ""))) throw new Error("Aplique a migration 037 para usar o sinal.");
+    throw new Error("Não foi possível confirmar o sinal.");
+  }
+  return data || null;
 }
 
 /** Equipe define, altera ou limpa (null) a data de retirada/entrega do pedido. */
