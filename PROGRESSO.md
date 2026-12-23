@@ -180,4 +180,9 @@
 - 036: `conciliacoes_bancarias` (só leitura via RLS), `titulo_baixas.conciliacao_id/conciliado_em`, RPCs `financeiro_salvar_conciliacao`/`financeiro_desfazer_conciliacao`. Baixa conciliada não volta como pendência; histórico por conta com Desfazer. Sem a 036 o botão Salvar fica desativado.
 - 035 e 036 aplicadas no remoto e validadas por E2E (desktop e celular); prints da Autoajuda regerados; 300 testes, build ok. Publicado em produção pelo dono; `main` atualizada por fast-forward até `5ad1b14`.
 - Resíduo de QA: um registro `desfeita` em `conciliacoes_bancarias` da org QA (tabela sem política de delete).
-- Próximos: avaliar sinal de encomenda (50%) e validade/lote por produto, apontados como limites no manual.
+- Próximos: validade/lote por produto, apontado como limite no manual.
+## 2026-12-23 — Sinal da encomenda (037)
+- 037: `organizacoes.catalogo_sinal_percentual` (Sem sinal/30/50/100%), `vendas.sinal_valor/sinal_informado_em/sinal_pago_em/sinal_forma` protegidos por trigger (só RPC), RPCs `catalogo_informar_sinal` (anon) e `pedido_confirmar_sinal`. Sinal vira título "Sinal de encomenda" (`<venda>:sinal`) já quitado; `sync_vendas_para_titulo`, `pedido_confirmar_pagamento` e `aceitar_pedido_online` lançam só o restante; cancelar estorna os dois.
+- Telas: opção "Sinal da encomenda" no bloco de data de retirada; aviso do sinal no checkout; Pix do sinal + "Já paguei o sinal" no /pedido/:id; no painel, etiqueta do sinal, alerta e botão "Confirmar sinal" antes de aceitar.
+- SQL validado com parser e compilação em Postgres local; 037 aplicada no remoto e E2E completo OK (config, checkout, aviso, confirmação, Financeiro, restante, cancelamento, bloqueios de segurança). Prints regerados; 308 testes.
+- Em aberto: "Aceitar sem sinal" não existe (só confirmar sinal ou cancelar); "troco para" ainda é conferido contra o total.
