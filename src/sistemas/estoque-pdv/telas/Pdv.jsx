@@ -54,6 +54,8 @@ import { obterFoodConfig, salvarFoodConfig } from "../../../services/empresaServ
 import CalculadoraTroco from "../../../components/pagamento/CalculadoraTroco";
 import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../../../utils/pix";
 import { ROTA_CONFIG_PIX } from "../../../components/pedidos/PagamentosCatalogo";
+import ControleCaixa from "../caixa/ControleCaixa";
+import PainelGestor from "../caixa/PainelGestor";
 
 const MODALIDADES_CAIXA = ["pdv", "consumo_local", "retirada", "mesa", "comanda"];
 
@@ -794,6 +796,8 @@ export default function Sistema() {
                   </div>
               </div>
 
+              {podeConfigurar && empresa?.id && <PainelGestor organizacaoId={empresa.id} />}
+
               <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
                   <div className="p-6 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center">
                       <h3 className="font-bold text-lg text-slate-700 dark:text-slate-200">Últimas Vendas</h3>
@@ -837,7 +841,8 @@ export default function Sistema() {
                              <p className="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">Ponto de venda</p>
                              <h1 className="mt-0.5 text-2xl font-black tracking-tight text-slate-900 dark:text-white">Frente de caixa</h1>
                          </div>
-                         <div className="flex items-center gap-2">
+                         <div className="flex flex-wrap items-center gap-2">
+                             <ControleCaixa organizacaoId={empresa?.id} />
                              {contasHabilitadas && (
                                  <button
                                      type="button"

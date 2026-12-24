@@ -45,6 +45,7 @@ Regras:
 | `conciliacoes_bancarias`, `titulo_baixas.conciliacao_id` | tabela + colunas (036) | Financeiro > Conciliação bancária (`financeiro_salvar_conciliacao`, `financeiro_desfazer_conciliacao`) | Financeiro (baixa já conciliada não volta como pendência); sem a 036 a conciliação funciona sem salvar |
 | `vendas.sinal_*`, `organizacoes.catalogo_sinal_percentual` | colunas + RPCs (037) | Catálogo & Pedidos (Sinal da encomenda, Confirmar sinal), catálogo e /pedido/:id (`catalogo_informar_sinal`) | Financeiro (título "Sinal de encomenda"; venda lança só o restante); sem a 037 a opção não aparece |
 | `admin_uso_empresas()` | RPC somente leitura (038) | Super Admin > Uso e alertas | Lê vendas, estoque, financeiro, CRM, contratos, OS e logins de todas as empresas; só super_admin; sem a 038 a aba pede a migration |
+| `caixa_sessoes`, `caixa_movimentos` + `caixa_abrir`/`caixa_movimentar`/`caixa_fechar`/`caixa_sessao_atual` | tabelas só leitura + RPCs (039) | PDV > Frente de caixa (`ControleCaixa`) | Dashboard do PDV (`PainelGestor`, últimos fechamentos); lê `vendas` pagas no período; sem a 039 o botão some |
 | `acompanhar_pedido_publico` + broadcast Realtime `pedido:<id>` (evento `pedido_atualizado`, só id/status) | RPC (anon) + gatilho 034 | banco (ao mudar a venda online) | `/pedido/:id` recarrega pela RPC; polling de 10 s como reserva |
 
 ## Integrações externas

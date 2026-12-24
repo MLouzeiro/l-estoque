@@ -124,7 +124,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Vendas rápidas no balcão, carrinho, desconto, unidade e emissão de NFS-e',
     resumo:
       'Tela pensada para agilidade no caixa. Você busca produtos por nome ou código, aplica desconto, escolhe a forma de pagamento, define opcionalmente a unidade e conclui a venda em segundos.',
-    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao', 'menu', 'voltar', 'navegacao', 'responsivo', 'notebook', 'unidade', 'loja', 'categoria', 'mais vendidos', 'contas abertas', 'mesa', 'comanda', 'atendimento'],
+    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao', 'menu', 'voltar', 'navegacao', 'responsivo', 'notebook', 'unidade', 'loja', 'categoria', 'mais vendidos', 'contas abertas', 'mesa', 'comanda', 'atendimento', 'abrir caixa', 'fechar caixa', 'fundo de troco', 'sangria', 'reforco', 'fechamento', 'diferenca de caixa', 'indicadores', 'ticket medio', 'horario de pico', 'gestor'],
     prints: [
       {
         src: '/ajuda/prints/pdv.png',
@@ -150,6 +150,22 @@ export const GUIAS_AUTOAJUDA = [
         detalhe: 'Escolha a forma de pagamento (Pix, dinheiro, cartão) e revise a venda. No Dinheiro, digite o valor recebido ou toque num valor rápido (Exato, R$ 50, R$ 100...): o troco aparece em destaque e, se o valor não cobrir, aparece "Falta R$ ...". No Pix, o QR Code sai com o valor da venda e mostra o recebedor, a instituição e a chave cadastrados em Pagamentos e Pix; toque em "Mostrar ao cliente" para ampliar. Sem chave cadastrada, o caixa avisa e o administrador vê o link "Configurar Pix". Se houver unidades cadastradas, selecione opcionalmente a unidade/loja que terá o estoque baixado. Ao confirmar, a venda fica paga e finalizada; na lista de vendas você pode clicar no ícone de NFS-e.',
       },
       {
+        titulo: 'Abra o caixa no começo do turno',
+        detalhe: 'No topo da Frente de caixa, toque em "Abrir caixa" e informe o fundo de troco (o dinheiro que já está na gaveta). O botão fica verde com "Caixa aberto desde HH:MM". Só pode haver um caixa aberto por empresa. Vender continua funcionando com o caixa fechado; abrir o caixa serve para conferir o turno.',
+      },
+      {
+        titulo: 'Registre sangria e reforço',
+        detalhe: 'Com o caixa aberto, toque no botão verde e use "Sangria" quando tirar dinheiro da gaveta (depósito, pagamento de motoboy) ou "Reforço" quando colocar mais troco. Informe o valor e o motivo. A sangria não pode passar do dinheiro esperado na gaveta. O painel mostra a conta: fundo de troco + vendas em dinheiro + reforços − sangrias.',
+      },
+      {
+        titulo: 'Feche o caixa conferindo cada forma de pagamento',
+        detalhe: 'Toque em "Fechar caixa" e digite quanto você contou em Dinheiro, Pix, Cartão (débito e crédito) e Outros. Ao lado aparece o esperado pelo sistema (vendas pagas no período, sem canceladas) e a diferença em tempo real: "Bateu", "Sobrou R$ ..." ou "Faltou R$ ...". Escreva uma observação se houver diferença. O fechamento fica gravado com o nome de quem abriu e de quem fechou.',
+      },
+      {
+        titulo: 'Acompanhe os indicadores do gestor no Dashboard',
+        detalhe: 'Administradores veem, no Dashboard do PDV, o bloco "Indicadores do gestor": faturamento de hoje comparado com o mesmo dia da semana passada, pedidos e ticket médio, últimos 7 dias contra os 7 anteriores, mês atual, tempo médio da cozinha (e quantos passaram de 20 min), pedidos em aberto, mais vendidos, horário de pico, canais (Balcão/PDV, Catálogo online, QR da mesa), jeitos de atender, formas de pagamento, cancelados e os últimos fechamentos de caixa com a diferença. Use "Atualizar" para recalcular.',
+      },
+      {
         titulo: 'Volte ao menu principal quando precisar',
         detalhe: 'O PDV abre em tela cheia. Para voltar ao sistema, toque em "← Sistema" no canto superior esquerdo. Na mesma barra ficam Ajuda, tema claro/escuro e Sair. O item Dashboard do menu interno do PDV mostra a visão geral do caixa: o Faturamento hoje soma só vendas pagas (canceladas não entram) e cada venda mostra o status real (Concluída, Paga · Em preparo, Aguardando aceite, Conta aberta ou Cancelada).',
       },
@@ -162,6 +178,18 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Onde vejo as mesas e comandas com conta aberta no caixa?',
         resposta: 'No topo da Frente de caixa, botão "Contas abertas" com o número de contas. Ele aparece quando a empresa usa mesa ou comanda (ou já tem conta aberta). Se o seletor de atendimento (Balcão, Viagem, Mesa, Comanda, Delivery) não aparece no carrinho, o administrador vê o convite "Atende mesa, viagem ou delivery?", que abre as Configurações para ligar as formas de atendimento.',
+      },
+      {
+        pergunta: 'Fechei o caixa e deu diferença. O que faço?',
+        resposta: '"Faltou" quer dizer que você contou menos do que o sistema esperava; "Sobrou", mais. Confira se alguma venda foi lançada na forma errada (por exemplo, Pix registrado como dinheiro), se ficou sangria sem registrar ou se há venda ainda pendente de pagamento (pendentes não entram no esperado). O fechamento não pode ser desfeito; anote a explicação na observação. Os últimos fechamentos aparecem no Dashboard do PDV para o administrador.',
+      },
+      {
+        pergunta: 'O que entra no valor esperado do caixa?',
+        resposta: 'Vendas pagas e não canceladas cujo pagamento foi confirmado entre a abertura e o fechamento, separadas por forma (dinheiro, Pix, cartão, outros). O sinal de encomenda conta no dia em que foi confirmado, e a venda dessa encomenda entra só com o restante. No dinheiro somam-se ainda o fundo de troco e os reforços, e saem as sangrias.',
+      },
+      {
+        pergunta: 'Quem vê os indicadores do gestor?',
+        resposta: 'Só administradores da empresa, no Dashboard do PDV. Os números consideram vendas pagas e sem canceladas; o tempo de cozinha aparece quando os pedidos passam por "Em preparo" e "Pronto" na tela da Cozinha.',
       },
       {
         pergunta: 'Como calculo o troco no caixa?',
