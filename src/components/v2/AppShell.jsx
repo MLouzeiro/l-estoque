@@ -7,6 +7,7 @@ import { useToastHost, useEscape, useClickOutside } from './ui'
 import AjudaDrawer from '../ajuda/AjudaDrawer'
 import MarcaDesenvolvedor from '../marca/MarcaDesenvolvedor'
 import TourBoasVindas from './TourBoasVindas'
+import AvisoPeriodoTeste from './AvisoPeriodoTeste'
 import { EVENTO_ABRIR_TOUR } from '../../data/tourPrimeiroAcesso'
 
 const IC = {
@@ -307,6 +308,7 @@ export default function AppShell() {
           </header>
 
           <main className="content">
+            <AvisoPeriodoTeste empresa={empresa} visivel={isOrgAdmin || isSuperAdmin} />
             <Outlet />
           </main>
         </div>

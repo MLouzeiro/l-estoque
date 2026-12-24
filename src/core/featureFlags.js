@@ -3,6 +3,7 @@
 // Integrado com sistema de edições
 
 import { EDITION } from './editions';
+import { testeAtivo } from './periodoTeste';
 
 /**
  * Definição de todos os módulos disponíveis no sistema.
@@ -152,6 +153,9 @@ export function temModulo(empresa, moduloId) {
   
   // Módulos gratuitos sempre estão disponíveis (se estão na edição)
   if (modulo.free) return true;
+
+  // Período de teste: libera todos os módulos até trial_fim (inclusive)
+  if (testeAtivo(empresa)) return true;
   
   // Verificar se a empresa tem o módulo na lista de assinatura
   if (!empresa.modulos || !Array.isArray(empresa.modulos)) return false;

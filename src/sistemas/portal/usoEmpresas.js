@@ -1,6 +1,8 @@
 // Painel de uso das empresas (Super Admin). Funções puras, sem Supabase.
 // Entrada: lista de empresas (organizacoes) + retorno da RPC admin_uso_empresas (migration 038).
 
+import { hojeBrasilia, situacaoTeste } from "../../core/periodoTeste";
+
 const DIA = 86400000;
 
 /** Fonte de atividade -> módulo contratado e rótulo. */
@@ -93,6 +95,14 @@ export const ESTRATEGIAS = {
   inadimplente: [
     "Cobre com cuidado e ofereça renegociar; se a empresa também parou de usar, trate primeiro o uso.",
   ],
+  teste_acabando: [
+    "Ligue ou chame no WhatsApp antes do fim: pergunte o que mais usou e monte o plano só com esses módulos.",
+    "Se ainda não usou quase nada, ofereça uma demonstração rápida e, se fizer sentido, renove o teste por mais 7 dias.",
+  ],
+  teste_vencido: [
+    "Contato no mesmo dia: o teste acabou e a empresa ficou só com os módulos contratados.",
+    "Mostre o que ela registrou no teste (vendas, pedidos, produtos) para ela não perder o que já montou.",
+  ],
   upsell: [
     "Empresa engajada: ofereça um módulo que ela ainda não tem e que combine com o negócio.",
     "Peça um depoimento ou indicação: cliente satisfeito é o melhor canal de venda.",
@@ -158,9 +168,10 @@ export function analisarUsoEmpresa(empresa, dados, hoje = new Date()) {
   const pessoas = usuarios.total > 0 ? Math.round(Math.min(1, (Number(usuarios.login30) || 0) / usuarios.total) * 15) : 0;
   const nota = Math.min(100, recencia + frequencia + amplitude + pessoas);
 
+  const teste = situacaoTeste(empresa, hojeBrasilia(new Date(hoje)));
   const alertas = gerarAlertasUso({
     empresa, situacao, diasSemUso, idadeDias, eventos30, eventos60, tendencia,
-    semUso, usuarios, nota, contratados,
+    semUso, usuarios, nota, contratados, teste,
   });
 
   return {
@@ -170,7 +181,7 @@ export function analisarUsoEmpresa(empresa, dados, hoje = new Date()) {
     ultimoLogin: usuarios.ultimo_login || null,
     eventos30, eventos60, tendencia, totalHistorico,
     usuarios: { total: Number(usuarios.total) || 0, ativos30: Number(usuarios.login30) || 0, ativos7: Number(usuarios.login7) || 0 },
-    contratados, usados30, semUso, fontes, alertas,
+    contratados, usados30, semUso, fontes, alertas, teste,
   };
 }
 
@@ -201,6 +212,12 @@ export function gerarAlertasUso(a) {
 
   if (a.semUso.length && !["parada", "nunca_usou", "nova"].includes(a.situacao)) {
     lista.push(alerta("modulo_sem_uso", "medio", "Módulo contratado sem uso", `Sem registros em 30 dias: ${a.semUso.map(rotulo).join(", ")}.`, "modulo_sem_uso"));
+  }
+
+  if (a.teste?.status === "ativo" && a.teste.diasRestantes <= 2) {
+    lista.push(alerta("teste_acabando", "alto", a.teste.diasRestantes === 1 ? "Teste acaba hoje" : `Teste acaba em ${a.teste.diasRestantes} dias`, "Hora de converter: depois do teste a empresa fica só com os módulos contratados.", "teste_acabando"));
+  } else if (a.teste?.status === "vencido" && a.teste.diasVencido <= 7) {
+    lista.push(alerta("teste_vencido", "alto", "Teste terminou", `O teste acabou há ${plural(a.teste.diasVencido, "dia", "dias")}.`, "teste_vencido"));
   }
 
   const st = a.empresa?.status_assinatura;

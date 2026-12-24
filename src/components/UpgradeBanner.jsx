@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Crown, ArrowRight, X, Sparkles } from 'lucide-react';
 import { useModulo } from '../hooks/useModulo';
+import { temModulo } from '../core/featureFlags';
 
 /**
  * Banner de upsell para módulos indisponíveis
@@ -16,7 +17,7 @@ export function UpgradeBanner({ modulo, titulo, descricao, compact = false, onCl
   const { empresa, modulosIndisponiveis, plano } = useModulo();
 
   // Se módulo específico foi informado e está ativo, não mostrar
-  if (modulo && empresa?.modulos?.includes(modulo)) {
+  if (modulo && temModulo(empresa, modulo)) {
     return null;
   }
 
@@ -126,7 +127,7 @@ export function UpgradeBanner({ modulo, titulo, descricao, compact = false, onCl
 export function ModuloBloqueadoBadge({ modulo }) {
   const { empresa } = useModulo();
   
-  if (empresa?.modulos?.includes(modulo)) {
+  if (temModulo(empresa, modulo)) {
     return null;
   }
 

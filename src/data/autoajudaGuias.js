@@ -1113,10 +1113,10 @@ export const GUIAS_AUTOAJUDA = [
     rota: '/admin',
     rotas: ['/admin', '/quero-assinar', '/admin/planos', '/admin/empresas'],
     titulo: 'Super Admin & novos clientes',
-    subtitulo: 'Empresas, uso e alertas, módulos contratados, usuários e solicitações de adesão',
+    subtitulo: 'Empresas, uso e alertas, teste grátis de 7 dias, módulos contratados, usuários e solicitações de adesão',
     resumo:
       'Só o usuário Super Admin vê esta tela. Nela você cria e edita empresas, escolhe os módulos contratados, cria usuários com cargo e permissões e acompanha quem pediu para assinar pela página pública Quero assinar.',
-    palavrasChave: ['admin', 'super admin', 'empresa', 'cliente', 'modulos', 'usuario', 'permissao', 'adesao', 'assinar', 'lead', 'plano', 'personalizado', 'preco', 'mensalidade', 'apresentacao', 'uso', 'usabilidade', 'engajamento', 'churn', 'cancelamento', 'parou de usar', 'alertas', 'retencao'],
+    palavrasChave: ['admin', 'super admin', 'empresa', 'cliente', 'modulos', 'usuario', 'permissao', 'adesao', 'assinar', 'lead', 'plano', 'personalizado', 'preco', 'mensalidade', 'apresentacao', 'uso', 'usabilidade', 'engajamento', 'churn', 'cancelamento', 'parou de usar', 'alertas', 'retencao', 'teste', 'trial', 'periodo de teste', 'gratis', '7 dias', 'visitas', 'analytics'],
     prints: [
       {
         src: '/ajuda/prints/quero-assinar.png',
@@ -1147,6 +1147,10 @@ export const GUIAS_AUTOAJUDA = [
         detalhe: 'Na aba Uso e alertas, veja quantas empresas estão Ativas (uso nos últimos 7 dias), Esfriando (8 a 14 dias), Em risco (até 30), Paradas (mais de 30) ou que Nunca usaram. O quadro "O que está sendo usado" mostra quantas empresas usaram cada módulo em 30 dias sobre as que contratam. Em "Alertas e o que fazer", cada alerta traz as estratégias de ação e os botões Chamar no WhatsApp e Abrir empresa. Na tabela Uso por empresa, clique numa linha para ver a atividade por área, o último login e as estratégias. Precisa da migration 038.',
       },
       {
+        titulo: 'Liberar teste grátis de 7 dias',
+        detalhe: 'Na empresa (lápis → Dados e plano), use "Liberar teste de 7 dias" no bloco Período de teste: todos os módulos ficam liberados até o fim do sétimo dia, contando hoje. Ao criar uma empresa você também pode marcar "Começar com teste grátis de 7 dias" (já vem marcado quando a empresa vem de uma solicitação de adesão). Quando o prazo acaba, a empresa volta sozinha para os módulos marcados na aba Módulos. Use "Renovar por 7 dias" ou "Encerrar teste" quando precisar. O cartão Em teste mostra quantas empresas estão testando, e Uso e alertas avisa 2 dias antes do fim e quando o teste termina.',
+      },
+      {
         titulo: 'Ver quem quer assinar',
         detalhe: 'Divulgue o link /quero-assinar (também aparece no login como "Ainda não é cliente? Quero assinar"). Cada pedido entra em Solicitações de adesão; mude o status para Em contato e, quando fechar, clique em Criar empresa: o e-mail vira convite de Dono.',
       },
@@ -1163,6 +1167,14 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Como sei que uma empresa parou de usar o sistema?',
         resposta: 'Em Super Admin → Uso e alertas. A situação vem da última atividade registrada (vendas, pedidos, estoque, financeiro, CRM, contratos, OS): sem nada há mais de 30 dias aparece como Parou de usar, com alerta crítico e o passo a passo para reativar. Também há alertas de uso que caiu mais de 50%, módulo contratado sem uso, assinatura atrasada e só 1 usuário. A nota de engajamento (0 a 100) soma recência, volume, módulos em uso e pessoas que entraram.',
+      },
+      {
+        pergunta: 'Como libero um teste de 7 dias com todos os módulos?',
+        resposta: 'Abra a empresa pelo lápis e, em Dados e plano, clique em "Liberar teste de 7 dias". O dono da empresa passa a ver um aviso no topo com os dias que faltam e o botão "Quero continuar", que abre o WhatsApp comercial. No fim do prazo a empresa fica só com os módulos contratados; marque-os antes na aba Módulos.',
+      },
+      {
+        pergunta: 'Como vejo quantas pessoas visitaram a página?',
+        resposta: 'As visitas ficam no Vercel Web Analytics (painel da Vercel → projeto l-sistema → Analytics): visitantes, páginas mais vistas, origem e os parâmetros utm_ da landing. É preciso ligar o Web Analytics uma vez no painel da Vercel. O sistema não envia ids de pedido, tokens de mesa ou de assinatura. As visitas não são identificadas: para saber quem é, use as Solicitações de adesão.',
       },
       {
         pergunta: 'O Super Admin vê todos os módulos?',

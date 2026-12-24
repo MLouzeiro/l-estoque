@@ -11,6 +11,8 @@ import {
   atualizarSolicitacao,
   atualizarUsuarioAdmin,
   criarEmpresaAdmin,
+  encerrarTesteEmpresa,
+  liberarTesteEmpresa,
   listarEmpresasAdmin,
   listarPlanosAdmin,
   listarSolicitacoes,
@@ -24,6 +26,7 @@ import { calcularMensalidade } from '../precificacao'
 import { criarConvite, removerConvite, vincularUsuarioEmpresa } from '../../../services/usuarioEmpresaService'
 import { permissoesParaMapa } from '../../../utils/permissoes'
 import UsoEmpresas from './UsoEmpresas'
+import { DIAS_TESTE, rotuloTeste, situacaoTeste } from '../../../core/periodoTeste'
 
 const STATUS_OPTIONS = [
   { key: 'ativo', label: 'Ativo', color: 'green' },
@@ -34,6 +37,38 @@ const MODULOS_PADRAO = ['dashboard', 'pdv', 'estoque', 'financeiro']
 const labelModulo = (id) => MODULOS_ADMIN.find((m) => m.id === id)?.label || id
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const dataBr = (iso) => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '—')
+// Datas DATE (YYYY-MM-DD) sem fuso: new Date() mostraria o dia anterior no Brasil.
+const diaBr = (iso) => (iso ? String(iso).slice(0, 10).split('-').reverse().join('/') : '—')
+
+function PeriodoTeste({ empresa, onAtualizada }) {
+  const [mudando, setMudando] = useState(false)
+  const sit = situacaoTeste(empresa)
+  async function executar(fn, msg) {
+    setMudando(true)
+    try { const r = await fn(empresa.id); onAtualizada(r); toast(msg) } catch (e) { toast(e.message) } finally { setMudando(false) }
+  }
+  const texto = sit.status === 'ativo'
+    ? `Todos os módulos liberados até ${diaBr(sit.fim)} (${sit.diasRestantes === 1 ? 'último dia' : `faltam ${sit.diasRestantes} dias`}). Depois a empresa volta sozinha para os módulos contratados.`
+    : sit.status === 'vencido'
+      ? `O teste terminou em ${diaBr(sit.fim)}. A empresa voltou para os módulos contratados.`
+      : `Libera todos os módulos por ${DIAS_TESTE} dias. Quando acabar, a empresa volta sozinha para os módulos marcados na aba Módulos.`
+  return (
+    <section className="card" aria-label="Período de teste" style={{ gridColumn: '1/-1', padding: 12, display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div style={{ flex: '1 1 260px' }}>
+        <b>Período de teste</b> {sit.status !== 'sem_teste' && <Badge color={sit.status === 'ativo' ? 'blue' : 'gray'}>{rotuloTeste(sit)}</Badge>}
+        <div style={{ color: 'var(--muted)', fontSize: '.8rem', marginTop: 4 }}>{texto}</div>
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button type="button" className="btn btn-sm btn-primary" disabled={mudando} onClick={() => executar(liberarTesteEmpresa, `Teste de ${DIAS_TESTE} dias liberado ✓`)}>
+          {sit.status === 'ativo' ? `Renovar por ${DIAS_TESTE} dias` : `Liberar teste de ${DIAS_TESTE} dias`}
+        </button>
+        {sit.status !== 'sem_teste' && (
+          <button type="button" className="btn btn-sm btn-ghost" disabled={mudando} onClick={() => { if (window.confirm('Encerrar o teste agora? A empresa volta na hora para os módulos contratados.')) executar(encerrarTesteEmpresa, 'Teste encerrado ✓') }}>Encerrar teste</button>
+        )}
+      </div>
+    </section>
+  )
+}
 
 function ChecksModulos({ valor, onChange, precos = null, inclusos = [] }) {
   const preco = (id) => precos?.find((p) => p.modulo === id)?.preco_mensal
@@ -164,7 +199,8 @@ function PlanosPrecos({ planos, precos, onPlanos, onPrecos }) {
 }
 
 /* ---------------- Editar empresa (dados, módulos, usuários) ---------------- */
-function EditarEmpresa({ empresa, planos, precos, onClose, onSalva }) {
+function EditarEmpresa({ empresa, planos, precos, onClose, onSalva, onAtualizada }) {
+  const [dadosTeste, setDadosTeste] = useState(empresa)
   const [aba, setAba] = useState('dados')
   const [form, setForm] = useState({
     nome: empresa.nome || '',
@@ -308,12 +344,13 @@ function EditarEmpresa({ empresa, planos, precos, onClose, onSalva }) {
             Empresa ativa (desmarque para bloquear o acesso de todos os usuários)
           </label>
           <div style={{ gridColumn: '1/-1' }}><ResumoMensalidade plano={planoSel} modulos={form.modulos} precos={precos} valorFixo={form.valorFixo} /></div>
+          <PeriodoTeste empresa={dadosTeste} onAtualizada={(r) => { setDadosTeste(r); onAtualizada?.(r) }} />
         </div>
       )}
 
       {aba === 'modulos' && (
         <>
-          <p style={{ color: 'var(--muted)', fontSize: '.85rem', marginTop: 0 }}>Marque o que o cliente contratou. Só os módulos marcados aparecem no menu da empresa.</p>
+          <p style={{ color: 'var(--muted)', fontSize: '.85rem', marginTop: 0 }}>Marque o que o cliente contratou. Só os módulos marcados aparecem no menu da empresa{situacaoTeste(dadosTeste).status === 'ativo' ? ' depois do período de teste (agora todos estão liberados)' : ''}.</p>
           <ChecksModulos valor={form.modulos} onChange={(modulos) => setForm({ ...form, modulos })} precos={precos} inclusos={planoSel && planoSel.slug !== 'personalizado' ? planoSel.modulos : []} />
           <div style={{ marginTop: 12 }}><ResumoMensalidade plano={planoSel} modulos={form.modulos} precos={precos} valorFixo={form.valorFixo} /></div>
         </>
@@ -531,7 +568,7 @@ export default function AdminV2() {
         actions={(
           <>
             <button className="btn btn-ghost" onClick={() => setAba('planos')}>Planos e preços</button>
-            <button className="btn btn-primary" onClick={() => setModalNova({ nome: '', documento: '', modulos: MODULOS_PADRAO, planoId: '' })}>+ Nova empresa</button>
+            <button className="btn btn-primary" onClick={() => setModalNova({ nome: '', documento: '', modulos: MODULOS_PADRAO, planoId: '', teste: false })}>+ Nova empresa</button>
           </>
         )}
       />
@@ -539,6 +576,7 @@ export default function AdminV2() {
       <div className="kpi-grid">
         <div className="card kpi"><div className="k-top"><span className="k-label">Empresas</span></div><div className="k-value">{empresas.length}</div></div>
         <div className="card kpi"><div className="k-top"><span className="k-label">Ativas</span></div><div className="k-value">{empresas.filter((e) => (e.status_assinatura || 'ativo') === 'ativo').length}</div></div>
+        <div className="card kpi"><div className="k-top"><span className="k-label">Em teste</span></div><div className="k-value">{empresas.filter((e) => situacaoTeste(e).status === 'ativo').length}</div></div>
         <div className="card kpi"><div className="k-top"><span className="k-label">Suspensas / atrasadas</span></div><div className="k-value">{empresas.filter((e) => ['suspenso', 'atrasado'].includes(e.status_assinatura)).length}</div></div>
         <div className="card kpi" style={{ cursor: 'pointer' }} onClick={() => setAba('solicitacoes')}><div className="k-top"><span className="k-label">Querem assinar</span></div><div className="k-value">{novasSolic}</div></div>
       </div>
@@ -563,7 +601,7 @@ export default function AdminV2() {
           lista={solicitacoes}
           erro={erroSolic}
           onAtualizar={atualizarSolic}
-          onConverter={(s) => setModalNova({ nome: s.empresa || s.nome, documento: s.documento || '', modulos: s.modulos_interesse?.length ? s.modulos_interesse : MODULOS_PADRAO, planoId: '', solicitacao: s })}
+          onConverter={(s) => setModalNova({ nome: s.empresa || s.nome, documento: s.documento || '', modulos: s.modulos_interesse?.length ? s.modulos_interesse : MODULOS_PADRAO, planoId: '', teste: true, solicitacao: s })}
         />
       )}
 
@@ -582,6 +620,7 @@ export default function AdminV2() {
                 {!loading && filtradas.length === 0 && <tr><td colSpan={7} style={{ padding: 24, color: 'var(--muted)' }}>Nenhuma empresa encontrada.</td></tr>}
                 {!loading && filtradas.map((e) => {
                   const st = statusOf(e)
+                  const sitT = situacaoTeste(e)
                   return (
                     <tr key={e.id}>
                       <td>
@@ -590,7 +629,11 @@ export default function AdminV2() {
                       </td>
                       <td><span className="chip">{planoNome(e)}</span></td>
                       <td className="num">{brl(calcularMensalidade({ plano: planos.find((p) => p.id === e.plano_id), modulos: e.modulos || [], precos, valorFixo: e.valor_mensal_fixo }).total)}</td>
-                      <td><Badge color={st.color}>{st.label}</Badge></td>
+                      <td>
+                        <Badge color={st.color}>{st.label}</Badge>
+                        {sitT.status === 'ativo' && <div style={{ marginTop: 4 }}><Badge color="blue">{rotuloTeste(sitT)}</Badge></div>}
+                        {sitT.status === 'vencido' && sitT.diasVencido <= 30 && <div style={{ marginTop: 4 }}><Badge color="gray">{rotuloTeste(sitT)}</Badge></div>}
+                      </td>
                       <td>
                         <div className="chips">
                           {(e.modulos || []).length === 0 && <span className="chip">Nenhum</span>}
@@ -628,13 +671,14 @@ export default function AdminV2() {
           precos={precos}
           onClose={() => setEditando(null)}
           onSalva={(salva) => { setEmpresas((l) => l.map((x) => (x.id === salva.id ? salva : x))); setEditando(null) }}
+          onAtualizada={(r) => setEmpresas((l) => l.map((x) => (x.id === r.id ? r : x)))}
         />
       )}
 
       {modalNova && (
         <Modal
           title={modalNova.solicitacao ? `Nova empresa para ${modalNova.solicitacao.nome}` : 'Nova empresa'}
-          subtitle={modalNova.solicitacao ? 'O e-mail da solicitação entra como convite de Dono' : 'Cliente entra como Ativo'}
+          subtitle={modalNova.solicitacao ? 'O e-mail da solicitação entra como convite de Dono' : (modalNova.teste ? `Cliente entra em teste de ${DIAS_TESTE} dias` : 'Cliente entra como Ativo')}
           onClose={() => setModalNova(null)}
           maxW={680}
           footer={(
@@ -661,6 +705,10 @@ export default function AdminV2() {
               <ChecksModulos valor={modalNova.modulos} onChange={(modulos) => setModalNova({ ...modalNova, modulos })} precos={precos} inclusos={planos.find((p) => p.id === modalNova.planoId && p.slug !== 'personalizado')?.modulos || []} />
             </div>
             <ResumoMensalidade plano={planos.find((p) => p.id === modalNova.planoId) || null} modulos={modalNova.modulos} precos={precos} valorFixo={null} />
+            <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+              <input type="checkbox" checked={!!modalNova.teste} onChange={(ev) => setModalNova({ ...modalNova, teste: ev.target.checked })} style={{ marginTop: 3 }} />
+              <span>Começar com teste grátis de {DIAS_TESTE} dias<br /><small style={{ color: 'var(--muted)' }}>Todos os módulos ficam liberados. Depois a empresa fica só com os módulos marcados acima.</small></span>
+            </label>
           </div>
         </Modal>
       )}

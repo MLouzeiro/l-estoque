@@ -1,4 +1,5 @@
 import { supabase } from "../../lib/supabaseClient";
+import { DIAS_TESTE, datasNovoTeste } from "../../core/periodoTeste";
 
 // Serviços do Super Admin: empresas, módulos, usuários e solicitações de adesão.
 // A RLS (app_is_super_admin) é a defesa final; aqui só validamos a entrada.
@@ -138,7 +139,7 @@ export async function salvarPrecoModulo(modulo, preco) {
   return valor;
 }
 
-export async function criarEmpresaAdmin({ nome, documento, modulos, planoId }) {
+export async function criarEmpresaAdmin({ nome, documento, modulos, planoId, teste = false }) {
   const n = String(nome || "").trim();
   if (n.length < 2) throw new Error("Informe o nome da empresa.");
   const payload = {
@@ -149,6 +150,7 @@ export async function criarEmpresaAdmin({ nome, documento, modulos, planoId }) {
     modulos: normalizarModulos(modulos?.length ? modulos : ["dashboard", "pdv", "estoque", "financeiro"]),
   };
   if (planoId) payload.plano_id = exigirId(planoId, "Plano inválido.");
+  if (teste) Object.assign(payload, datasNovoTeste());
   const { data, error } = await supabase.from("organizacoes").insert([payload]).select("*").single();
   if (error) throw traduzir(error, "Não foi possível criar a empresa.");
   return data;
@@ -173,6 +175,23 @@ export async function atualizarEmpresaAdmin(id, { nome, documento, planoId, stat
   if (error) throw traduzir(error, "Não foi possível salvar a empresa.");
   if (!data?.length) throw new Error("Empresa não encontrada ou sem permissão para alterar.");
   return data[0];
+}
+
+// Período de teste: libera todos os módulos até trial_fim (inclusive). Só super_admin altera (trigger da 019).
+async function gravarTeste(id, campos, msg) {
+  const orgId = exigirId(id, "Empresa inválida.");
+  const { data, error } = await supabase.from("organizacoes").update(campos).eq("id", orgId).select("*");
+  if (error) throw traduzir(error, msg);
+  if (!data?.length) throw new Error("Empresa não encontrada ou sem permissão para alterar.");
+  return data[0];
+}
+
+export async function liberarTesteEmpresa(id, dias = DIAS_TESTE) {
+  return gravarTeste(id, datasNovoTeste(undefined, dias), "Não foi possível liberar o teste.");
+}
+
+export async function encerrarTesteEmpresa(id) {
+  return gravarTeste(id, { trial_inicio: null, trial_fim: null }, "Não foi possível encerrar o teste.");
 }
 
 // Usuários da empresa: perfis com organizacao_id + vínculos em usuario_empresas.

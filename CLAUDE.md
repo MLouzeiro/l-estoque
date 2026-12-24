@@ -27,7 +27,8 @@ npm run lia:exportar        # sincroniza guias -> integracao/lia
 - `src/utils/` — cálculos puros e testáveis (pdv, financeiro, IR, saúde, PDFs, `produtoForm`, `permissoes`).
 - `src/core/` — `moduleRegistry.js`, `ModuleGuard.jsx`, `featureFlags.js`, `editions.js`, `tenantContext.js`.
 - `src/contexts/` — `AuthContext` (perfil: `organizacao_id`, `cargo`; `super_admin`), `EmpresaContext`, `ThemeContext`.
-- Super Admin (`cargo = super_admin`, só via SQL): `/admin` (`src/sistemas/portal/telas/AdminV2.jsx` + `adminService.js` + `precificacao.js`) edita empresa, módulos, usuários e solicitações; vê todos os módulos. Aba "Uso e alertas" (`telas/UsoEmpresas.jsx` + regras em `usoEmpresas.js`): situação, engajamento, adoção por módulo, alertas e estratégias.
+- Super Admin (`cargo = super_admin`, só via SQL): `/admin` (`src/sistemas/portal/telas/AdminV2.jsx` + `adminService.js` + `precificacao.js`) edita empresa, módulos, usuários e solicitações; vê todos os módulos. Aba "Uso e alertas" (`telas/UsoEmpresas.jsx` + regras em `usoEmpresas.js`): situação, engajamento, adoção por módulo, alertas e estratégias. Teste grátis: `src/core/periodoTeste.js` usa `organizacoes.trial_inicio/trial_fim` (sem migration; só super_admin altera); `temModulo` libera todos os módulos até `trial_fim` inclusive (Brasília); aviso para o dono em `components/v2/AvisoPeriodoTeste.jsx`.
+- Visitas: Vercel Web Analytics (`<Analytics>` em `main.jsx`), com `utils/analyticsPrivacidade.js` tirando ids/tokens da URL (mantém só `utm_`). Precisa ligar Web Analytics no painel da Vercel.
 - MCP para o Claude: `integracao/mcp-l-sistema` (login do usuário, RLS). Skill `l-sistema` e agentes `ls-*` por sistema em `.claude/`.
 - `api/nfse.js` + `server/nfse/` — emissão NFS-e no servidor (ver AGENTS.md).
 
