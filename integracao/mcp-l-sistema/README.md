@@ -14,6 +14,7 @@ O servidor entra com um usuário comum do sistema, usando a chave pública do Su
 | `contas_abertas` | Contas de mesa e comanda ainda não fechadas | todos |
 | `estoque_baixo` | Produtos no estoque mínimo ou abaixo | todos |
 | `buscar_produtos` | Busca produtos pelo nome, com preço e estoque | todos |
+| `uso_empresas` | Situação de uso de cada empresa (ativa, esfriando, em risco, parada, nunca usou), última atividade, usuários e logins | só Super Admin (migration 038) |
 | `listar_empresas` | Lista as empresas clientes | Super Admin vê todas |
 | `atualizar_empresa` | Muda o status da assinatura ou bloqueia/libera a empresa | só Super Admin |
 | `listar_solicitacoes` | Mostra quem pediu para assinar | só Super Admin |
@@ -27,14 +28,14 @@ npm install
 ```
 
 Depois, copie `exemplo.env` para `.env` nesta pasta e preencha os quatro campos:
-- **URL e chave pública:** as mesmas de `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` do `.env` do app.
+- **URL e chave pública:** opcionais; se ficarem de fora, o servidor lê `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` do `.env` do app.
 - **E-mail e senha:** do usuário que o Claude vai usar.
 
 O `.env` fica fora do git.
 
 ## Claude Code
 
-Rode na raiz do projeto:
+Na extensão do VS Code (sem a CLI), crie `.mcp.json` na raiz do projeto (fica fora do git) com `{"mcpServers":{"l-sistema":{"command":"node","args":["integracao/mcp-l-sistema/servidor.mjs"]}}}` e abra uma nova sessão. Com a CLI, rode na raiz do projeto:
 
 ```bash
 claude mcp add l-sistema -- node integracao/mcp-l-sistema/servidor.mjs

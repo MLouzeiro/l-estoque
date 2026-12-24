@@ -20,9 +20,20 @@ if (existsSync(arquivoEnv)) {
   }
 }
 
+// URL e chave pública podem vir do .env do app (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY).
+for (const nome of [".env.local", ".env"]) {
+  const arq = join(aqui, "..", "..", nome);
+  if (!existsSync(arq)) continue;
+  for (const linha of readFileSync(arq, "utf8").split(/\r?\n/)) {
+    const m = linha.match(/^\s*VITE_(SUPABASE_URL|SUPABASE_ANON_KEY)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, "");
+  }
+}
+
 const { SUPABASE_URL, SUPABASE_ANON_KEY, L_SISTEMA_EMAIL, L_SISTEMA_SENHA } = process.env;
-if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !L_SISTEMA_EMAIL || !L_SISTEMA_SENHA) {
-  console.error("[mcp-l-sistema] Faltam variáveis: SUPABASE_URL, SUPABASE_ANON_KEY, L_SISTEMA_EMAIL, L_SISTEMA_SENHA (veja exemplo.env).");
+const faltando = Object.entries({ SUPABASE_URL, SUPABASE_ANON_KEY, L_SISTEMA_EMAIL, L_SISTEMA_SENHA }).filter(([, v]) => !v).map(([k]) => k);
+if (faltando.length) {
+  console.error(`[mcp-l-sistema] Faltam variáveis: ${faltando.join(", ")} (veja exemplo.env).`);
   process.exit(1);
 }
 
@@ -52,6 +63,8 @@ function registrar(nome, descricao, schema, fn) {
 }
 
 registrar("quem_sou_eu", "Mostra o usuário logado, cargo e empresa.", {}, f.quem_sou_eu);
+registrar("uso_empresas", "Super Admin: uso de cada empresa (situação ativa/esfriando/em risco/parada/nunca usou, última atividade, atividades em 30 dias, usuários e logins). Filtro opcional por nome.",
+  { busca: z.string().max(60).optional() }, f.uso_empresas);
 registrar("listar_empresas", "Lista empresas clientes (Super Admin vê todas). Filtro opcional por nome.",
   { busca: z.string().max(60).optional() }, f.listar_empresas);
 registrar("atualizar_empresa", "Super Admin: muda status da assinatura (ativo/atrasado/suspenso) ou bloqueia/libera a empresa.",

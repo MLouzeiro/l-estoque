@@ -89,6 +89,41 @@ export function criarFerramentas(supabase) {
       return { nome: c.perfil?.nome, email: c.perfil?.email, cargo: c.perfil?.cargo, super_admin: c.superAdmin, empresa };
     },
 
+    async uso_empresas({ busca } = {}) {
+      await exigirSuperAdmin();
+      const { data, error } = await supabase.rpc("admin_uso_empresas");
+      if (error) {
+        if (["PGRST202", "42883"].includes(String(error.code || ""))) throw new Error("Painel de uso indisponível: rode a migration 038.");
+        throw new Error("Não foi possível carregar o uso das empresas.");
+      }
+      let q = supabase.from("organizacoes").select("id, nome, status_assinatura, ativo, modulos, trial_fim, created_at").order("nome").limit(500);
+      if (busca) q = q.ilike("nome", `%${String(busca).slice(0, 60)}%`);
+      const empresas = checar(await q, "Não foi possível listar as empresas");
+      const uso = data?.uso || {};
+      const agora = Date.now();
+      const dias = (iso) => (iso ? Math.floor((agora - new Date(iso).getTime()) / 86400000) : null);
+      const linhas = empresas.map((e) => {
+        const fontes = {};
+        let ultimo = null, q30 = 0, q60 = 0;
+        for (const [fonte, porOrg] of Object.entries(uso)) {
+          const x = porOrg?.[e.id];
+          if (!x) continue;
+          fontes[fonte] = { q30: x.q30, total: x.total, ultimo: x.ultimo };
+          q30 += Number(x.q30) || 0; q60 += Number(x.q60) || 0;
+          if (x.ultimo && (!ultimo || x.ultimo > ultimo)) ultimo = x.ultimo;
+        }
+        const u = data?.usuarios?.[e.id] || {};
+        const diasSemUso = dias(ultimo);
+        const situacao = ultimo == null ? "nunca_usou" : diasSemUso <= 7 ? "ativa" : diasSemUso <= 14 ? "esfriando" : diasSemUso <= 30 ? "em_risco" : "parada";
+        return {
+          id: e.id, nome: e.nome, status: e.status_assinatura || "ativo", bloqueada: e.ativo === false, teste_ate: e.trial_fim || null,
+          situacao, ultima_atividade: ultimo, dias_sem_uso: diasSemUso, atividades_30d: q30, atividades_30d_anteriores: q60,
+          usuarios: u.total || 0, logins_30d: u.login30 || 0, ultimo_login: u.ultimo_login || null, por_fonte: fontes,
+        };
+      });
+      return { gerado_em: data?.gerado_em, fontes_ausentes: data?.ausentes || [], empresas: linhas };
+    },
+
     async listar_empresas({ busca } = {}) {
       let q = supabase.from("organizacoes").select("*").order("created_at", { ascending: false }).limit(200);
       if (busca) q = q.ilike("nome", `%${String(busca).slice(0, 60)}%`);
