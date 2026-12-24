@@ -201,3 +201,10 @@
 - Publicado em produção pelo dono; manual da confeitaria atualizado (caixa do turno e indicadores); `main` atualizada por fast-forward até `e73c4b2`.
 - Resíduo de QA: um caixa fechado ("QA-fechamento e2e") na org QA (tabela sem delete); a venda de teste foi cancelada e o estoque voltou.
 - Pendentes: confirmar a 038 no remoto e conferir o painel de uso logado como Super Admin; ligar o Web Analytics na Vercel; em aberto da 037 ("Aceitar sem sinal", "troco para").
+## 2026-12-24 — 038 aplicada e MCP com painel de uso
+- 038 aplicada no remoto e conferida: visitante (anon) recebe "permission denied" e usuário comum recebe "Somente o Super Admin pode ver o uso das empresas."; `/admin` devolve não-super_admin para "/". A aba "Uso e alertas" está no bundle de produção.
+- O dono não viu a aba: o usuário master (`marcio.louzeiro@icloud.com`) provavelmente ainda não tem `cargo = super_admin`. Promoção só por SQL e com `set_config('request.jwt.claims', '{"role":"service_role"}', true)` na mesma transação, porque o gatilho `proteger_perfil_update` (019) bloqueia conceder super_admin.
+- MCP (`integracao/mcp-l-sistema`): nova ferramenta `uso_empresas` (só Super Admin: situação, última atividade, atividades em 30 dias, usuários e logins por empresa); URL e chave pública lidas de `VITE_SUPABASE_*` do `.env` do app quando faltam no `.env` do MCP; mensagem diz quais variáveis faltam. Testado por stdio com o usuário QA (11 ferramentas, `uso_empresas` bloqueada).
+- Registro local: `.mcp.json` na raiz e `integracao/mcp-l-sistema/.env` com o e-mail do master (ambos fora do git). Sem a CLI `claude` neste computador; a extensão do VS Code lê o `.mcp.json` em nova sessão.
+- `main` atualizada por fast-forward até `b42be27`.
+- Pendentes: dono colocar a senha no `.env` do MCP e abrir nova sessão; confirmar/promover o master a super_admin e conferir "Uso e alertas" com dados reais; ligar o Web Analytics na Vercel; em aberto da 037.
