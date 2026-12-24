@@ -29,10 +29,11 @@ const ICONE = {
   financeiro: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   saude: '<path d="M20.8 5.6a5 5 0 00-7.1 0L12 7.3l-1.7-1.7a5 5 0 00-7.1 7.1L12 21.5l8.8-8.8a5 5 0 000-7.1z"/><path d="M7 12h3l1-2 2 4 1-2h3"/>',
   relatorios: '<path d="M4 4h16v16H4z"/><path d="M8 15v-3M12 15V9M16 15v-5"/>',
+  indicadores: '<path d="M3 20h18"/><path d="M5 16l5-5 4 3 6-7"/><path d="M16 7h4v4"/>',
 };
 
 const MENUS = {
-  caixa: ['Caixa (PDV)', 'Vende no balcão, para viagem, na mesa ou na comanda, com senha de chamada e calculadora de troco.'],
+  caixa: ['Caixa (PDV)', 'Vende no balcão, para viagem, na mesa ou na comanda, com senha de chamada e troco calculado. Abre o turno com o fundo de troco, registra sangria e reforço e fecha conferindo dinheiro, Pix e cartão: o sistema mostra se bateu, sobrou ou faltou.'],
   cozinha: ['Cozinha', 'Os pedidos aparecem na TV ou no tablet em Novos, Em preparo e Prontos, com som e cronômetro. Também imprime na térmica.'],
   mesas: ['Mesas e QR Code', 'Cada mesa tem seu QR Code. O cliente pede pelo celular, a mesa fica Ocupada sozinha e a conta é fechada no fim.'],
   cardapio: ['Cardápio online e pedidos', 'Link do seu cardápio com fotos e opções. Os pedidos de todos os canais chegam num painel só, com som.'],
@@ -42,6 +43,7 @@ const MENUS = {
   financeiro: ['Financeiro', 'Entradas, saídas, contas a pagar e receber e comprovantes. As vendas entram sozinhas.'],
   saude: ['Saúde financeira', 'Um analista na tela mostra se a empresa está saudável, com alertas e a conciliação com o extrato do banco.'],
   relatorios: ['Relatórios', 'Vendas por período para saber o que mais vende.'],
+  indicadores: ['Indicadores do gestor', 'Faturamento de hoje comparado com a semana passada, ticket médio, mais vendidos, horário de pico, tempo médio da cozinha, canais de venda e os fechamentos de caixa com a diferença.'],
 };
 
 const PACOTES = [
@@ -51,21 +53,21 @@ const PACOTES = [
     frase: 'Fila andando e pedido certo do balcão até a entrega.',
     menus: ['caixa', 'cozinha', 'cardapio', 'pix', 'estoque', 'financeiro', 'saude'],
     destaque: 'Senha de chamada diária (#23) para balcão e viagem, e delivery acompanhado pelo cliente na página do pedido.',
-    extra: ['mesas', 'relatorios'],
+    extra: ['mesas', 'indicadores', 'relatorios'],
   },
   {
     id: 'pizzaria', nome: 'Pizzaria', botao: 'Quero o pacote Pizzaria',
     para: 'Pizzaria com salão, delivery ou os dois.',
     frase: 'Tamanho, sabor e borda escolhidos pelo cliente, e a cozinha recebe tudo certinho.',
-    menus: ['caixa', 'cozinha', 'mesas', 'cardapio', 'pix', 'estoque', 'financeiro', 'saude'],
-    destaque: 'As opções de tamanho, sabor, borda e adicionais aparecem no cardápio, e o preço final é conferido pelo sistema. O cronômetro da cozinha fica amarelo aos 10 minutos e vermelho aos 20.',
+    menus: ['caixa', 'cozinha', 'mesas', 'cardapio', 'pix', 'indicadores', 'estoque', 'financeiro', 'saude'],
+    destaque: 'As opções de tamanho, sabor, borda e adicionais aparecem no cardápio, e o preço final é conferido pelo sistema. O cronômetro da cozinha fica amarelo aos 10 minutos e vermelho aos 20. No fim da noite, o caixa fecha conferido e o gestor vê o horário de pico e as pizzas que mais saíram.',
     extra: ['relatorios'],
   },
   {
     id: 'restaurante', nome: 'Restaurante', botao: 'Quero o pacote Restaurante',
     para: 'Restaurante, bar, self-service com salão.',
     frase: 'Mesa pedindo pelo QR Code e conta fechada sem soma no papel.',
-    menus: ['caixa', 'mesas', 'cozinha', 'cardapio', 'pix', 'estoque', 'financeiro', 'saude', 'relatorios'],
+    menus: ['caixa', 'mesas', 'cozinha', 'cardapio', 'pix', 'indicadores', 'estoque', 'financeiro', 'saude', 'relatorios'],
     destaque: 'Mesa e comanda ficam abertas e você lança quantas vezes precisar. No fim, o sistema soma tudo, calcula o troco e libera a mesa.',
     extra: [],
   },
@@ -75,7 +77,7 @@ const PACOTES = [
     frase: 'Encomenda com data marcada e sinal no Pix, sem caderno.',
     menus: ['cardapio', 'encomendas', 'pix', 'caixa', 'estoque', 'financeiro', 'saude'],
     destaque: 'O cliente escolhe o dia da retirada (com a antecedência que você definir) e paga 50% de sinal por Pix. Quando o dinheiro cai, você confirma, e o sinal entra no financeiro com o restante à vista.',
-    extra: ['cozinha', 'relatorios'],
+    extra: ['cozinha', 'indicadores', 'relatorios'],
   },
 ];
 
