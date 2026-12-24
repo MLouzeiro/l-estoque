@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-24T23:01:59.847Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-24T23:49:42.944Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -1554,7 +1554,7 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Acompanhar o uso das empresas",
-          "detalhe": "Na aba Uso e alertas, veja quantas empresas estão Ativas (uso nos últimos 7 dias), Esfriando (8 a 14 dias), Em risco (até 30), Paradas (mais de 30) ou que Nunca usaram. O quadro \"O que está sendo usado\" mostra quantas empresas usaram cada módulo em 30 dias sobre as que contratam. Em \"Alertas e o que fazer\", cada alerta traz as estratégias de ação e os botões Chamar no WhatsApp e Abrir empresa. Na tabela Uso por empresa, clique numa linha para ver a atividade por área, o último login e as estratégias. Precisa da migration 038."
+          "detalhe": "O Super Admin abre na aba Uso e alertas (a primeira das abas no topo: Uso e alertas, Empresas, Solicitações de adesão, Planos e preços; o número vermelho ao lado é a quantidade de alertas que pedem ação). A barra colorida \"Saúde da base de clientes\" mostra a distribuição das empresas; toque numa cor, na legenda ou num cartão para filtrar a tabela, e escolha a ordem (precisam de atenção primeiro, maior engajamento, atividade mais recente, mais registros ou nome). Com \"Atualizar sozinho a cada minuto\" ligado, os números se renovam enquanto a tela está aberta. Veja quantas empresas estão Ativas (uso nos últimos 7 dias), Esfriando (8 a 14 dias), Em risco (até 30), Paradas (mais de 30) ou que Nunca usaram. O quadro \"O que está sendo usado\" mostra quantas empresas usaram cada módulo em 30 dias sobre as que contratam. Em \"Alertas e o que fazer\", cada alerta traz as estratégias de ação e os botões Chamar no WhatsApp e Abrir empresa. Na tabela Uso por empresa, clique numa linha para ver a atividade por área, o último login e as estratégias. Precisa da migration 038."
         },
         {
           "titulo": "Liberar teste grátis de 7 dias",

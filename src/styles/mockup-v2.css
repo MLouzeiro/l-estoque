@@ -482,3 +482,17 @@ table.tbl { width:100%; border-collapse:collapse; }
   .lsys-v2 .panel { padding:16px; }
   .lsys-v2 .modal-head, .lsys-v2 .modal-body, .lsys-v2 .modal-foot { padding-left:18px; padding-right:18px; }
 }
+
+/* Abas segmentadas (.seg): Super Admin, Saúde e alertas */
+.lsys-v2 .seg { display:flex; gap:6px; padding:5px; background:var(--surface-2); border:1px solid var(--border-soft); border-radius:14px; width:fit-content; max-width:100%; overflow-x:auto; }
+.lsys-v2 .seg > button { display:inline-flex; align-items:center; gap:8px; white-space:nowrap; border:0; background:transparent; color:var(--muted); font-weight:600; font-size:.86rem; padding:9px 16px; border-radius:10px; cursor:pointer; transition:background .15s,color .15s,box-shadow .15s; }
+.lsys-v2 .seg > button:hover { color:var(--text); background:var(--surface); }
+.lsys-v2 .seg > button.on { background:var(--surface); color:var(--accent); box-shadow:0 1px 3px rgba(15,23,42,.12), inset 0 -2px 0 var(--accent); }
+.lsys-v2 .seg > button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.lsys-v2 .seg > button svg { width:16px; height:16px; }
+.lsys-v2 .seg .seg-n { min-width:20px; padding:1px 7px; border-radius:999px; font-size:.7rem; background:var(--surface-3); color:var(--text-dim); text-align:center; }
+.lsys-v2 .seg > button.on .seg-n { background:var(--accent-soft); color:var(--accent); }
+.lsys-v2 .seg .seg-n.alerta { background:var(--red-soft); color:var(--red); }
+.lsys-v2 .kpi.clicavel { cursor:pointer; transition:transform .15s, box-shadow .15s, border-color .15s; }
+.lsys-v2 .kpi.clicavel:hover { transform:translateY(-2px); border-color:var(--accent-soft); }
+.lsys-v2 .kpi.clicavel.on { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); }

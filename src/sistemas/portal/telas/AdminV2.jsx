@@ -26,6 +26,7 @@ import { calcularMensalidade } from '../precificacao'
 import { criarConvite, removerConvite, vincularUsuarioEmpresa } from '../../../services/usuarioEmpresaService'
 import { permissoesParaMapa } from '../../../utils/permissoes'
 import UsoEmpresas from './UsoEmpresas'
+import { Activity, Building2, Inbox, Tags } from 'lucide-react'
 import { DIAS_TESTE, rotuloTeste, situacaoTeste } from '../../../core/periodoTeste'
 
 const STATUS_OPTIONS = [
@@ -476,7 +477,9 @@ function Solicitacoes({ lista, erro, onAtualizar, onConverter }) {
 export default function AdminV2() {
   const { empresa: empresaAtual, trocarEmpresa } = useAuth()
   const navigate = useNavigate()
-  const [aba, setAba] = useState('empresas')
+  const [aba, setAba] = useState('uso')
+  const [alertasUso, setAlertasUso] = useState(null)
+  const [filtroStatus, setFiltroStatus] = useState('todas')
   const [empresas, setEmpresas] = useState([])
   const [planos, setPlanos] = useState([])
   const [precos, setPrecos] = useState([])
@@ -503,9 +506,14 @@ export default function AdminV2() {
   const novasSolic = solicitacoes.filter((s) => s.status === 'nova').length
   const filtradas = useMemo(() => {
     const t = busca.trim().toLowerCase()
-    if (!t) return empresas
-    return empresas.filter((e) => [e.nome, e.cnpj].filter(Boolean).some((v) => String(v).toLowerCase().includes(t)))
-  }, [empresas, busca])
+    const porStatus = (e) => {
+      if (filtroStatus === 'ativo') return (e.status_assinatura || 'ativo') === 'ativo'
+      if (filtroStatus === 'teste') return situacaoTeste(e).status === 'ativo'
+      if (filtroStatus === 'problema') return ['suspenso', 'atrasado'].includes(e.status_assinatura)
+      return true
+    }
+    return empresas.filter((e) => porStatus(e) && (!t || [e.nome, e.cnpj].filter(Boolean).some((v) => String(v).toLowerCase().includes(t))))
+  }, [empresas, busca, filtroStatus])
 
   async function acessarComo(empresa) {
     try {
@@ -573,23 +581,45 @@ export default function AdminV2() {
         )}
       />
 
-      <div className="kpi-grid">
-        <div className="card kpi"><div className="k-top"><span className="k-label">Empresas</span></div><div className="k-value">{empresas.length}</div></div>
-        <div className="card kpi"><div className="k-top"><span className="k-label">Ativas</span></div><div className="k-value">{empresas.filter((e) => (e.status_assinatura || 'ativo') === 'ativo').length}</div></div>
-        <div className="card kpi"><div className="k-top"><span className="k-label">Em teste</span></div><div className="k-value">{empresas.filter((e) => situacaoTeste(e).status === 'ativo').length}</div></div>
-        <div className="card kpi"><div className="k-top"><span className="k-label">Suspensas / atrasadas</span></div><div className="k-value">{empresas.filter((e) => ['suspenso', 'atrasado'].includes(e.status_assinatura)).length}</div></div>
-        <div className="card kpi" style={{ cursor: 'pointer' }} onClick={() => setAba('solicitacoes')}><div className="k-top"><span className="k-label">Querem assinar</span></div><div className="k-value">{novasSolic}</div></div>
-      </div>
-
-      <div className="seg" style={{ margin: '4px 0 12px', flexWrap: 'wrap' }}>
-        <button className={aba === 'empresas' ? 'on' : ''} onClick={() => setAba('empresas')}>Empresas ({empresas.length})</button>
-        <button className={aba === 'uso' ? 'on' : ''} onClick={() => setAba('uso')}>Uso e alertas</button>
-        <button className={aba === 'solicitacoes' ? 'on' : ''} onClick={() => setAba('solicitacoes')}>Solicitações de adesão{novasSolic ? ` (${novasSolic} novas)` : ''}</button>
-        <button className={aba === 'planos' ? 'on' : ''} onClick={() => setAba('planos')}>Planos e preços</button>
+      <div className="seg" role="tablist" aria-label="Seções do Super Admin" style={{ margin: '0 0 18px' }}>
+        <button type="button" role="tab" aria-selected={aba === 'uso'} className={aba === 'uso' ? 'on' : ''} onClick={() => setAba('uso')}>
+          <Activity /> Uso e alertas {alertasUso ? <span className="seg-n alerta" title="Alertas que pedem ação">{alertasUso}</span> : null}
+        </button>
+        <button type="button" role="tab" aria-selected={aba === 'empresas'} className={aba === 'empresas' ? 'on' : ''} onClick={() => setAba('empresas')}>
+          <Building2 /> Empresas <span className="seg-n">{empresas.length}</span>
+        </button>
+        <button type="button" role="tab" aria-selected={aba === 'solicitacoes'} className={aba === 'solicitacoes' ? 'on' : ''} onClick={() => setAba('solicitacoes')}>
+          <Inbox /> Solicitações de adesão {novasSolic ? <span className="seg-n alerta" title="Novas">{novasSolic}</span> : null}
+        </button>
+        <button type="button" role="tab" aria-selected={aba === 'planos'} className={aba === 'planos' ? 'on' : ''} onClick={() => setAba('planos')}>
+          <Tags /> Planos e preços
+        </button>
       </div>
 
       {aba === 'uso' && (
-        <UsoEmpresas empresas={empresas} onEditar={setEditando} onAcessar={acessarComo} />
+        <UsoEmpresas empresas={empresas} onEditar={setEditando} onAcessar={acessarComo} onAlertas={setAlertasUso} />
+      )}
+
+      {aba === 'empresas' && (
+        <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,170px),1fr))' }}>
+          {[
+            ['todas', 'Empresas', empresas.length, null],
+            ['ativo', 'Ativas', empresas.filter((e) => (e.status_assinatura || 'ativo') === 'ativo').length, 'var(--green)'],
+            ['teste', 'Em teste', empresas.filter((e) => situacaoTeste(e).status === 'ativo').length, 'var(--blue)'],
+            ['problema', 'Suspensas / atrasadas', empresas.filter((e) => ['suspenso', 'atrasado'].includes(e.status_assinatura)).length, 'var(--red)'],
+          ].map(([k, rotulo, n, cor]) => (
+            <button key={k} type="button" className={`card kpi clicavel${filtroStatus === k ? ' on' : ''}`} style={{ textAlign: 'left' }} onClick={() => setFiltroStatus(k)} aria-pressed={filtroStatus === k}>
+              <div className="k-top"><span className="k-label">{rotulo}</span></div>
+              <div className="k-value" style={n && cor ? { color: cor } : undefined}>{n}</div>
+              <div className="k-delta" style={{ color: 'var(--muted)' }}>{filtroStatus === k ? 'Filtrando a lista' : 'Toque para filtrar'}</div>
+            </button>
+          ))}
+          <button type="button" className="card kpi clicavel" style={{ textAlign: 'left' }} onClick={() => setAba('solicitacoes')}>
+            <div className="k-top"><span className="k-label">Querem assinar</span></div>
+            <div className="k-value" style={novasSolic ? { color: 'var(--amber)' } : undefined}>{novasSolic}</div>
+            <div className="k-delta" style={{ color: 'var(--muted)' }}>Abrir solicitações</div>
+          </button>
+        </div>
       )}
 
       {aba === 'planos' && (

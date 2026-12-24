@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { RefreshCw } from 'lucide-react'
 import { Badge, toast } from '../../../components/v2/ui'
 import { obterUsoEmpresas } from '../adminService'
 import {
@@ -7,6 +8,16 @@ import {
 
 const COR_NIVEL = { critico: 'red', alto: 'red', medio: 'amber', info: 'blue', oportunidade: 'green' }
 const dataHora = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—')
+const hora = (d) => (d ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '')
+const COR_SIT = { ativa: 'var(--green)', nova: 'var(--blue)', esfriando: 'var(--amber)', em_risco: '#f97316', parada: 'var(--red)', nunca_usou: '#991b1b' }
+const ORDENS = {
+  atencao: 'Precisam de atenção primeiro',
+  nota_desc: 'Maior engajamento',
+  recente: 'Atividade mais recente',
+  volume: 'Mais registros em 30 dias',
+  nome: 'Nome (A–Z)',
+}
+const INTERVALO_AUTO = 60000
 const corNota = (n) => (n >= 70 ? 'var(--green)' : n >= 40 ? 'var(--amber)' : 'var(--red)')
 
 function linkWhats(empresa) {
@@ -49,21 +60,43 @@ function CartaoAlerta({ a, onEditar }) {
 }
 
 // Aba "Uso e alertas" do Super Admin (migration 038).
-export default function UsoEmpresas({ empresas = [], onEditar, onAcessar }) {
+export default function UsoEmpresas({ empresas = [], onEditar, onAcessar, onAlertas }) {
   const [dados, setDados] = useState(null)
   const [carregando, setCarregando] = useState(true)
+  const [atualizando, setAtualizando] = useState(false)
+  const [auto, setAuto] = useState(true)
+  const [atualizadoEm, setAtualizadoEm] = useState(null)
+  const [ordem, setOrdem] = useState('atencao')
+  const primeira = useRef(true)
   const [filtroNivel, setFiltroNivel] = useState('acao')
   const [filtroSit, setFiltroSit] = useState('todas')
   const [busca, setBusca] = useState('')
   const [aberta, setAberta] = useState(null)
 
+  // Primeira carga mostra "Carregando"; as seguintes atualizam em segundo plano, sem piscar a tela.
   const carregar = useCallback(async () => {
-    setCarregando(true)
-    try { setDados(await obterUsoEmpresas()) } catch (e) { toast(e.message); setDados({ disponivel: true, erro: e.message }) } finally { setCarregando(false) }
+    const inicial = primeira.current
+    if (inicial) setCarregando(true); else setAtualizando(true)
+    try {
+      setDados(await obterUsoEmpresas())
+      setAtualizadoEm(new Date())
+    } catch (e) {
+      if (inicial) setDados({ disponivel: true, erro: e.message }); else toast(e.message)
+    } finally {
+      primeira.current = false
+      setCarregando(false); setAtualizando(false)
+    }
   }, [])
   useEffect(() => { carregar() }, [carregar])
+  useEffect(() => {
+    if (!auto) return undefined
+    const t = setInterval(() => { if (document.visibilityState === 'visible') carregar() }, INTERVALO_AUTO)
+    return () => clearInterval(t)
+  }, [auto, carregar])
 
   const painel = useMemo(() => (dados?.disponivel ? painelUso(empresas, dados) : null), [dados, empresas])
+  const pedemAcao = painel ? painel.alertas.filter((a) => ['critico', 'alto', 'medio'].includes(a.nivel)).length : null
+  useEffect(() => { if (pedemAcao !== null) onAlertas?.(pedemAcao) }, [pedemAcao, onAlertas])
 
   if (carregando) return <div className="card" style={{ padding: 24, color: 'var(--muted)' }}>Carregando uso das empresas…</div>
   if (dados && !dados.disponivel) {
@@ -79,17 +112,70 @@ export default function UsoEmpresas({ empresas = [], onEditar, onAcessar }) {
   const ps = painel.porSituacao
   const alertas = painel.alertas.filter((a) => (filtroNivel === 'acao' ? ['critico', 'alto', 'medio'].includes(a.nivel) : filtroNivel === 'todos' || a.nivel === filtroNivel))
   const termo = busca.trim().toLowerCase()
-  const lista = painel.empresas.filter((e) => (filtroSit === 'todas' || e.situacao === filtroSit) && (!termo || e.nome.toLowerCase().includes(termo)))
+  const filtradas = painel.empresas.filter((e) => (filtroSit === 'todas' || e.situacao === filtroSit) && (!termo || e.nome.toLowerCase().includes(termo)))
+  const ordenar = {
+    atencao: () => 0,
+    nota_desc: (a, b) => b.nota - a.nota,
+    recente: (a, b) => (a.diasSemUso ?? 1e9) - (b.diasSemUso ?? 1e9),
+    volume: (a, b) => b.eventos30 - a.eventos30,
+    nome: (a, b) => a.nome.localeCompare(b.nome, 'pt-BR'),
+  }[ordem]
+  const lista = [...filtradas].sort(ordenar)
+  const total = painel.empresas.length || 1
+  const filtrar = (s) => setFiltroSit((atual) => (atual === s ? 'todas' : s))
+  const kpi = (s, rotulo, valor, cor, extra) => (
+    <button type="button" className={`card kpi clicavel${filtroSit === s ? ' on' : ''}`} style={{ textAlign: 'left' }} onClick={() => filtrar(s)} aria-pressed={filtroSit === s}>
+      <div className="k-top"><span className="k-label"><i style={{ width: 9, height: 9, borderRadius: 99, background: cor, display: 'inline-block' }} />{rotulo}</span></div>
+      <div className="k-value" style={{ color: valor ? cor : undefined }}>{valor}</div>
+      <div className="k-delta" style={{ color: 'var(--muted)' }}>{extra || (filtroSit === s ? 'Filtrando a tabela' : 'Toque para filtrar')}</div>
+    </button>
+  )
   const maxContratam = Math.max(1, ...painel.modulos.map((m) => m.contratam))
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,190px),1fr))' }}>
-        <div className="card kpi"><div className="k-top"><span className="k-label">Ativas (7 dias)</span></div><div className="k-value" style={{ color: 'var(--green)' }}>{ps.ativa}</div><div className="k-delta">{ps.nova} em implantação</div></div>
-        <div className="card kpi"><div className="k-top"><span className="k-label">Esfriando (8–14 dias)</span></div><div className="k-value" style={{ color: 'var(--amber)' }}>{ps.esfriando}</div></div>
-        <div className="card kpi"><div className="k-top"><span className="k-label">Em risco ou paradas</span></div><div className="k-value" style={{ color: 'var(--red)' }}>{ps.em_risco + ps.parada}</div><div className="k-delta">{ps.parada} sem uso há mais de 30 dias</div></div>
-        <div className="card kpi"><div className="k-top"><span className="k-label">Nunca usaram</span></div><div className="k-value" style={{ color: ps.nunca_usou ? 'var(--red)' : undefined }}>{ps.nunca_usou}</div></div>
-        <div className="card kpi"><div className="k-top"><span className="k-label">Engajamento médio</span></div><div className="k-value" style={{ color: corNota(painel.notaMedia) }}>{painel.notaMedia}<small style={{ fontSize: '.5em', color: 'var(--muted)' }}>/100</small></div><div className="k-delta">empresas com uso</div></div>
+      <section className="card" style={{ padding: 18 }} aria-label="Resumo do uso">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', justifyContent: 'space-between' }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '1.15rem' }}>Saúde da base de clientes</h3>
+            <p style={{ margin: '2px 0 0', color: 'var(--muted)', fontSize: '.88rem' }}>
+              <b style={{ color: 'var(--text)' }}>{painel.empresas.length}</b> empresas · <b style={{ color: pedemAcao ? 'var(--red)' : 'var(--green)' }}>{pedemAcao}</b> {pedemAcao === 1 ? 'alerta pede' : 'alertas pedem'} ação · engajamento médio <b style={{ color: corNota(painel.notaMedia) }}>{painel.notaMedia}/100</b>
+            </p>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+            <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: '.85rem', color: 'var(--muted)', cursor: 'pointer' }}>
+              <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Atualizar sozinho a cada minuto
+            </label>
+            <span style={{ fontSize: '.8rem', color: 'var(--muted)' }} aria-live="polite">
+              {auto && <i style={{ width: 8, height: 8, borderRadius: 99, background: 'var(--green)', display: 'inline-block', marginRight: 6, boxShadow: '0 0 0 3px var(--green-soft)' }} />}
+              {atualizando ? 'Atualizando…' : `Atualizado às ${hora(atualizadoEm)}`}
+            </span>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={carregar} disabled={atualizando}>
+              <RefreshCw size={14} className={atualizando ? 'animate-spin' : ''} /> Atualizar agora
+            </button>
+          </div>
+        </div>
+        <div style={{ display: 'flex', height: 14, borderRadius: 99, overflow: 'hidden', margin: '16px 0 10px', background: 'var(--surface-2)' }} role="img" aria-label={Object.entries(SITUACOES_USO).map(([k, v]) => `${v.label}: ${ps[k]}`).join(', ')}>
+          {Object.keys(SITUACOES_USO).filter((k) => ps[k]).sort((a, b) => SITUACOES_USO[b].ordem - SITUACOES_USO[a].ordem).map((k) => (
+            <button key={k} type="button" onClick={() => filtrar(k)} title={`${SITUACOES_USO[k].label}: ${ps[k]}`} style={{ width: `${(ps[k] / total) * 100}%`, background: COR_SIT[k], border: 0, padding: 0, cursor: 'pointer', opacity: filtroSit === 'todas' || filtroSit === k ? 1 : 0.35 }} />
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 16px', fontSize: '.82rem' }}>
+          {Object.keys(SITUACOES_USO).sort((a, b) => SITUACOES_USO[b].ordem - SITUACOES_USO[a].ordem).map((k) => (
+            <button key={k} type="button" onClick={() => filtrar(k)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: 'none', border: 0, padding: 0, cursor: 'pointer', color: filtroSit === k ? 'var(--text)' : 'var(--muted)', fontWeight: filtroSit === k ? 700 : 500 }}>
+              <i style={{ width: 10, height: 10, borderRadius: 3, background: COR_SIT[k], display: 'inline-block' }} /> {SITUACOES_USO[k].label} <b style={{ color: 'var(--text)' }}>{ps[k]}</b>
+            </button>
+          ))}
+          {filtroSit !== 'todas' && <button type="button" className="btn btn-sm btn-ghost" style={{ padding: '2px 10px' }} onClick={() => setFiltroSit('todas')}>Limpar filtro</button>}
+        </div>
+      </section>
+
+      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,180px),1fr))', marginBottom: 0 }}>
+        {kpi('ativa', 'Ativas (7 dias)', ps.ativa, COR_SIT.ativa, ps.nova ? `+ ${ps.nova} em implantação` : null)}
+        {kpi('esfriando', 'Esfriando (8–14 dias)', ps.esfriando, COR_SIT.esfriando)}
+        {kpi('em_risco', 'Em risco (15–30 dias)', ps.em_risco, COR_SIT.em_risco)}
+        {kpi('parada', 'Pararam de usar', ps.parada, COR_SIT.parada, 'Sem uso há mais de 30 dias')}
+        {kpi('nunca_usou', 'Nunca usaram', ps.nunca_usou, COR_SIT.nunca_usou)}
       </div>
 
       <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,420px),1fr))', alignItems: 'start' }}>
@@ -136,7 +222,10 @@ export default function UsoEmpresas({ empresas = [], onEditar, onAcessar }) {
             <option value="todas">Todas as situações</option>
             {Object.entries(SITUACOES_USO).map(([k, v]) => <option key={k} value={k}>{v.label} ({ps[k]})</option>)}
           </select>
-          <button type="button" className="btn btn-sm btn-ghost" onClick={carregar}>Atualizar</button>
+          <select aria-label="Ordenar empresas" value={ordem} onChange={(e) => setOrdem(e.target.value)}>
+            {Object.entries(ORDENS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <span style={{ fontSize: '.82rem', color: 'var(--muted)' }}>{lista.length} de {painel.empresas.length}</span>
         </div>
         <div style={{ overflowX: 'auto' }}>
           <table className="tbl" style={{ minWidth: 1040 }}>
@@ -149,9 +238,9 @@ export default function UsoEmpresas({ empresas = [], onEditar, onAcessar }) {
                 const sit = SITUACOES_USO[e.situacao]
                 const usados = e.contratados.filter((m) => ROTULO_MODULO_USO[m])
                 return [
-                  <tr key={e.id} style={{ cursor: 'pointer' }} onClick={() => setAberta(aberta === e.id ? null : e.id)} aria-expanded={aberta === e.id}>
+                  <tr key={e.id} style={{ cursor: 'pointer', boxShadow: `inset 3px 0 0 ${COR_SIT[e.situacao]}` }} onClick={() => setAberta(aberta === e.id ? null : e.id)} aria-expanded={aberta === e.id}>
                     <td><b>{e.nome}</b><div style={{ color: 'var(--muted)', fontSize: '.78rem' }}>cliente {textoDias(e.idadeDias)}{e.empresa?.status_assinatura && e.empresa.status_assinatura !== 'ativo' ? ` · ${e.empresa.status_assinatura}` : ''}</div></td>
-                    <td><Badge color={sit.cor}>{sit.label}</Badge></td>
+                    <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', fontWeight: 600, fontSize: '.82rem', color: COR_SIT[e.situacao] }}><i style={{ width: 8, height: 8, borderRadius: 99, background: COR_SIT[e.situacao], display: 'inline-block' }} />{sit.label}</span></td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 110 }}>
                         <div style={{ flex: 1, height: 8, borderRadius: 4, background: 'var(--surface-2)' }} aria-hidden="true"><div style={{ width: `${e.nota}%`, height: '100%', borderRadius: 4, background: corNota(e.nota) }} /></div>
@@ -163,10 +252,10 @@ export default function UsoEmpresas({ empresas = [], onEditar, onAcessar }) {
                     <td><Tendencia valor={e.tendencia} /></td>
                     <td>{e.usuarios.ativos30} de {e.usuarios.total}</td>
                     <td>
-                      <div className="chips" style={{ flexWrap: "nowrap" }}>
-                        {usados.length === 0 && <span className="chip">—</span>}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, minWidth: 220, maxWidth: 360 }}>
+                        {usados.length === 0 && <span style={{ color: 'var(--muted)' }}>—</span>}
                         {usados.map((m) => (
-                          <span key={m} className="chip" style={e.usados30.includes(m) ? { background: 'var(--blue-soft)', color: 'var(--blue)' } : { opacity: 0.55, textDecoration: 'line-through' }} title={e.usados30.includes(m) ? 'Usado nos últimos 30 dias' : 'Contratado e sem uso em 30 dias'}>
+                          <span key={m} style={{ whiteSpace: 'nowrap', fontSize: '.72rem', fontWeight: 600, padding: '3px 8px', borderRadius: 6, ...(e.usados30.includes(m) ? { background: 'var(--blue-soft)', color: 'var(--blue)' } : { background: 'var(--surface-2)', color: 'var(--muted)', textDecoration: 'line-through' }) }} title={e.usados30.includes(m) ? 'Usado nos últimos 30 dias' : 'Contratado e sem uso em 30 dias'}>
                             {ROTULO_MODULO_USO[m]}
                           </span>
                         ))}
