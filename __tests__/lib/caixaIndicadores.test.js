@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { conferirFechamento, lerValorCaixa, payloadContado, situacaoDiferenca } from '../../src/sistemas/estoque-pdv/caixaCalculos'
 import { calcularIndicadores, diaBrasilia, grupoForma, inicioBuscaIndicadores, temposCozinha } from '../../src/sistemas/lanchonete/indicadoresGestor'
 
@@ -81,5 +81,17 @@ describe('indicadoresGestor', () => {
     expect(temposCozinha(eventos, vendas)).toEqual([12, 30])
     const r = calcularIndicadores([], eventos, new Date('2026-12-24T19:00:00Z'))
     expect(r.cozinha).toEqual({ pedidos: 1, mediaMin: 12, acima20: 0 })
+  })
+})
+
+vi.mock('../../src/lib/supabaseClient', () => ({ supabase: {} }))
+
+describe('caixaService', () => {
+  it('formata valores do banco nas mensagens no padrão brasileiro', async () => {
+    const { formatarValoresMensagem } = await import('../../src/sistemas/estoque-pdv/caixaService')
+    expect(formatarValoresMensagem('Sangria maior que o dinheiro esperado no caixa (R$ 120.00).'))
+      .toBe('Sangria maior que o dinheiro esperado no caixa (R$ 120,00).')
+    expect(formatarValoresMensagem('Faltam R$ 1500.5')).toBe('Faltam R$ 1.500,50')
+    expect(formatarValoresMensagem('Caixa já aberto.')).toBe('Caixa já aberto.')
   })
 })

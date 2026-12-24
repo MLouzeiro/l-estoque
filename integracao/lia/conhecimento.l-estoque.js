@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-21T16:22:20.550Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-24T23:01:59.847Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -130,6 +130,10 @@ window.LIA_CONHECIMENTO = {
       ],
       "duvidas": [
         {
+          "pergunta": "Onde revejo o tour de boas-vindas?",
+          "resposta": "O tour abre sozinho no primeiro acesso de cada usuário e mostra só as telas liberadas para a empresa. Para ver de novo, clique em \"Ver tour de boas-vindas\" no topo da Autoajuda ou busque \"tour\" na busca rápida (Ctrl+K)."
+        },
+        {
           "pergunta": "O Léo sabe usar todas as telas?",
           "resposta": "Ele cobre as telas e fluxos documentados na Autoajuda: Dashboard, PDV, Estoque, Ordens, Financeiro, Contratos/NFS-e, Saúde/Uber-IR, CRM, Equipe, Pedidos/Relatórios e Perfil/Assinatura."
         },
@@ -174,7 +178,24 @@ window.LIA_CONHECIMENTO = {
         "responsivo",
         "notebook",
         "unidade",
-        "loja"
+        "loja",
+        "categoria",
+        "mais vendidos",
+        "contas abertas",
+        "mesa",
+        "comanda",
+        "atendimento",
+        "abrir caixa",
+        "fechar caixa",
+        "fundo de troco",
+        "sangria",
+        "reforco",
+        "fechamento",
+        "diferenca de caixa",
+        "indicadores",
+        "ticket medio",
+        "horario de pico",
+        "gestor"
       ],
       "prints": [
         {
@@ -190,7 +211,7 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Adicione os itens ao carrinho",
-          "detalhe": "Pesquise pelo nome ou código de barras do produto, ajuste a quantidade e, se precisar, aplique desconto. Produtos com opções (tamanho, sabor, borda ou adicionais) abrem a janela de escolha antes de entrar no carrinho; produtos simples entram direto."
+          "detalhe": "Use \"Buscar produto\" (nome, código ou código de barras) ou toque numa categoria acima da grade para ver só aqueles itens. A caixa ao lado ordena a grade de A a Z ou por Mais vendidos (com base nas últimas vendas, sem contar as canceladas). Produtos sem foto aparecem com as iniciais, na cor da categoria. Ajuste a quantidade e, se precisar, aplique desconto. Produtos com opções (tamanho, sabor, borda ou adicionais) abrem a janela de escolha antes de entrar no carrinho; produtos simples entram direto."
         },
         {
           "titulo": "Confira variações e observações no carrinho",
@@ -198,17 +219,57 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Finalize o pagamento e emita nota se desejar",
-          "detalhe": "Escolha a forma de pagamento (Pix, dinheiro, cartão) e revise a venda. Se houver unidades cadastradas, selecione opcionalmente a unidade/loja que terá o estoque baixado. Ao confirmar, a venda fica paga e finalizada; na lista de vendas você pode clicar no ícone de NFS-e."
+          "detalhe": "Escolha a forma de pagamento (Pix, dinheiro, cartão) e revise a venda. No Dinheiro, digite o valor recebido ou toque num valor rápido (Exato, R$ 50, R$ 100...): o troco aparece em destaque e, se o valor não cobrir, aparece \"Falta R$ ...\". No Pix, o QR Code sai com o valor da venda e mostra o recebedor, a instituição e a chave cadastrados em Pagamentos e Pix; toque em \"Mostrar ao cliente\" para ampliar. Sem chave cadastrada, o caixa avisa e o administrador vê o link \"Configurar Pix\". Se houver unidades cadastradas, selecione opcionalmente a unidade/loja que terá o estoque baixado. Ao confirmar, a venda fica paga e finalizada; na lista de vendas você pode clicar no ícone de NFS-e."
+        },
+        {
+          "titulo": "Abra o caixa no começo do turno",
+          "detalhe": "No topo da Frente de caixa, toque em \"Abrir caixa\" e informe o fundo de troco (o dinheiro que já está na gaveta). O botão fica verde com \"Caixa aberto desde HH:MM\". Só pode haver um caixa aberto por empresa. Vender continua funcionando com o caixa fechado; abrir o caixa serve para conferir o turno."
+        },
+        {
+          "titulo": "Registre sangria e reforço",
+          "detalhe": "Com o caixa aberto, toque no botão verde e use \"Sangria\" quando tirar dinheiro da gaveta (depósito, pagamento de motoboy) ou \"Reforço\" quando colocar mais troco. Informe o valor e o motivo. A sangria não pode passar do dinheiro esperado na gaveta. O painel mostra a conta: fundo de troco + vendas em dinheiro + reforços − sangrias."
+        },
+        {
+          "titulo": "Feche o caixa conferindo cada forma de pagamento",
+          "detalhe": "Toque em \"Fechar caixa\" e digite quanto você contou em Dinheiro, Pix, Cartão (débito e crédito) e Outros. Ao lado aparece o esperado pelo sistema (vendas pagas no período, sem canceladas) e a diferença em tempo real: \"Bateu\", \"Sobrou R$ ...\" ou \"Faltou R$ ...\". Escreva uma observação se houver diferença. O fechamento fica gravado com o nome de quem abriu e de quem fechou."
+        },
+        {
+          "titulo": "Acompanhe os indicadores do gestor no Dashboard",
+          "detalhe": "Administradores veem, no Dashboard do PDV, o bloco \"Indicadores do gestor\": faturamento de hoje comparado com o mesmo dia da semana passada, pedidos e ticket médio, últimos 7 dias contra os 7 anteriores, mês atual, tempo médio da cozinha (e quantos passaram de 20 min), pedidos em aberto, mais vendidos, horário de pico, canais (Balcão/PDV, Catálogo online, QR da mesa), jeitos de atender, formas de pagamento, cancelados e os últimos fechamentos de caixa com a diferença. Use \"Atualizar\" para recalcular."
         },
         {
           "titulo": "Volte ao menu principal quando precisar",
-          "detalhe": "Em monitores largos, use os links da barra superior (Dashboard, Financeiro, Estoque etc.). Em notebooks, tablets e celulares, toque no ícone de menu ☰ no canto superior esquerdo. O item Dashboard do menu interno do PDV volta apenas para a visão geral do caixa."
+          "detalhe": "O PDV abre em tela cheia. Para voltar ao sistema, toque em \"← Sistema\" no canto superior esquerdo. Na mesma barra ficam Ajuda, tema claro/escuro e Sair. O item Dashboard do menu interno do PDV mostra a visão geral do caixa: o Faturamento hoje soma só vendas pagas (canceladas não entram) e cada venda mostra o status real (Concluída, Paga · Em preparo, Aguardando aceite, Conta aberta ou Cancelada)."
         }
       ],
       "duvidas": [
         {
           "pergunta": "Como volto ao menu principal depois de entrar no PDV?",
-          "resposta": "Em monitores largos, use a barra superior. Em notebooks, tablets e celulares, toque no ícone ☰ no canto superior esquerdo para abrir o menu principal e escolher outra área. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV."
+          "resposta": "Toque em \"← Sistema\", no canto superior esquerdo, em qualquer tamanho de tela. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV."
+        },
+        {
+          "pergunta": "Onde vejo as mesas e comandas com conta aberta no caixa?",
+          "resposta": "No topo da Frente de caixa, botão \"Contas abertas\" com o número de contas. Ele aparece quando a empresa usa mesa ou comanda (ou já tem conta aberta). Se o seletor de atendimento (Balcão, Viagem, Mesa, Comanda, Delivery) não aparece no carrinho, o administrador vê o convite \"Atende mesa, viagem ou delivery?\", que abre as Configurações para ligar as formas de atendimento."
+        },
+        {
+          "pergunta": "Fechei o caixa e deu diferença. O que faço?",
+          "resposta": "\"Faltou\" quer dizer que você contou menos do que o sistema esperava; \"Sobrou\", mais. Confira se alguma venda foi lançada na forma errada (por exemplo, Pix registrado como dinheiro), se ficou sangria sem registrar ou se há venda ainda pendente de pagamento (pendentes não entram no esperado). O fechamento não pode ser desfeito; anote a explicação na observação. Os últimos fechamentos aparecem no Dashboard do PDV para o administrador."
+        },
+        {
+          "pergunta": "O que entra no valor esperado do caixa?",
+          "resposta": "Vendas pagas e não canceladas cujo pagamento foi confirmado entre a abertura e o fechamento, separadas por forma (dinheiro, Pix, cartão, outros). O sinal de encomenda conta no dia em que foi confirmado, e a venda dessa encomenda entra só com o restante. No dinheiro somam-se ainda o fundo de troco e os reforços, e saem as sangrias."
+        },
+        {
+          "pergunta": "Quem vê os indicadores do gestor?",
+          "resposta": "Só administradores da empresa, no Dashboard do PDV. Os números consideram vendas pagas e sem canceladas; o tempo de cozinha aparece quando os pedidos passam por \"Em preparo\" e \"Pronto\" na tela da Cozinha."
+        },
+        {
+          "pergunta": "Como calculo o troco no caixa?",
+          "resposta": "Escolha Dinheiro e informe quanto o cliente entregou, digitando ou tocando nos valores rápidos (Exato e as notas mais prováveis para o total). O troco aparece na hora; se faltar dinheiro, aparece \"Falta R$ ...\" e a venda não é finalizada. O mesmo cálculo vale ao fechar a conta de uma mesa ou comanda."
+        },
+        {
+          "pergunta": "Onde altero a chave Pix usada no caixa?",
+          "resposta": "Em Gestão > Pagamentos e Pix. Cada empresa tem a sua chave, com tipo, titular e instituição; o caixa, o catálogo e o QR das mesas usam esses mesmos dados. Nas Configurações do PDV aparece só o resumo e o atalho para essa tela."
         },
         {
           "pergunta": "A venda do PDV dá baixa no estoque e entra no financeiro?",
@@ -383,7 +444,22 @@ window.LIA_CONHECIMENTO = {
         "saldo",
         "categoria",
         "comprovante",
-        "recibo"
+        "recibo",
+        "conciliacao",
+        "conciliação",
+        "extrato",
+        "ofx",
+        "banco",
+        "contador",
+        "contabil",
+        "dre",
+        "margem",
+        "ponto de equilibrio",
+        "liquidez",
+        "inadimplencia",
+        "alertas",
+        "saude financeira",
+        "analista"
       ],
       "prints": [
         {
@@ -408,6 +484,14 @@ window.LIA_CONHECIMENTO = {
         {
           "titulo": "Resolva contas atrasadas clicando no card vermelho",
           "detalhe": "O card \"Contas atrasadas\" abre a lista de títulos vencidos em aberto para você dar baixa na hora."
+        },
+        {
+          "titulo": "Veja a saúde da empresa na aba \"Saúde e alertas (analista)\"",
+          "detalhe": "O analista contábil calcula uma nota de 0 a 100 (liquidez, rentabilidade, reserva de caixa, recebíveis e organização contábil), mostra DRE gerencial, margem de contribuição, ponto de equilíbrio, liquidez de 30 dias, inadimplência e projeção de saldo, e lista alertas críticos, de atenção e informativos com o que fazer. Use \"Pergunte ao analista contábil\" para tirar dúvidas."
+        },
+        {
+          "titulo": "Concilie o banco na aba \"Conciliação bancária\"",
+          "detalhe": "Escolha a conta (ex.: Banco/Pix), envie o extrato OFX ou CSV do banco e confira o saldo final. O sistema casa cada linha do extrato com as baixas pelo valor e pela data (até 3 dias) e separa: conciliados, sugestões para conferir (data distante ou valor líquido da taxa do cartão), só no extrato e só no sistema. Use \"Lançar no sistema\" para registrar tarifas e recebimentos que faltam, \"Confirmar\" nas sugestões corretas, \"Salvar conciliação\" para marcar as baixas e guardar o resumo, e \"Exportar relatório (CSV)\" para enviar ao contador. As conciliações salvas aparecem embaixo, com \"Desfazer\"."
         }
       ],
       "duvidas": [
@@ -418,6 +502,14 @@ window.LIA_CONHECIMENTO = {
         {
           "pergunta": "Onde ficam guardados os comprovantes e recibos?",
           "resposta": "Cada comprovante fica anexado ao lançamento no armazenamento privado da organização. Use \"Anexar comprovante\" para enviar foto ou PDF e \"Ver comprovante\" para abrir. O Financeiro não substitui os documentos fiscais exigidos pela Receita."
+        },
+        {
+          "pergunta": "Como faço a conciliação bancária?",
+          "resposta": "No Financeiro, abra a aba \"Conciliação bancária\", escolha a conta, envie o extrato OFX ou CSV do banco e informe o saldo final (o OFX já preenche). Lance o que aparece só no extrato, corrija o que aparece só no sistema (conta ou data errada), confirme as sugestões e clique em \"Salvar conciliação\". As baixas conciliadas ficam marcadas e não voltam como pendência no mês seguinte. Se errar, use \"Desfazer\" na lista de conciliações salvas."
+        },
+        {
+          "pergunta": "O que significam os alertas do analista contábil?",
+          "resposta": "Crítico pede ação imediata (falta de caixa, prejuízo, saldo projetado negativo, faturamento abaixo do ponto de equilíbrio). Atenção indica risco (margem baixa, inadimplência, despesas sem categoria, imposto não lançado). Informativo traz observações. A análise é gerencial e não substitui o contador da empresa."
         }
       ]
     },
@@ -889,6 +981,65 @@ window.LIA_CONHECIMENTO = {
       ]
     },
     {
+      "id": "pagamentos-pix",
+      "categoria": "gestao",
+      "rota": "/configuracoes/pagamentos",
+      "rotas": [
+        "/configuracoes/pagamentos"
+      ],
+      "titulo": "Pagamentos e Pix",
+      "subtitulo": "Chave Pix da empresa e formas de pagamento do catálogo e do QR da mesa",
+      "resumo": "Cadastre a chave Pix (tipo, chave, titular e instituição) e escolha as formas aceitas: Pix, Dinheiro e Cartão. O catálogo online e o QR Code das mesas usam esses dados automaticamente.",
+      "palavrasChave": [
+        "pix",
+        "chave pix",
+        "pagamento",
+        "titular",
+        "banco",
+        "instituicao",
+        "cartao",
+        "dinheiro",
+        "qr",
+        "mesa",
+        "configuracoes"
+      ],
+      "prints": [
+        {
+          "src": "/ajuda/prints/pagamentos-pix.png",
+          "titulo": "Pagamentos e Pix",
+          "legenda": "Chave Pix da empresa e formas de pagamento aceitas no catálogo e no QR Code das mesas."
+        }
+      ],
+      "passos": [
+        {
+          "titulo": "Abra Gestão > Pagamentos e Pix",
+          "detalhe": "No menu lateral, em Gestão, clique em \"Pagamentos e Pix\". Só o administrador da empresa pode alterar; os demais veem em modo leitura. O botão \"Cadastrar chave Pix\" de Catálogo & Pedidos também leva para esta tela."
+        },
+        {
+          "titulo": "Cadastre a chave Pix",
+          "detalhe": "Escolha o tipo (CPF, CNPJ, E-mail, Celular ou Chave aleatória), digite a chave, o nome do titular (é o nome que o cliente vê como recebedor) e a instituição financeira. O sistema confere o formato antes de salvar; celular vira +55 automaticamente. Clique em \"Salvar dados do Pix\"."
+        },
+        {
+          "titulo": "Escolha as formas de pagamento aceitas",
+          "detalhe": "Marque Pix, Dinheiro e/ou Cartão. Elas aparecem para o cliente no catálogo online e no QR Code da mesa. Sem chave cadastrada, o Pix não é oferecido."
+        },
+        {
+          "titulo": "Confirme o Pix ao receber",
+          "detalhe": "Quando o cliente paga e toca em \"Já paguei\", o pedido mostra \"Cliente informou Pix: confira\" em Catálogo & Pedidos. Confira no app do banco e clique em \"Confirmar Pix recebido\". O sistema nunca marca como pago sozinho."
+        }
+      ],
+      "duvidas": [
+        {
+          "pergunta": "Onde eu cadastro a chave Pix?",
+          "resposta": "Em Gestão > Pagamentos e Pix (/configuracoes/pagamentos). A chave é a mesma usada no PDV; o campo das Configurações do PDV continua funcionando e mostra um atalho para esta tela."
+        },
+        {
+          "pergunta": "O pedido fica pago quando o cliente escolhe Pix?",
+          "resposta": "Não. Escolher Pix ou tocar em \"Já paguei\" só avisa a loja. O pagamento fica confirmado quando alguém da equipe clica em \"Confirmar Pix recebido\" depois de conferir no banco."
+        }
+      ]
+    },
+    {
       "id": "lanchonete",
       "categoria": "operacao",
       "rota": "/pdv",
@@ -936,7 +1087,7 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Mesa e Comanda: paga no fim",
-          "detalhe": "Escolha a mesa ou digite o número da comanda e lance os itens quantas vezes precisar. Cada lançamento vai para a cozinha. No fim, feche a conta no PDV: o sistema soma tudo, recebe o pagamento e calcula o troco."
+          "detalhe": "Escolha a mesa ou digite o número da comanda e lance os itens quantas vezes precisar. Cada lançamento vai para a cozinha e a mesa passa a aparecer como Ocupada em Mesas & QR. No fim, feche a conta no PDV: o sistema soma tudo, recebe o pagamento e calcula o troco. A mesa volta a Livre quando o último pedido dela é finalizado."
         },
         {
           "titulo": "Delivery",
@@ -944,7 +1095,7 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Ligue só o que sua loja usa",
-          "detalhe": "Nas configurações do PDV, o administrador da empresa escolhe quais jeitos de atender aparecem, se usa senha de chamada e como a cozinha recebe os pedidos."
+          "detalhe": "No botão \"Ajustes\" do PDV, o administrador da empresa escolhe quais jeitos de atender aparecem, se usa senha de chamada e como a cozinha recebe os pedidos."
         },
         {
           "titulo": "Três opções de cozinha",
@@ -954,7 +1105,7 @@ window.LIA_CONHECIMENTO = {
       "duvidas": [
         {
           "pergunta": "Preciso de uma impressora especial?",
-          "resposta": "Qualquer impressora térmica instalada no computador funciona (papel de 80 mm ou 58 mm). Escolha a largura do papel na tela da cozinha. O cupom sai com a senha, mesa ou comanda, os itens, as observações e o total."
+          "resposta": "Qualquer impressora térmica instalada no computador funciona (papel de 80 mm ou 58 mm). Escolha a largura do papel na tela da cozinha. O cupom sai com a senha, mesa ou comanda, os itens, as observações, o total e o número do pedido (ex.: #4EEE3133), o mesmo mostrado no PDV, na cozinha e em Catálogo & Pedidos."
         },
         {
           "pergunta": "Dá para imprimir sozinho, sem clicar?",
@@ -1021,7 +1172,7 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Mesa e comanda pagam no fim",
-          "detalhe": "Pedidos de mesa ou comanda só são finalizados depois do pagamento no caixa. Quando já foram servidos, toque em \"Servido\" para tirá-los da tela; a conta continua aberta."
+          "detalhe": "Pedidos de mesa ou comanda só são finalizados depois do pagamento no caixa. Quando já foram servidos, toque em \"Servido\" para tirá-los da tela; a conta continua aberta. Se a conta for fechada com o pedido ainda em preparo, o card mostra \"Conta paga\": é só terminar e servir."
         },
         {
           "titulo": "Imprima o cupom",
@@ -1080,7 +1231,23 @@ window.LIA_CONHECIMENTO = {
         "comanda",
         "senha",
         "imprimir",
-        "viagem"
+        "viagem",
+        "pix",
+        "pagamento",
+        "troco",
+        "dinheiro",
+        "cartao",
+        "caixa",
+        "acompanhar",
+        "ja paguei",
+        "encomenda",
+        "agendamento",
+        "data de retirada",
+        "bolo",
+        "sinal",
+        "entrada",
+        "adiantamento",
+        "50%"
       ],
       "prints": [
         {
@@ -1097,7 +1264,7 @@ window.LIA_CONHECIMENTO = {
       "passos": [
         {
           "titulo": "Acompanhe pedidos em um painel único",
-          "detalhe": "Pedidos do catálogo online, PDV, balcão, delivery, viagem, mesas e comandas aparecem juntos, atualizados em tempo real. Cada pedido mostra a etiqueta do jeito de atender (Balcão, Viagem, Mesa, Comanda, Delivery) e a senha de chamada quando houver. Use os filtros de status, canal e modalidade, \"Só mesas e comandas\" e \"Mostrar balcão e mesas\" para encontrar cada atendimento."
+          "detalhe": "Pedidos do catálogo online, PDV, balcão, delivery, viagem, mesas e comandas aparecem juntos, atualizados em tempo real, agora dentro do menu principal do sistema. No celular, os status ficam numa linha que desliza para o lado e os demais filtros (canal, modalidade, só mesas) ficam em \"Mais filtros\". Cada pedido mostra a etiqueta do jeito de atender (Balcão, Viagem, Mesa, Comanda, Delivery) e a senha de chamada quando houver. Use os filtros de status, canal e modalidade, \"Só mesas e comandas\" e \"Mostrar balcão e mesas\" para encontrar cada atendimento. A tela abre em \"Hoje\" (pedidos de hoje e os que ainda estão em aberto, como uma mesa aberta desde ontem); troque para 7 dias, 30 dias ou Tudo para ver o histórico. Cada botão de status mostra quantos pedidos tem. No computador, a visão \"Colunas\" separa Novos, Em preparo e Prontos e entrega, como na cozinha; \"Lista\" mostra os cards um embaixo do outro."
         },
         {
           "titulo": "Abra a cozinha e imprima pedidos",
@@ -1106,6 +1273,22 @@ window.LIA_CONHECIMENTO = {
         {
           "titulo": "Avance o atendimento até a conclusão",
           "detalhe": "Pedidos pendentes aguardam confirmação: use \"Aceitar pedido\" para confirmar pagamento e baixar estoque. Depois siga \"Marcar pronto\", \"Saiu para entrega\" (quando for delivery) e \"Confirmar entrega\", ou \"Finalizar\" para retirada e consumo local. Cancelamentos pedem o motivo."
+        },
+        {
+          "titulo": "Escolha como o cliente paga no catálogo",
+          "detalhe": "Em \"Pagamento no catálogo\", no topo de Catálogo & Pedidos, marque as formas aceitas: Pix, Dinheiro e Cartão (na entrega ou retirada). Depois de configurado, o bloco fica recolhido mostrando só o resumo; toque em \"Editar\" para mudar. Se o Pix estiver ligado sem chave Pix, aparece o botão \"Cadastrar chave Pix\", que abre a tela Pagamentos e Pix. O cliente escolhe uma ao finalizar o pedido. No Pix, o catálogo gera o QR Code com o valor do pedido usando a chave Pix da empresa; no Dinheiro, o cliente pode informar \"troco para\", que aparece no pedido."
+        },
+        {
+          "titulo": "Receba encomendas com data de retirada",
+          "detalhe": "No bloco \"Data de retirada no catálogo\", no topo de Catálogo & Pedidos, toque em \"Editar\" e escolha Não usar, Opcional ou Obrigatório, além da antecedência mínima (por exemplo, 1 dia antes). O cliente passa a escolher o dia e o horário em que vai retirar ou receber o pedido. No painel, o pedido ganha a etiqueta \"Retirada: sex, 25/12 às 15:00\" (amarela se for hoje, vermelha se já passou), que também aparece na tela da cozinha, no cupom impresso e na página de acompanhamento do cliente. Para pedidos por telefone ou WhatsApp, use \"Definir data de retirada\" no próprio pedido."
+        },
+        {
+          "titulo": "Cobre sinal nas encomendas",
+          "detalhe": "No mesmo bloco \"Data de retirada no catálogo\", escolha em \"Sinal da encomenda\" quanto o cliente paga antes: Sem sinal, 30%, 50% ou 100%. O sinal vale para pedidos com data de retirada. O cliente vê o valor do sinal e do restante ao pedir, e a página do pedido mostra o Pix do sinal com o botão \"Já paguei o sinal\". No painel, o pedido mostra a etiqueta \"Sinal R$ ... aguardando\" e o botão \"Confirmar sinal\". Ao confirmar, o sinal entra no Financeiro como \"Sinal de encomenda\" e, ao aceitar o pedido ou receber o pagamento, o sistema registra só o restante. Cancelar o pedido estorna o sinal no Financeiro."
+        },
+        {
+          "titulo": "Confira o Pix quando o cliente avisar",
+          "detalhe": "Esta é a tela do caixa para pedidos online. Quando o cliente toca em \"Já paguei\", o painel toca um alerta, mostra um aviso amarelo e o pedido ganha a etiqueta \"Cliente informou Pix: confira\". Veja no app do banco se o valor caiu e clique em \"Confirmar Pix recebido\": o pedido é pago, baixa o estoque e vai para o preparo."
         },
         {
           "titulo": "Consulte o histórico legado sem editar",
@@ -1136,6 +1319,22 @@ window.LIA_CONHECIMENTO = {
         {
           "pergunta": "Os pedidos de balcão e mesa sumiram do painel. Por quê?",
           "resposta": "Quando a opção \"Painel de pedidos\" da cozinha está desligada nas configurações, o painel começa sem os pedidos de balcão, viagem, mesa e comanda. Marque \"Mostrar balcão e mesas\" para vê-los."
+        },
+        {
+          "pergunta": "Qual é a tela do caixa para os pedidos do catálogo?",
+          "resposta": "É Catálogo & Pedidos (/pedidos). Deixe-a aberta no computador do caixa: pedidos novos e avisos de Pix pago chegam em tempo real, com som. Vendas no balcão continuam no PDV."
+        },
+        {
+          "pergunta": "Como recebo encomendas para outro dia (bolos, tortas)?",
+          "resposta": "Ligue a \"Data de retirada no catálogo\" em Catálogo & Pedidos, como Opcional ou Obrigatório, e defina a antecedência mínima. O cliente escolhe o dia e o horário ao finalizar o pedido, e o sistema recusa datas antes da antecedência. O pedido mostra a data no painel, na cozinha e no cupom; dá para alterar ou remover em \"Alterar data de retirada\"."
+        },
+        {
+          "pergunta": "Como cobro sinal de 50% na encomenda?",
+          "resposta": "Em Catálogo & Pedidos, no bloco \"Data de retirada no catálogo\", toque em Editar e escolha \"Sinal de 50%\" em \"Sinal da encomenda\". Pedidos com data de retirada passam a pedir o sinal por Pix. Quando o dinheiro cair, clique em \"Confirmar sinal\" no pedido: ele entra no Financeiro e a etiqueta mostra o restante. Depois, \"Aceitar pedido\" ou \"Receber pagamento\" registra só o restante."
+        },
+        {
+          "pergunta": "Como o cliente acompanha o pedido?",
+          "resposta": "Depois de finalizar, o cliente vai para a página \"Pedido #...\" (/pedido/...), que se atualiza sozinha: recebido, em preparo, pronto (ou saiu para entrega) e entregue, além da situação do pagamento. Ele pode guardar o link ou tocar em \"Acompanhar pedido\". O Pix é confirmado pelo caixa: o \"Já paguei\" só avisa a loja."
         },
         {
           "pergunta": "O que é o Histórico legado?",
@@ -1194,7 +1393,7 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Atenda o pedido da mesa",
-          "detalhe": "Em Catálogo & Pedidos, os pedidos de mesa têm uma etiqueta roxa com o nome da mesa e os de comanda uma etiqueta azul com o número; o filtro \"Só mesas e comandas\" mostra só eles. Clique em \"Aceitar pedido\" para mandar para o preparo (ou acompanhe na tela da Cozinha). O pagamento é feito no fim, em \"Receber pagamento\", antes de finalizar."
+          "detalhe": "Em Catálogo & Pedidos, os pedidos de mesa têm uma etiqueta roxa com o nome da mesa e os de comanda uma etiqueta azul com o número; o filtro \"Só mesas e comandas\" mostra só eles. Clique em \"Aceitar pedido\" para mandar para o preparo (ou acompanhe na tela da Cozinha). O pagamento é feito no fim, em \"Receber pagamento\", antes de finalizar. Se o cliente pagou pelo Pix no celular, o botão aparece como \"Confirmar Pix recebido\"."
         },
         {
           "titulo": "Feche a conta da mesa ou comanda",
@@ -1208,7 +1407,7 @@ window.LIA_CONHECIMENTO = {
       "duvidas": [
         {
           "pergunta": "Como o cliente faz um pedido pela mesa?",
-          "resposta": "Ao escanear o QR Code, o cliente abre o catálogo da sua organização já vinculado à mesa. Ele escolhe os itens, informa o nome e toca em \"Enviar pedido para a cozinha\". Aparece a tela \"Pedido enviado!\", que informa que o pagamento é feito no final com o atendente. Ele pode tocar em \"Pedir mais itens\" para fazer outro pedido na mesma mesa. Se a loja tiver chave PIX, aparece também a opção \"Prefiro pagar agora com PIX\"."
+          "resposta": "Ao escanear o QR Code, o cliente abre o catálogo da sua organização já vinculado à mesa. Ele escolhe os itens, informa o nome, escolhe a forma de pagamento (as marcadas em Pagamentos e Pix) e envia. No Pix, aparecem o QR Code, a chave, o recebedor e os botões de copiar; depois de pagar ele toca em \"Já paguei\". Em Dinheiro ou Cartão, paga ao atendente ao fechar a conta. Em seguida abre a página do pedido, com o número, a mesa, as etapas (Pedido recebido, Aguardando confirmação do pagamento quando for Pix, Em preparação, Pronto, Concluído) atualizadas sozinhas, o botão \"Copiar link do pedido\" e \"Pedir mais itens\" para pedir de novo na mesma mesa."
         },
         {
           "pergunta": "Apareceu \"Já existe uma mesa com esse nome\". O que faço?",
@@ -1225,6 +1424,10 @@ window.LIA_CONHECIMENTO = {
         {
           "pergunta": "A mesa volta para Livre sozinha?",
           "resposta": "Sim. Quando o último pedido aberto da mesa é finalizado ou cancelado em Catálogo & Pedidos, ela volta para Livre automaticamente. Se a mesa tiver mais de um pedido em andamento, continua Ocupada até todos terminarem. Mesas marcadas como Reservada não mudam sozinhas. Evite renomear uma mesa com pedidos abertos: o vínculo é feito pelo nome."
+        },
+        {
+          "pergunta": "Preciso atualizar a tela para ver a mesa mudar de status?",
+          "resposta": "Não. Com a marca verde \"Ao vivo\" no topo de Mesas & QR, a tela muda sozinha quando chega pedido, a conta é fechada ou a mesa é liberada, e cada mesa ocupada mostra há quanto tempo está assim. Se aparecer \"Atualização automática\", a conexão ao vivo caiu e a tela se atualiza a cada 20 segundos."
         },
         {
           "pergunta": "Perdi o QR Code impresso. Como faço?",
@@ -1276,6 +1479,116 @@ window.LIA_CONHECIMENTO = {
         {
           "pergunta": "Como sei quais módulos cada cliente contratou?",
           "resposta": "No Super Admin, cada empresa mostra o plano atual e a lista completa de módulos adquiridos. O status da assinatura (Ativo, Atrasado ou Suspenso) aparece na mesma linha."
+        }
+      ]
+    },
+    {
+      "id": "super-admin",
+      "categoria": "gestao",
+      "rota": "/admin",
+      "rotas": [
+        "/admin",
+        "/quero-assinar",
+        "/admin/planos",
+        "/admin/empresas"
+      ],
+      "titulo": "Super Admin & novos clientes",
+      "subtitulo": "Empresas, uso e alertas, teste grátis de 7 dias, módulos contratados, usuários e solicitações de adesão",
+      "resumo": "Só o usuário Super Admin vê esta tela. Nela você cria e edita empresas, escolhe os módulos contratados, cria usuários com cargo e permissões e acompanha quem pediu para assinar pela página pública Quero assinar.",
+      "palavrasChave": [
+        "admin",
+        "super admin",
+        "empresa",
+        "cliente",
+        "modulos",
+        "usuario",
+        "permissao",
+        "adesao",
+        "assinar",
+        "lead",
+        "plano",
+        "personalizado",
+        "preco",
+        "mensalidade",
+        "apresentacao",
+        "uso",
+        "usabilidade",
+        "engajamento",
+        "churn",
+        "cancelamento",
+        "parou de usar",
+        "alertas",
+        "retencao",
+        "teste",
+        "trial",
+        "periodo de teste",
+        "gratis",
+        "7 dias",
+        "visitas",
+        "analytics"
+      ],
+      "prints": [
+        {
+          "src": "/ajuda/prints/quero-assinar.png",
+          "titulo": "Página pública Quero assinar",
+          "legenda": "O interessado preenche os dados e os módulos desejados; o pedido aparece em Super Admin → Solicitações de adesão."
+        },
+        {
+          "src": "/ajuda/prints/apresentacao.png",
+          "titulo": "Página de apresentação",
+          "legenda": "Quem abre o endereço do sistema sem estar logado vê os módulos, os planos e o botão Quero assinar."
+        }
+      ],
+      "passos": [
+        {
+          "titulo": "Editar uma empresa",
+          "detalhe": "Na lista de empresas, clique no lápis. Na aba Dados e plano ajuste nome, CNPJ, plano, status e bloqueio; na aba Módulos marque o que o cliente contratou e clique em Salvar empresa."
+        },
+        {
+          "titulo": "Criar usuários e dar permissões",
+          "detalhe": "Na aba Usuários e permissões, crie o usuário com e-mail, senha inicial e cargo. Dono, Administrador e Gestor veem todos os módulos contratados; para Vendedor/operador, toque nos módulos que ele pode usar."
+        },
+        {
+          "titulo": "Montar planos e preços",
+          "detalhe": "Na aba Planos e preços, crie ou edite pacotes (nome, valor e módulos incluídos) e defina o preço de cada módulo avulso. Na empresa, escolha um pacote, o plano Personalizado (paga por módulo) ou deixe sem plano; módulos marcados fora do pacote são somados como avulsos. O resumo mostra a mensalidade, e o campo Valor mensal fixo substitui o cálculo quando houver negociação."
+        },
+        {
+          "titulo": "Acompanhar o uso das empresas",
+          "detalhe": "Na aba Uso e alertas, veja quantas empresas estão Ativas (uso nos últimos 7 dias), Esfriando (8 a 14 dias), Em risco (até 30), Paradas (mais de 30) ou que Nunca usaram. O quadro \"O que está sendo usado\" mostra quantas empresas usaram cada módulo em 30 dias sobre as que contratam. Em \"Alertas e o que fazer\", cada alerta traz as estratégias de ação e os botões Chamar no WhatsApp e Abrir empresa. Na tabela Uso por empresa, clique numa linha para ver a atividade por área, o último login e as estratégias. Precisa da migration 038."
+        },
+        {
+          "titulo": "Liberar teste grátis de 7 dias",
+          "detalhe": "Na empresa (lápis → Dados e plano), use \"Liberar teste de 7 dias\" no bloco Período de teste: todos os módulos ficam liberados até o fim do sétimo dia, contando hoje. Ao criar uma empresa você também pode marcar \"Começar com teste grátis de 7 dias\" (já vem marcado quando a empresa vem de uma solicitação de adesão). Quando o prazo acaba, a empresa volta sozinha para os módulos marcados na aba Módulos. Use \"Renovar por 7 dias\" ou \"Encerrar teste\" quando precisar. O cartão Em teste mostra quantas empresas estão testando, e Uso e alertas avisa 2 dias antes do fim e quando o teste termina."
+        },
+        {
+          "titulo": "Ver quem quer assinar",
+          "detalhe": "Divulgue o link /quero-assinar (também aparece no login como \"Ainda não é cliente? Quero assinar\"). Cada pedido entra em Solicitações de adesão; mude o status para Em contato e, quando fechar, clique em Criar empresa: o e-mail vira convite de Dono."
+        }
+      ],
+      "duvidas": [
+        {
+          "pergunta": "Como vejo os clientes que querem aderir?",
+          "resposta": "Em Super Admin, o cartão \"Querem assinar\" mostra quantos pedidos novos existem. A aba Solicitações de adesão lista nome, e-mail, telefone, segmento, módulos de interesse e mensagem."
+        },
+        {
+          "pergunta": "Dá para cobrar um pacote e mais alguns módulos?",
+          "resposta": "Sim. Escolha o pacote e marque os módulos extras na aba Módulos: cada extra soma o preço avulso definido em Planos e preços. Para um valor combinado, preencha Valor mensal fixo."
+        },
+        {
+          "pergunta": "Como sei que uma empresa parou de usar o sistema?",
+          "resposta": "Em Super Admin → Uso e alertas. A situação vem da última atividade registrada (vendas, pedidos, estoque, financeiro, CRM, contratos, OS): sem nada há mais de 30 dias aparece como Parou de usar, com alerta crítico e o passo a passo para reativar. Também há alertas de uso que caiu mais de 50%, módulo contratado sem uso, assinatura atrasada e só 1 usuário. A nota de engajamento (0 a 100) soma recência, volume, módulos em uso e pessoas que entraram."
+        },
+        {
+          "pergunta": "Como libero um teste de 7 dias com todos os módulos?",
+          "resposta": "Abra a empresa pelo lápis e, em Dados e plano, clique em \"Liberar teste de 7 dias\". O dono da empresa passa a ver um aviso no topo com os dias que faltam e o botão \"Quero continuar\", que abre o WhatsApp comercial. No fim do prazo a empresa fica só com os módulos contratados; marque-os antes na aba Módulos."
+        },
+        {
+          "pergunta": "Como vejo quantas pessoas visitaram a página?",
+          "resposta": "As visitas ficam no Vercel Web Analytics (painel da Vercel → projeto l-sistema → Analytics): visitantes, páginas mais vistas, origem e os parâmetros utm_ da landing. É preciso ligar o Web Analytics uma vez no painel da Vercel. O sistema não envia ids de pedido, tokens de mesa ou de assinatura. As visitas não são identificadas: para saber quem é, use as Solicitações de adesão."
+        },
+        {
+          "pergunta": "O Super Admin vê todos os módulos?",
+          "resposta": "Sim. O Super Admin acessa todos os módulos em qualquer empresa, mesmo os que a empresa não contratou, e pode entrar como qualquer empresa pelo botão do olho."
         }
       ]
     }

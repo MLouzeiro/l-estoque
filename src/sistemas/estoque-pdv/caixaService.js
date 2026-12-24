@@ -11,6 +11,11 @@ function exigirOrg(id) {
   return id;
 }
 
+export function formatarValoresMensagem(msg) {
+  return String(msg).replace(/R\$ ?(-?\d+)\.(\d{1,2})\b/g, (_, int, dec) =>
+    `R$ ${Number(int).toLocaleString("pt-BR")},${dec.padEnd(2, "0")}`);
+}
+
 function traduzir(error, padrao) {
   const code = String(error?.code || "");
   const msg = String(error?.message || "");
@@ -20,8 +25,8 @@ function traduzir(error, padrao) {
     return e;
   }
   if (code === "42501") return new Error("Sem permissão para o caixa desta empresa.");
-  // Mensagens das RPCs já vêm em português
-  if (msg && code === "P0001") return new Error(msg);
+  // Mensagens das RPCs já vêm em português; valores do banco chegam como "R$ 120.00"
+  if (msg && code === "P0001") return new Error(formatarValoresMensagem(msg));
   return new Error(padrao);
 }
 
