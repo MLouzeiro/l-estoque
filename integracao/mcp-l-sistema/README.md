@@ -14,6 +14,7 @@ O servidor entra com um usuário comum do sistema, usando a chave pública do Su
 | `contas_abertas` | Contas de mesa e comanda ainda não fechadas | todos |
 | `estoque_baixo` | Produtos no estoque mínimo ou abaixo | todos |
 | `buscar_produtos` | Busca produtos pelo nome, com preço e estoque | todos |
+| `criar_empresa` | Cria uma empresa cliente com os módulos escolhidos (recusa nome repetido) | só Super Admin |
 | `uso_empresas` | Situação de uso de cada empresa (ativa, esfriando, em risco, parada, nunca usou), última atividade, usuários e logins | só Super Admin (migration 038) |
 | `listar_empresas` | Lista as empresas clientes | Super Admin vê todas |
 | `atualizar_empresa` | Muda o status da assinatura ou bloqueia/libera a empresa | só Super Admin |

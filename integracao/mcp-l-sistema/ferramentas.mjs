@@ -89,6 +89,19 @@ export function criarFerramentas(supabase) {
       return { nome: c.perfil?.nome, email: c.perfil?.email, cargo: c.perfil?.cargo, super_admin: c.superAdmin, empresa };
     },
 
+    async criar_empresa({ nome, documento, modulos } = {}) {
+      await exigirSuperAdmin();
+      const n = String(nome || "").trim();
+      if (n.length < 2) throw new Error("Informe o nome da empresa.");
+      const validos = ["dashboard", "estoque", "pdv", "financeiro", "crm", "contratos", "ordens_servico", "catalogo", "relatorios"];
+      const lista = [...new Set((modulos?.length ? modulos : ["dashboard", "pdv", "estoque", "financeiro"]).filter((m) => validos.includes(m)))];
+      const { data: iguais } = await supabase.from("organizacoes").select("id, nome").ilike("nome", n.slice(0, 160));
+      if (iguais?.length) throw new Error(`Já existe empresa com esse nome: ${iguais[0].nome} (${iguais[0].id}).`);
+      const payload = { nome: n.slice(0, 160), cnpj: String(documento || "").trim() || null, ativo: true, status_assinatura: "ativo", modulos: lista };
+      const e = checar(await supabase.from("organizacoes").insert([payload]).select("id, nome, modulos, status_assinatura, created_at").single(), "Não foi possível criar a empresa");
+      return { ...e, proximo_passo: "Crie o usuário do dono em Super Admin → lápis da empresa → Usuários." };
+    },
+
     async uso_empresas({ busca } = {}) {
       await exigirSuperAdmin();
       const { data, error } = await supabase.rpc("admin_uso_empresas");
