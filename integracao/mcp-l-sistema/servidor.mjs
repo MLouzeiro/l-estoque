@@ -65,6 +65,8 @@ function registrar(nome, descricao, schema, fn) {
 registrar("quem_sou_eu", "Mostra o usuário logado, cargo e empresa.", {}, f.quem_sou_eu);
 registrar("criar_empresa", "Super Admin: cria uma empresa cliente (nome, CNPJ/CPF opcional e módulos: dashboard, estoque, pdv, financeiro, crm, contratos, ordens_servico, catalogo, relatorios). Recusa nome repetido.",
   { nome: z.string().min(2).max(160), documento: z.string().max(30).optional(), modulos: z.array(z.string()).max(12).optional() }, f.criar_empresa);
+registrar("liberar_teste", "Super Admin: libera o teste grátis (todos os módulos) por N dias a partir de hoje, padrão 7.",
+  { organizacao_id: z.string().uuid(), dias: z.number().int().min(1).max(90).optional() }, f.liberar_teste);
 registrar("uso_empresas", "Super Admin: uso de cada empresa (situação ativa/esfriando/em risco/parada/nunca usou, última atividade, atividades em 30 dias, usuários e logins). Filtro opcional por nome.",
   { busca: z.string().max(60).optional() }, f.uso_empresas);
 registrar("listar_empresas", "Lista empresas clientes (Super Admin vê todas). Filtro opcional por nome.",

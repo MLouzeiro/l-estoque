@@ -102,6 +102,19 @@ export function criarFerramentas(supabase) {
       return { ...e, proximo_passo: "Crie o usuário do dono em Super Admin → lápis da empresa → Usuários." };
     },
 
+    // Mesma regra de src/core/periodoTeste.js: trial_fim é o último dia liberado (inclusive), em Brasília.
+    async liberar_teste({ organizacao_id, dias = 7 } = {}) {
+      await exigirSuperAdmin();
+      if (!organizacao_id) throw new Error("Informe a empresa (organizacao_id).");
+      const n = Math.max(1, Math.min(90, Math.round(Number(dias) || 7)));
+      const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const fim = new Date(Date.parse(hoje + "T00:00:00Z") + (n - 1) * 86400000).toISOString().slice(0, 10);
+      const { data, error } = await supabase.from("organizacoes").update({ trial_inicio: hoje, trial_fim: fim }).eq("id", organizacao_id).select("id, nome, trial_inicio, trial_fim");
+      if (error) throw new Error("Não foi possível liberar o teste.");
+      if (!data?.length) throw new Error("Empresa não encontrada ou sem permissão para alterar.");
+      return { ...data[0], dias: n, observacao: "Todos os módulos ficam liberados até trial_fim (inclusive)." };
+    },
+
     async uso_empresas({ busca } = {}) {
       await exigirSuperAdmin();
       const { data, error } = await supabase.rpc("admin_uso_empresas");
