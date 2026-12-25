@@ -15,6 +15,7 @@ O servidor entra com um usuário comum do sistema, usando a chave pública do Su
 | `estoque_baixo` | Produtos no estoque mínimo ou abaixo | todos |
 | `buscar_produtos` | Busca produtos pelo nome, com preço e estoque | todos |
 | `criar_empresa` | Cria uma empresa cliente com os módulos escolhidos (recusa nome repetido) | só Super Admin |
+| `criar_usuario_empresa` | Cria o usuário de uma empresa com senha aleatória (a pessoa define a senha em "Esqueci minha senha") | só Super Admin |
 | `liberar_teste` | Libera o teste grátis (todos os módulos) por N dias a partir de hoje (padrão 7) | só Super Admin |
 | `uso_empresas` | Situação de uso de cada empresa (ativa, esfriando, em risco, parada, nunca usou), última atividade, usuários e logins | só Super Admin (migration 038) |
 | `listar_empresas` | Lista as empresas clientes | Super Admin vê todas |

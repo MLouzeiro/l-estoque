@@ -52,7 +52,7 @@ export function filtrarEstoqueBaixo(produtos, limite = 50) {
     .slice(0, limite);
 }
 
-export function criarFerramentas(supabase) {
+export function criarFerramentas(supabase, { clienteAvulso } = {}) {
   let ctx = null;
 
   async function contexto() {
@@ -113,6 +113,36 @@ export function criarFerramentas(supabase) {
       if (error) throw new Error("Não foi possível liberar o teste.");
       if (!data?.length) throw new Error("Empresa não encontrada ou sem permissão para alterar.");
       return { ...data[0], dias: n, observacao: "Todos os módulos ficam liberados até trial_fim (inclusive)." };
+    },
+
+    // Mesmo fluxo do "Criar usuário" do Super Admin (convite + cadastro + vínculo), mas com senha
+    // aleatória que ninguém vê: a pessoa define a própria senha em "Esqueci minha senha".
+    // O banco recusa cargo "dono" no cadastro (falha "Database error saving new user"): o dono entra como admin.
+    async criar_usuario_empresa({ organizacao_id, nome, email, cargo = "admin" } = {}) {
+      await exigirSuperAdmin();
+      const em = String(email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) throw new Error("E-mail inválido.");
+      if (!["admin", "gestor", "vendedor"].includes(cargo)) throw new Error("Cargo inválido.");
+      if (!clienteAvulso) throw new Error("Cadastro de usuário indisponível neste servidor.");
+      const emp = checar(await supabase.from("organizacoes").select("id, nome").eq("id", organizacao_id).maybeSingle(), "Não foi possível ler a empresa");
+      if (!emp) throw new Error("Empresa não encontrada.");
+      const nm = String(nome || "").trim().slice(0, 120) || em;
+      checar(await supabase.from("convites").upsert([{ email: em, nome: nm, organizacao_id: emp.id, cargo }]), "Não foi possível salvar o convite");
+      const { randomBytes } = await import("node:crypto");
+      const { data, error } = await clienteAvulso().auth.signUp({ email: em, password: randomBytes(24).toString("base64url"), options: { data: { nome: nm } } });
+      if (error) {
+        await supabase.from("convites").delete().eq("email", em);
+        throw new Error("Não foi possível criar o usuário: " + error.message);
+      }
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return { empresa: emp.nome, email: em, situacao: "e-mail já tem conta; o convite ficou salvo" };
+      }
+      if (data?.user) {
+        const v = await supabase.from("usuario_empresas").insert({ usuario_id: data.user.id, organizacao_id: emp.id });
+        if (v.error && v.error.code !== "23505") throw new Error("Usuário criado, mas não foi possível vincular à empresa.");
+      }
+      const { data: perfil } = await supabase.from("perfis").select("nome, email, cargo, organizacao_id").eq("id", data?.user?.id).maybeSingle();
+      return { empresa: emp.nome, usuario_id: data?.user?.id, perfil, proximo_passo: "No primeiro acesso, em /login, tocar em \"Esqueci minha senha\" e criar a própria senha pelo e-mail." };
     },
 
     async uso_empresas({ busca } = {}) {

@@ -46,7 +46,10 @@ if (erroLogin) {
   process.exit(1);
 }
 
-const f = criarFerramentas(supabase);
+// Cliente sem sessão só para cadastrar usuários (signUp trocaria a sessão do Super Admin).
+const f = criarFerramentas(supabase, {
+  clienteAvulso: () => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } }),
+});
 const server = new McpServer({ name: "l-sistema", version: "1.0.0" });
 
 const orgOpcional = { organizacao_id: z.string().uuid().optional().describe("Empresa (uuid). Vazio = a empresa do usuário logado.") };
@@ -67,6 +70,8 @@ registrar("criar_empresa", "Super Admin: cria uma empresa cliente (nome, CNPJ/CP
   { nome: z.string().min(2).max(160), documento: z.string().max(30).optional(), modulos: z.array(z.string()).max(12).optional() }, f.criar_empresa);
 registrar("liberar_teste", "Super Admin: libera o teste grátis (todos os módulos) por N dias a partir de hoje, padrão 7.",
   { organizacao_id: z.string().uuid(), dias: z.number().int().min(1).max(90).optional() }, f.liberar_teste);
+registrar("criar_usuario_empresa", "Super Admin: cria o usuário de uma empresa (nome, e-mail, cargo admin/gestor/vendedor; padrão admin) com senha aleatória; a pessoa define a senha em \"Esqueci minha senha\".",
+  { organizacao_id: z.string().uuid(), nome: z.string().max(120).optional(), email: z.string().email().max(160), cargo: z.enum(["admin", "gestor", "vendedor"]).optional() }, f.criar_usuario_empresa);
 registrar("uso_empresas", "Super Admin: uso de cada empresa (situação ativa/esfriando/em risco/parada/nunca usou, última atividade, atividades em 30 dias, usuários e logins). Filtro opcional por nome.",
   { busca: z.string().max(60).optional() }, f.uso_empresas);
 registrar("listar_empresas", "Lista empresas clientes (Super Admin vê todas). Filtro opcional por nome.",
