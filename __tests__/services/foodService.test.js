@@ -86,7 +86,14 @@ describe('pedidoService contas abertas', () => {
     state.respostas = [ok([{ tipo: 'comanda', ref: '15', pedidos: '2', total: '40.005', aberta_desde: '2026-12-21T12:00:00Z', venda_ids: ['a', 'b'] }])]
     const [c] = await listarContasAbertas(ORG)
     expect(state.rpc[0]).toEqual({ nome: 'listar_contas_abertas', params: { p_organizacao_id: ORG } })
-    expect(c).toEqual({ tipo: 'comanda', ref: '15', pedidos: 2, total: 40.01, aberta_desde: '2026-12-21T12:00:00Z', venda_ids: ['a', 'b'] })
+    expect(c).toEqual({ tipo: 'comanda', ref: '15', modalidade: null, senhas: [], pedidos: 2, total: 40.01, aberta_desde: '2026-12-21T12:00:00Z', venda_ids: ['a', 'b'] })
+  })
+
+  it('listarContasAbertas mantém a conta de retirada com senha (040)', async () => {
+    state.respostas = [ok([{ tipo: 'retirada', ref: 'Ana', modalidade: 'consumo_local', senhas: [4, null], pedidos: 1, total: 20, venda_ids: ['a'] }, { tipo: 'outro', ref: '1' }])]
+    const [r, x] = await listarContasAbertas(ORG)
+    expect(r).toMatchObject({ tipo: 'retirada', ref: 'Ana', modalidade: 'consumo_local', senhas: [4] })
+    expect(x.tipo).toBe('mesa')
   })
 
   it.each(['PGRST202', '42883'])('listarContasAbertas devolve [] se RPC ausente (%s)', async (code) => {

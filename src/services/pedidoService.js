@@ -531,7 +531,8 @@ function erroAmigavel(error, padrao) {
   return new Error(padrao);
 }
 
-export const TIPOS_CONTA = Object.freeze(["mesa", "comanda"]);
+// 'retirada' (040): Balcão / Para viagem para pagar na retirada.
+export const TIPOS_CONTA = Object.freeze(["mesa", "comanda", "retirada"]);
 export const STATUS_COZINHA = Object.freeze(["aguardando_confirmacao", "em_preparo", "pronto"]);
 
 export async function listarContasAbertas(organizacaoId) {
@@ -547,8 +548,10 @@ export async function listarContasAbertas(organizacaoId) {
   const lista = typeof data === "string" ? JSON.parse(data) : data;
   if (!Array.isArray(lista)) return [];
   return lista.map((conta) => ({
-    tipo: conta.tipo === "comanda" ? "comanda" : "mesa",
+    tipo: TIPOS_CONTA.includes(conta.tipo) ? conta.tipo : "mesa",
     ref: String(conta.ref ?? ""),
+    modalidade: conta.modalidade || null,
+    senhas: Array.isArray(conta.senhas) ? conta.senhas.filter((s) => s != null) : [],
     pedidos: Number(conta.pedidos) || 0,
     total: Math.round((Number(conta.total) || 0) * 100) / 100,
     aberta_desde: conta.aberta_desde || null,
