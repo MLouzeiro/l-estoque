@@ -216,3 +216,7 @@
 - Cliente nova: **Pudim da Juju** (venda de pudim), id `0c9962e6-90be-41f3-abd8-bbb0d3c9e196`, módulos dashboard, pdv, estoque, financeiro e catálogo (pacote Confeitaria), teste grátis de 24/12 a 30/12/2026.
 - `main` atualizada por fast-forward até `c20564b`. Balcão e Super Admin novo ainda não publicados (dono roda `npx vercel --prod`).
 - Pendentes: usuário da Juju (falta o e-mail) e configuração inicial (Pix, catálogo, encomenda com data e sinal); opcional: migration 040 para o "pagar na retirada" aparecer como Balcão com senha em vez de "Comanda <nome>"; marcar no painel a anomalia de 16/11; ligar o Web Analytics na Vercel; em aberto da 037.
+## 2026-12-25 — Publicação e manual com pedido de balcão
+- Super Admin novo, pedido de balcão no caixa e menu "Atendimento" publicados em produção pelo dono (`main` em `0ad426d`).
+- Manual da confeitaria (artifact privado do dono) atualizado: no Caixa (PDV), "Como o cliente vai receber", bloco Cliente e "pagar na retirada" (vai para Contas abertas com o nome do cliente); caminhos do menu com "Atendimento"; Super Admin com "Uso e alertas" primeiro, resumo, filtros e atualização a cada 60 s; rotina do dia com encomenda feita no balcão.
+- Pendentes: usuário e configuração inicial da Pudim da Juju; 040 opcional (pagar na retirada como Balcão com senha); anomalia de 16/11 no painel de uso; ligar o Web Analytics na Vercel; em aberto da 037.
