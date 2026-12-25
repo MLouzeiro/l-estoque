@@ -1176,7 +1176,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Criar usuários e dar permissões',
-        detalhe: 'Na aba Usuários e permissões, crie o usuário com e-mail, senha inicial e cargo. Dono, Administrador e Gestor veem todos os módulos contratados; para Vendedor/operador, toque nos módulos que ele pode usar.',
+        detalhe: 'Na aba Usuários e permissões, crie o usuário com e-mail, senha inicial e cargo. Administrador e Gestor veem todos os módulos contratados (o responsável pela empresa entra como Administrador); para Vendedor/operador, toque nos módulos que ele pode usar.',
       },
       {
         titulo: 'Montar planos e preços',
@@ -1192,7 +1192,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Ver quem quer assinar',
-        detalhe: 'Divulgue o link /quero-assinar (também aparece no login como "Ainda não é cliente? Quero assinar"). Cada pedido entra em Solicitações de adesão; mude o status para Em contato e, quando fechar, clique em Criar empresa: o e-mail vira convite de Dono.',
+        detalhe: 'Divulgue o link /quero-assinar (também aparece no login como "Ainda não é cliente? Quero assinar"). Cada pedido entra em Solicitações de adesão; mude o status para Em contato e, quando fechar, clique em Criar empresa: o e-mail vira convite de Administrador.',
       },
     ],
     duvidas: [

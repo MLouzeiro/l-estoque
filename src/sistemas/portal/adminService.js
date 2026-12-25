@@ -23,6 +23,10 @@ export const CARGOS_ADMIN = [
   { id: "vendedor", label: "Vendedor / operador" },
 ];
 
+// O banco recusa cargo "dono" ao cadastrar ou trocar cargo ("Database error saving new user"):
+// novos usuários e trocas de cargo usam só estes. "Dono" fica em CARGOS_ADMIN só para exibir quem já tem.
+export const CARGOS_ATRIBUIVEIS = CARGOS_ADMIN.filter((c) => c.id !== "dono");
+
 export const STATUS_SOLICITACAO = [
   { id: "nova", label: "Nova", cor: "blue" },
   { id: "em_contato", label: "Em contato", cor: "amber" },

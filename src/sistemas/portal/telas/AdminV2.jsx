@@ -5,6 +5,7 @@ import { supabase } from '../../../lib/supabaseClient'
 import { Modal, PageHead, Badge, Field, toast } from '../../../components/v2/ui'
 import {
   CARGOS_ADMIN,
+  CARGOS_ATRIBUIVEIS,
   MODULOS_ADMIN,
   STATUS_SOLICITACAO,
   atualizarEmpresaAdmin,
@@ -373,7 +374,8 @@ function EditarEmpresa({ empresa, planos, precos, onClose, onSalva, onAtualizada
                     ? <Badge color="violet">Super Admin</Badge>
                     : (
                       <select className="select-mini" aria-label={`Cargo de ${u.nome || u.email}`} value={CARGOS_ADMIN.some((c) => c.id === u.cargo) ? u.cargo : 'vendedor'} onChange={(e) => mudarCargo(u, e.target.value)}>
-                        {CARGOS_ADMIN.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                        {u.cargo === 'dono' && <option value="dono" disabled>Dono</option>}
+                        {CARGOS_ATRIBUIVEIS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                       </select>
                     )}
                 </div>
@@ -413,7 +415,7 @@ function EditarEmpresa({ empresa, planos, precos, onClose, onSalva, onAtualizada
               <Field label="Senha inicial *"><input type="password" autoComplete="new-password" value={novo.senha} onChange={(e) => setNovo({ ...novo, senha: e.target.value })} /></Field>
               <Field label="Cargo">
                 <select id="adm-u-cargo" value={novo.cargo} onChange={(e) => setNovo({ ...novo, cargo: e.target.value })}>
-                  {CARGOS_ADMIN.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                  {CARGOS_ATRIBUIVEIS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
                 </select>
               </Field>
             </div>
@@ -529,7 +531,7 @@ export default function AdminV2() {
       const criada = await criarEmpresaAdmin(modalNova)
       const solic = modalNova.solicitacao
       if (solic) {
-        await criarConvite({ email: solic.email, nome: solic.nome, organizacaoId: criada.id, cargo: 'dono' }).catch(() => {})
+        await criarConvite({ email: solic.email, nome: solic.nome, organizacaoId: criada.id, cargo: 'admin' }).catch(() => {})
         await atualizarSolicitacao(solic.id, { status: 'convertida', organizacaoId: criada.id }).catch(() => {})
         setSolicitacoes((l) => l.map((s) => (s.id === solic.id ? { ...s, status: 'convertida', organizacao_id: criada.id } : s)))
       }
