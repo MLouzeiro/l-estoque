@@ -220,3 +220,10 @@
 - Super Admin novo, pedido de balcão no caixa e menu "Atendimento" publicados em produção pelo dono (`main` em `0ad426d`).
 - Manual da confeitaria (artifact privado do dono) atualizado: no Caixa (PDV), "Como o cliente vai receber", bloco Cliente e "pagar na retirada" (vai para Contas abertas com o nome do cliente); caminhos do menu com "Atendimento"; Super Admin com "Uso e alertas" primeiro, resumo, filtros e atualização a cada 60 s; rotina do dia com encomenda feita no balcão.
 - Pendentes: usuário e configuração inicial da Pudim da Juju; 040 opcional (pagar na retirada como Balcão com senha); anomalia de 16/11 no painel de uso; ligar o Web Analytics na Vercel; em aberto da 037.
+## 2026-12-25 — Usuária da Pudim da Juju e cargo Dono trocado por Administrador
+- MCP: nova ferramenta `criar_usuario_empresa` (`477b345`, só Super Admin). Faz convite, cadastro e vínculo como o "Criar usuário" do Super Admin, mas com senha aleatória que ninguém vê; a pessoa cria a própria senha em "Esqueci minha senha". Usa um cliente sem sessão para o cadastro não trocar a sessão do Super Admin.
+- Usuária criada: Julia (julia@pudimdajuju.com), Administradora da Pudim da Juju.
+- Achado: o banco recusa o cargo `dono` no cadastro ("Database error saving new user"); com `admin` funciona. A regra não está nas migrations do repositório, então deve ser restrição ou gatilho antigo no remoto.
+- Correção no app (`bab63d2`): Super Admin só oferece Administrador, Gestor e Vendedor ao criar usuário e ao trocar cargo (`CARGOS_ATRIBUIVEIS`); quem já é Dono continua aparecendo como Dono (opção desativada). O convite da adesão passa a ser `admin`; Autoajuda e Lia atualizadas. 334 testes, build ok.
+- Publicado em produção pelo dono (`main` em `bab63d2`); manual da confeitaria atualizado com o passo "Crie o usuário do responsável".
+- Pendentes: confirmar o primeiro acesso da Julia ("Esqueci minha senha") e a configuração inicial (Pix, catálogo, encomenda com data e sinal); se quiser o cargo Dono de volta, ver a restrição no remoto e criar a 040; 040 opcional do pagar na retirada; anomalia de 16/11; Web Analytics; em aberto da 037.
