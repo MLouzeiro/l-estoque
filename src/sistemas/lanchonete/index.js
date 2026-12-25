@@ -7,7 +7,7 @@ export { default as TipoPedidoBar } from "./pdv/TipoPedidoBar";
 export { default as SenhaChamadaModal } from "./pdv/SenhaChamadaModal";
 export { default as ContasAbertasDrawer } from "./pdv/ContasAbertasDrawer";
 export { default as ConfigLanchonete } from "./pdv/ConfigLanchonete";
-export { modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada } from "./pdv/modalidadesPdv";
+export { modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta } from "./pdv/modalidadesPdv";
 export { normalizarFoodConfig, labelModalidade } from "./foodConfig";
 export { listarMesas, obterMesaPublica } from "./mesaService";
 export { etiquetaModalidade, numeroPedido, formatarSenha } from "./cozinha/pedidoCozinha";

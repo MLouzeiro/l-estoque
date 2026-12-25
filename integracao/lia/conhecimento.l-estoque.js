@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-25T03:40:01.679Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-25T04:03:43.542Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -225,7 +225,7 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Deixe o cliente pagar na retirada",
-          "detalhe": "Em Balcão ou Para viagem, informe o nome do cliente e toque em \"Enviar para a cozinha · pagar na retirada\". O pedido vai para a cozinha sem cobrar e fica em Contas abertas com o nome do cliente; na retirada, abra Contas abertas → nome → Fechar conta (com troco). O valor só entra no caixa quando a conta é fechada. Se já houver conta aberta com o mesmo nome, o pedido entra nela (o caixa avisa)."
+          "detalhe": "Em Balcão ou Para viagem, informe o nome do cliente e toque em \"Enviar para a cozinha · pagar na retirada\". O pedido continua Balcão ou Para viagem, recebe a senha, vai para a cozinha sem cobrar e fica em Contas abertas como \"Balcão · nome · senha\"; na retirada, abra Contas abertas → essa conta → Fechar conta (com troco). Não precisa ligar a Comanda. O valor só entra no caixa quando a conta é fechada. Se já houver conta aberta com o mesmo nome, o pedido entra nela (o caixa avisa)."
         },
         {
           "titulo": "Confira variações e observações no carrinho",
@@ -267,7 +267,7 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "pergunta": "Como faço pedido para quem chega no balcão?",
-          "resposta": "Na Frente de caixa, escolha Balcão em \"Como o cliente vai receber\", adicione os itens, coloque o nome do cliente (opcional) e toque em \"Enviar para a cozinha e cobrar\". O pedido vai para a cozinha com senha. Para o cliente pagar depois, use \"Enviar para a cozinha · pagar na retirada\": a conta fica em Contas abertas com o nome dele. Na cozinha, esse pedido aparece como \"Comanda <nome>\", com a observação \"paga na retirada\"."
+          "resposta": "Na Frente de caixa, escolha Balcão em \"Como o cliente vai receber\", adicione os itens, coloque o nome do cliente (opcional) e toque em \"Enviar para a cozinha e cobrar\". O pedido vai para a cozinha com senha. Para o cliente pagar depois, use \"Enviar para a cozinha · pagar na retirada\": a conta fica em Contas abertas com o nome dele. Na cozinha, esse pedido aparece com a senha e o nome do cliente, e a observação \"paga na retirada\"."
         },
         {
           "pergunta": "Fechei o caixa e deu diferença. O que faço?",

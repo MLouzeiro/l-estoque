@@ -17,9 +17,22 @@ export function dadosClientePedido({ nome = "", telefone = "", observacao = "" }
 
 // "Pagar na retirada": o pedido vai para a cozinha sem cobrar e fica em Contas abertas
 // (usa o fluxo de comanda, com o nome do cliente como referência da conta).
-export function podePagarNaRetirada(modalidade, modalidadesConfig = null) {
-  if (modalidade !== "consumo_local" && modalidade !== "retirada") return false;
-  return !Array.isArray(modalidadesConfig) || modalidadesConfig.includes("comanda");
+// 040: Balcão / Para viagem pagos na retirada continuam com a modalidade e a senha,
+// sem precisar da Comanda ligada.
+export function podePagarNaRetirada(modalidade) {
+  return modalidade === "consumo_local" || modalidade === "retirada";
+}
+
+/** Nome da conta aberta: "Mesa 3", "Comanda 12" ou "Balcão · Ana · senha 004". */
+export function rotuloConta(conta) {
+  if (!conta) return "";
+  if (conta.tipo === "mesa") return `Mesa ${conta.ref}`;
+  if (conta.tipo === "retirada") {
+    const tipo = conta.modalidade === "retirada" ? "Para viagem" : "Balcão";
+    const senhas = (conta.senhas || []).map((s) => String(s).padStart(3, "0"));
+    return [tipo, conta.ref, senhas.length ? `senha ${senhas.join(", ")}` : null].filter(Boolean).join(" · ");
+  }
+  return `Comanda ${conta.ref}`;
 }
 
 export function refContaRetirada(nome) {

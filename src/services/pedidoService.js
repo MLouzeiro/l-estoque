@@ -265,6 +265,18 @@ export async function criarPedidoUnificado(payload) {
   return normalizarRespostaPedido(data);
 }
 
+// 040: Balcão / Para viagem para pagar na retirada (senha, cozinha, Contas abertas).
+export async function criarPedidoPagarNaRetirada(payload) {
+  const { data, error } = await supabase.rpc("pdv_pedido_pagar_na_retirada", { p_payload: payload });
+  if (error) {
+    if (["PGRST202", "42883"].includes(String(error.code || ""))) {
+      throw new Error("Pagar na retirada indisponível: o banco precisa da migration 040.");
+    }
+    throw error;
+  }
+  return normalizarRespostaPedido(data);
+}
+
 export async function confirmarPagamentoPedido(
   vendaId,
   { formaPagamento = null, valorRecebido = null, detalhes = {} } = {},

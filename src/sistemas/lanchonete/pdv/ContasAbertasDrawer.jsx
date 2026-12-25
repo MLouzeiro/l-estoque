@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import {
-  X, Armchair, ReceiptText, Loader2, Banknote, Wallet, CreditCard, CheckCircle, RefreshCw, Clock,
+  X, Armchair, ReceiptText, ShoppingBag, Loader2, Banknote, Wallet, CreditCard, CheckCircle, RefreshCw, Clock,
 } from "lucide-react";
 import { parseValorMonetario } from "../../estoque-pdv/regras";
-import { tempoDesde } from "./modalidadesPdv";
+import { tempoDesde, rotuloConta } from "./modalidadesPdv";
 import CalculadoraTroco from "../../../components/pagamento/CalculadoraTroco";
 
 const fmtBRL = (valor) =>
@@ -34,7 +34,7 @@ function FecharContaModal({ conta, onCancelar, onConfirmar, processando }) {
       <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#0b111b]">
         <div className="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
           <h3 id="pdv-fechar-conta" className="font-black text-slate-800 dark:text-white">
-            Fechar {conta.tipo === "mesa" ? "mesa" : "comanda"} {conta.ref}
+            Fechar {rotuloConta(conta)}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">{conta.pedidos} pedido(s)</p>
         </div>
@@ -152,7 +152,7 @@ export default function ContasAbertasDrawer({ aberto, contas = [], carregando = 
           ) : (
             <ul className="space-y-2">
               {contas.map((conta) => {
-                const Icone = conta.tipo === "mesa" ? Armchair : ReceiptText;
+                const Icone = conta.tipo === "mesa" ? Armchair : conta.tipo === "retirada" ? ShoppingBag : ReceiptText;
                 return (
                   <li key={`${conta.tipo}:${conta.ref}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/60">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -160,7 +160,7 @@ export default function ContasAbertasDrawer({ aberto, contas = [], carregando = 
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-black text-slate-800 dark:text-white">
-                        {conta.tipo === "mesa" ? "Mesa" : "Comanda"} {conta.ref}
+                        {rotuloConta(conta)}
                       </p>
                       <p className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                         {conta.pedidos} pedido(s) · <Clock size={11} aria-hidden="true" /> {tempoDesde(conta.aberta_desde, agora)}

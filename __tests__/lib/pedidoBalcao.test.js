@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dadosClientePedido, podePagarNaRetirada, refContaRetirada, MODALIDADES_PDV } from '../../src/sistemas/lanchonete/pdv/modalidadesPdv'
+import { dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, MODALIDADES_PDV } from '../../src/sistemas/lanchonete/pdv/modalidadesPdv'
 
 describe('pedido de balcão no caixa', () => {
   it('limpa e limita os dados do cliente', () => {
@@ -10,11 +10,18 @@ describe('pedido de balcão no caixa', () => {
   })
 
   it('pagar na retirada só para balcão e viagem, e só se comanda estiver liberada', () => {
-    expect(podePagarNaRetirada('consumo_local', null)).toBe(true)
-    expect(podePagarNaRetirada('retirada', ['pdv', 'retirada', 'comanda'])).toBe(true)
-    expect(podePagarNaRetirada('retirada', ['pdv', 'retirada'])).toBe(false)
-    expect(podePagarNaRetirada('pdv', null)).toBe(false)
-    expect(podePagarNaRetirada('mesa', null)).toBe(false)
+    expect(podePagarNaRetirada('consumo_local')).toBe(true)
+    expect(podePagarNaRetirada('retirada')).toBe(true)
+    expect(podePagarNaRetirada('pdv')).toBe(false)
+    expect(podePagarNaRetirada('mesa')).toBe(false)
+    expect(podePagarNaRetirada('comanda')).toBe(false)
+  })
+
+  it('rótulo da conta aberta mostra balcão/viagem com nome e senha', () => {
+    expect(rotuloConta({ tipo: 'mesa', ref: '3' })).toBe('Mesa 3')
+    expect(rotuloConta({ tipo: 'comanda', ref: '12' })).toBe('Comanda 12')
+    expect(rotuloConta({ tipo: 'retirada', ref: 'Ana', modalidade: 'consumo_local', senhas: [4] })).toBe('Balcão · Ana · senha 004')
+    expect(rotuloConta({ tipo: 'retirada', ref: 'Bia', modalidade: 'retirada', senhas: [] })).toBe('Para viagem · Bia')
   })
 
   it('referência da conta usa o nome com até 20 caracteres', () => {

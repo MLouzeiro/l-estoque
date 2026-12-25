@@ -42,6 +42,7 @@ import {
   aceitarPedidoOnline as aceitarPedidoOnlineService,
   assinarPedidos,
   criarPedidoUnificado,
+  criarPedidoPagarNaRetirada,
   gerarChaveIdempotencia,
   listarPedidosPendentesOnline,
   listarUnidades,
@@ -49,7 +50,7 @@ import {
   listarContasAbertas,
   fecharConta,
 } from "../../../services/pedidoService";
-import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido } from "../../lanchonete";
+import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido } from "../../lanchonete";
 import { obterFoodConfig, salvarFoodConfig } from "../../../services/empresaService";
 import CalculadoraTroco from "../../../components/pagamento/CalculadoraTroco";
 import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../../../utils/pix";
@@ -322,9 +323,9 @@ export default function Sistema() {
   const contasHabilitadas = foodDisponivel && (modalidadesPdv.includes("mesa") || modalidadesPdv.includes("comanda") || contas.length > 0);
   const lancaNaConta = modalidadeLancaNaConta(modalidade);
   const pedidoDeCliente = modalidade !== "pdv";
-  const pagarRetiradaOk = podePagarNaRetirada(modalidade, foodConfigurado ? foodConfig.modalidades : null);
+  const pagarRetiradaOk = podePagarNaRetirada(modalidade);
   const contaMesmoNome = pagarRetiradaOk && clienteNome.trim()
-    ? contas.find((c) => c.tipo === "comanda" && String(c.ref || "").toLowerCase() === refContaRetirada(clienteNome).toLowerCase())
+    ? contas.find((c) => c.tipo === "retirada" && String(c.ref || "").toLowerCase() === refContaRetirada(clienteNome).toLowerCase())
     : null;
 
   useEffect(() => {
@@ -359,7 +360,7 @@ export default function Sistema() {
         valorRecebido: recebido,
       });
       const trocoConta = Number(r?.troco || 0);
-      notificar("sucesso", `${conta.tipo === "mesa" ? "Mesa" : "Comanda"} ${conta.ref} fechada: ${fmtBRL(r?.total ?? conta.total)}${trocoConta > 0 ? ` · troco ${fmtBRL(trocoConta)}` : ""}.`);
+      notificar("sucesso", `${rotuloConta(conta)} fechada: ${fmtBRL(r?.total ?? conta.total)}${trocoConta > 0 ? ` · troco ${fmtBRL(trocoConta)}` : ""}.`);
       await carregarContas();
       carregarDados();
       return true;
@@ -640,9 +641,8 @@ export default function Sistema() {
         const obs = [pagarDepois ? `${labelModalidade(modalidade)} · paga na retirada` : null, cli.observacao || null].filter(Boolean).join(" · ");
         if (obs) payloadBase.observacoes = obs;
         if (pagarDepois) {
-          // Vai para a cozinha sem cobrar e fica em Contas abertas com o nome do cliente.
-          payloadBase.modalidade = "comanda";
-          payloadBase.comanda_ref = refContaRetirada(cli.nome);
+          // 040: continua Balcão/Para viagem (com senha); o servidor tira o pagamento,
+          // manda para a cozinha e guarda o nome para Contas abertas.
           payloadBase.confirmar_pagamento = false;
           delete payloadBase.valor_recebido;
         }
@@ -653,7 +653,8 @@ export default function Sistema() {
         : gerarChaveIdempotencia("pdv");
       vendaIdempotenciaRef.current = { assinatura, chave };
 
-      const pedido = await criarPedidoUnificado({
+      const criar = pagarDepois ? criarPedidoPagarNaRetirada : criarPedidoUnificado;
+      const pedido = await criar({
         ...payloadBase,
         idempotency_key: chave,
       });
@@ -671,12 +672,13 @@ export default function Sistema() {
       const vendaId = pedido.venda_id || pedido.id;
       const numero = numeroPedido(vendaId);
       if (pagarDepois) {
+        const senha = pedido.senha_chamada ?? (await buscarSenhaChamada(vendaId));
         setSenhaInfo({
           empresa: empresa?.nome || "",
           vendaId,
-          senha: null,
-          titulo: `Conta aberta · ${cli.nome}`,
-          subtitulo: `Pedido ${numero} enviado para a cozinha. Chame o cliente pelo nome; na retirada, cobre em Contas abertas → ${refContaRetirada(cli.nome)} → Fechar conta.`,
+          senha,
+          titulo: `${labelModalidade(modalidade)} · ${cli.nome} · paga na retirada`,
+          subtitulo: `Pedido ${numero} enviado para a cozinha. Na retirada, cobre em Contas abertas → ${labelModalidade(modalidade)} · ${refContaRetirada(cli.nome)} → Fechar conta.`,
         });
         await carregarDados();
         carregarContas();
