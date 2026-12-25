@@ -143,10 +143,14 @@ export default function AppShell() {
       ],
     },
     {
-      group: 'Extras', items: [
+      group: 'Atendimento', items: [
         { to: '/pedidos', label: 'Catálogo & Pedidos', ic: IC.catalogo, mod: 'catalogo' },
         { to: '/mesas', label: 'Mesas & QR', ic: IC.mesa, mod: 'catalogo' },
         { to: '/cozinha', label: 'Cozinha', ic: IC.cozinha, mod: 'catalogo' },
+      ],
+    },
+    {
+      group: 'Relatórios e ajuda', items: [
         { to: '/relatorios', label: 'Relatórios', ic: IC.relatorios, mod: 'relatorios' },
         { to: '/ajuda', label: 'Autoajuda (Prints)', ic: IC.ajuda, mod: null },
       ],

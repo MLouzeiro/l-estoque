@@ -49,7 +49,7 @@ import {
   listarContasAbertas,
   fecharConta,
 } from "../../../services/pedidoService";
-import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, modalidadeLancaNaConta, validarComandaRef, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido } from "../../lanchonete";
+import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido } from "../../lanchonete";
 import { obterFoodConfig, salvarFoodConfig } from "../../../services/empresaService";
 import CalculadoraTroco from "../../../components/pagamento/CalculadoraTroco";
 import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../../../utils/pix";
@@ -155,6 +155,9 @@ export default function Sistema() {
   const [foodDisponivel, setFoodDisponivel] = useState(false);
   const [foodConfigurado, setFoodConfigurado] = useState(false);
   const [modalidade, setModalidade] = useState("pdv");
+  const [clienteNome, setClienteNome] = useState("");
+  const [clienteTelefone, setClienteTelefone] = useState("");
+  const [obsPedido, setObsPedido] = useState("");
   const [mesaRef, setMesaRef] = useState("");
   const [comandaRef, setComandaRef] = useState("");
   const [mesas, setMesas] = useState([]);
@@ -310,12 +313,19 @@ export default function Sistema() {
 
   // Modalidades exibidas no caixa: só quando a lanchonete foi configurada (senão, venda direta como sempre).
   const modalidadesPdv = useMemo(() => {
-    if (!foodDisponivel || !foodConfigurado) return ["pdv"];
+    if (!foodDisponivel) return ["pdv"];
+    // Sem formas configuradas: venda direta e balcão (pedido que vai para a cozinha com senha).
+    if (!foodConfigurado) return ["pdv", "consumo_local"];
     const ligadas = (foodConfig.modalidades || []).filter((m) => MODALIDADES_CAIXA.includes(m));
     return ligadas.length ? ligadas : ["pdv"];
   }, [foodDisponivel, foodConfigurado, foodConfig]);
   const contasHabilitadas = foodDisponivel && (modalidadesPdv.includes("mesa") || modalidadesPdv.includes("comanda") || contas.length > 0);
   const lancaNaConta = modalidadeLancaNaConta(modalidade);
+  const pedidoDeCliente = modalidade !== "pdv";
+  const pagarRetiradaOk = podePagarNaRetirada(modalidade, foodConfigurado ? foodConfig.modalidades : null);
+  const contaMesmoNome = pagarRetiradaOk && clienteNome.trim()
+    ? contas.find((c) => c.tipo === "comanda" && String(c.ref || "").toLowerCase() === refContaRetirada(clienteNome).toLowerCase())
+    : null;
 
   useEffect(() => {
     if (!modalidadesPdv.includes(modalidade)) setModalidade(modalidadesPdv[0]);
@@ -584,14 +594,20 @@ export default function Sistema() {
     }
   }
 
-  async function executarVenda() {
+  async function executarVenda({ pagarDepois = false } = {}) {
     if (vendaEmAndamentoRef.current || processando) return;
     if (carrinho.length === 0) {
       notificar("erro", "Carrinho vazio.");
       return;
     }
-    if (!validarReferenciaConta()) return;
-    if (!lancaNaConta && metodoPagamento === 'dinheiro' && valorRecebido.trim()) {
+    const cli = dadosClientePedido({ nome: clienteNome, telefone: clienteTelefone, observacao: obsPedido });
+    if (pagarDepois && !cli.nome) {
+      notificar("erro", "Para pagar na retirada, informe o nome do cliente.");
+      return;
+    }
+    const naConta = lancaNaConta || pagarDepois;
+    if (!pagarDepois && !validarReferenciaConta()) return;
+    if (!naConta && metodoPagamento === 'dinheiro' && valorRecebido.trim()) {
       if (parseValorMonetario(valorRecebido) < totalCarrinho) {
         notificar("erro", "Valor recebido menor que o total da venda.");
         return;
@@ -607,7 +623,7 @@ export default function Sistema() {
         desconto: totais.desconto,
         formaPagamento: metodoPagamento,
         parcelas: metodoPagamento === "credito" ? parcelas : 1,
-        valorRecebido: !lancaNaConta && metodoPagamento === "dinheiro" ? valorRecebido : null,
+        valorRecebido: !naConta && metodoPagamento === "dinheiro" ? valorRecebido : null,
         unidadeId: unidadeId || null,
         idempotencyKey: "pdv-assinatura",
       });
@@ -616,6 +632,17 @@ export default function Sistema() {
         if (modalidade === "mesa") payloadBase.mesa_ref = mesaRef;
         if (modalidade === "comanda") payloadBase.comanda_ref = String(comandaRef).trim();
         if (lancaNaConta) {
+          payloadBase.confirmar_pagamento = false;
+          delete payloadBase.valor_recebido;
+        }
+        if (cli.nome) payloadBase.cliente = cli.nome;
+        if (cli.telefone) payloadBase.telefone = cli.telefone;
+        const obs = [pagarDepois ? `${labelModalidade(modalidade)} · paga na retirada` : null, cli.observacao || null].filter(Boolean).join(" · ");
+        if (obs) payloadBase.observacoes = obs;
+        if (pagarDepois) {
+          // Vai para a cozinha sem cobrar e fica em Contas abertas com o nome do cliente.
+          payloadBase.modalidade = "comanda";
+          payloadBase.comanda_ref = refContaRetirada(cli.nome);
           payloadBase.confirmar_pagamento = false;
           delete payloadBase.valor_recebido;
         }
@@ -636,11 +663,24 @@ export default function Sistema() {
       setDesconto("");
       setValorRecebido("");
       setPixCode("");
+      setClienteNome("");
+      setClienteTelefone("");
+      setObsPedido("");
       setConfirmarVendaOpen(false);
       setCarrinhoAberto(false);
       const vendaId = pedido.venda_id || pedido.id;
       const numero = numeroPedido(vendaId);
-      if (lancaNaConta) {
+      if (pagarDepois) {
+        setSenhaInfo({
+          empresa: empresa?.nome || "",
+          vendaId,
+          senha: null,
+          titulo: `Conta aberta · ${cli.nome}`,
+          subtitulo: `Pedido ${numero} enviado para a cozinha. Chame o cliente pelo nome; na retirada, cobre em Contas abertas → ${refContaRetirada(cli.nome)} → Fechar conta.`,
+        });
+        await carregarDados();
+        carregarContas();
+      } else if (lancaNaConta) {
         const ref = modalidade === "mesa" ? mesaRef : String(comandaRef).trim();
         setComandaRef("");
         setSenhaInfo({
@@ -657,7 +697,7 @@ export default function Sistema() {
           empresa: empresa?.nome || "",
           vendaId,
           senha,
-          titulo: `${labelModalidade(modalidade)} · pedido ${numero}`,
+          titulo: `${labelModalidade(modalidade)}${cli.nome ? ` · ${cli.nome}` : ""} · pedido ${numero}`,
           subtitulo: senha ? "Chame o cliente por esta senha quando o pedido ficar pronto." : "Pedido pago e enviado para a cozinha.",
         });
         await carregarDados();
@@ -861,6 +901,8 @@ export default function Sistema() {
                              </div>
                          </div>
                      </div>
+
+                     <TipoPedidoBar modalidades={modalidadesPdv} valor={modalidade} onChange={setModalidade} disabled={processando} />
 
                      <div className="mt-4 flex gap-2.5">
                          <div className="w-[84px] shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900/70">
@@ -1181,7 +1223,22 @@ export default function Sistema() {
                          </button>
                      )}
 
+                     {pedidoDeCliente && (
+                         <div className="mb-3 space-y-1.5 rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
+                             <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">Cliente (opcional)</p>
+                             <div className="grid grid-cols-2 gap-1.5">
+                                 <input aria-label="Nome do cliente" placeholder="Nome para chamar" maxLength={60} value={clienteNome} onChange={(e) => setClienteNome(e.target.value)} disabled={processando}
+                                     className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-bold text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+                                 <input aria-label="Telefone do cliente" placeholder="Telefone" inputMode="tel" maxLength={30} value={clienteTelefone} onChange={(e) => setClienteTelefone(e.target.value)} disabled={processando}
+                                     className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+                             </div>
+                             <input aria-label="Observação do pedido" placeholder="Observação para a cozinha (ex.: sem cebola)" maxLength={500} value={obsPedido} onChange={(e) => setObsPedido(e.target.value)} disabled={processando}
+                                 className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-800 outline-none focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+                         </div>
+                     )}
+
                      <SeletorModalidade
+                         somenteDetalhes
                          modalidades={modalidadesPdv}
                          valor={modalidade}
                          onChange={setModalidade}
@@ -1265,9 +1322,26 @@ export default function Sistema() {
                          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-950/20 transition-all hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
                      >
                          {processando ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle size={17} />}
-                         {processando ? "Processando..." : modalidade === "mesa" ? "Lançar na conta" : modalidade === "comanda" ? "Lançar na comanda" : "Finalizar venda"}
+                         {processando ? "Processando..." : modalidade === "mesa" ? "Lançar na conta" : modalidade === "comanda" ? "Lançar na comanda" : pedidoDeCliente ? "Enviar para a cozinha e cobrar" : "Finalizar venda"}
                          <kbd className="ml-1 rounded border border-white/25 px-1 py-0.5 text-[8px] font-bold opacity-80">F5</kbd>
                      </button>
+
+                     {pagarRetiradaOk && (
+                         <>
+                             <button
+                                 type="button"
+                                 onClick={() => executarVenda({ pagarDepois: true })}
+                                 disabled={carrinho.length === 0 || processando}
+                                 className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/60 py-2.5 text-xs font-black uppercase tracking-wide text-amber-700 transition-all hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-amber-300 dark:hover:bg-amber-500/10"
+                                 title="Envia para a cozinha sem cobrar; o pagamento fica em Contas abertas com o nome do cliente"
+                             >
+                                 <ReceiptText size={15} /> Enviar para a cozinha · pagar na retirada
+                             </button>
+                             {contaMesmoNome && (
+                                 <p className="mt-1 text-center text-[10px] font-semibold text-amber-700 dark:text-amber-300">Já existe conta aberta de "{contaMesmoNome.ref}": o pedido entra na mesma conta.</p>
+                             )}
+                         </>
+                     )}
 
                      <div className="mt-2.5 flex items-center justify-center gap-3 text-[9px] font-semibold text-slate-400">
                          <span><kbd className="mr-1 rounded border border-slate-300 px-1 dark:border-slate-700">F2</kbd>buscar</span>
@@ -1405,7 +1479,10 @@ export default function Sistema() {
                   {modalidade === "mesa" ? `Lançar na mesa ${mesaRef}` : modalidade === "comanda" ? `Lançar na comanda ${String(comandaRef).trim()}` : "Confirmar finalização"}
                 </h3>
                 {modalidade !== "pdv" && (
-                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{labelModalidade(modalidade)}</p>
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{labelModalidade(modalidade)}{clienteNome.trim() ? ` · ${clienteNome.trim()}` : ""}</p>
+                )}
+                {modalidade !== "pdv" && obsPedido.trim() && (
+                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">Obs.: {obsPedido.trim()}</p>
                 )}
               </div>
               <button type="button" onClick={() => !processando && setConfirmarVendaOpen(false)} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Fechar">

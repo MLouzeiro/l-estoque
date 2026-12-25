@@ -15,14 +15,16 @@ export default function SeletorModalidade({
   comandaRef = "",
   onComandaRef,
   disabled = false,
+  somenteDetalhes = false,
 }) {
   const opcoes = MODALIDADES_PDV.filter((m) => modalidades.includes(m.id));
   if (opcoes.length <= 1) return null;
+  if (somenteDetalhes && valor !== "mesa" && valor !== "comanda") return null;
 
   return (
     <div className="mb-3">
-      <p className="mb-1.5 text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">Atendimento</p>
-      <div role="radiogroup" aria-label="Modalidade de atendimento" className="grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
+      {!somenteDetalhes && <p className="mb-1.5 text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">Atendimento</p>}
+      {!somenteDetalhes && <div role="radiogroup" aria-label="Modalidade de atendimento" className="grid grid-cols-3 gap-1.5 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
         {opcoes.map((op) => {
           const { id, label } = op;
           const Icone = op.Icone;
@@ -46,7 +48,7 @@ export default function SeletorModalidade({
             </button>
           );
         })}
-      </div>
+      </div>}
 
       {valor === "mesa" && (
         <label className="mt-2 block text-[9px] font-bold uppercase tracking-wide text-slate-400">

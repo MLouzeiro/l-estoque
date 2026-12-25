@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-24T23:49:42.944Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-25T00:41:32.591Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -195,7 +195,13 @@ window.LIA_CONHECIMENTO = {
         "indicadores",
         "ticket medio",
         "horario de pico",
-        "gestor"
+        "gestor",
+        "pedido de balcao",
+        "nome do cliente",
+        "pagar na retirada",
+        "pagar depois",
+        "senha",
+        "cozinha"
       ],
       "prints": [
         {
@@ -212,6 +218,14 @@ window.LIA_CONHECIMENTO = {
         {
           "titulo": "Adicione os itens ao carrinho",
           "detalhe": "Use \"Buscar produto\" (nome, código ou código de barras) ou toque numa categoria acima da grade para ver só aqueles itens. A caixa ao lado ordena a grade de A a Z ou por Mais vendidos (com base nas últimas vendas, sem contar as canceladas). Produtos sem foto aparecem com as iniciais, na cor da categoria. Ajuste a quantidade e, se precisar, aplique desconto. Produtos com opções (tamanho, sabor, borda ou adicionais) abrem a janela de escolha antes de entrar no carrinho; produtos simples entram direto."
+        },
+        {
+          "titulo": "Faça o pedido de quem chega no balcão",
+          "detalhe": "No topo da Frente de caixa, em \"Como o cliente vai receber\", escolha Balcão (ou Para viagem, Mesa e Comanda, quando ligados nas Configurações). Venda direta continua como sempre: paga e entrega na hora, sem cozinha. Em Balcão aparece o bloco \"Cliente (opcional)\" no carrinho: nome para chamar, telefone e uma observação que vai para a cozinha (ex.: sem cebola). Toque em \"Enviar para a cozinha e cobrar\": o pedido sai pago, com senha de chamada e o nome do cliente na cozinha e no cupom."
+        },
+        {
+          "titulo": "Deixe o cliente pagar na retirada",
+          "detalhe": "Em Balcão ou Para viagem, informe o nome do cliente e toque em \"Enviar para a cozinha · pagar na retirada\". O pedido vai para a cozinha sem cobrar e fica em Contas abertas com o nome do cliente; na retirada, abra Contas abertas → nome → Fechar conta (com troco). O valor só entra no caixa quando a conta é fechada. Se já houver conta aberta com o mesmo nome, o pedido entra nela (o caixa avisa)."
         },
         {
           "titulo": "Confira variações e observações no carrinho",
@@ -250,6 +264,10 @@ window.LIA_CONHECIMENTO = {
         {
           "pergunta": "Onde vejo as mesas e comandas com conta aberta no caixa?",
           "resposta": "No topo da Frente de caixa, botão \"Contas abertas\" com o número de contas. Ele aparece quando a empresa usa mesa ou comanda (ou já tem conta aberta). Se o seletor de atendimento (Balcão, Viagem, Mesa, Comanda, Delivery) não aparece no carrinho, o administrador vê o convite \"Atende mesa, viagem ou delivery?\", que abre as Configurações para ligar as formas de atendimento."
+        },
+        {
+          "pergunta": "Como faço pedido para quem chega no balcão?",
+          "resposta": "Na Frente de caixa, escolha Balcão em \"Como o cliente vai receber\", adicione os itens, coloque o nome do cliente (opcional) e toque em \"Enviar para a cozinha e cobrar\". O pedido vai para a cozinha com senha. Para o cliente pagar depois, use \"Enviar para a cozinha · pagar na retirada\": a conta fica em Contas abertas com o nome dele. Na cozinha, esse pedido aparece como \"Comanda <nome>\", com a observação \"paga na retirada\"."
         },
         {
           "pergunta": "Fechei o caixa e deu diferença. O que faço?",

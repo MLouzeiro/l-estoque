@@ -3,10 +3,11 @@
 export { default as CozinhaV2 } from "./telas/CozinhaV2";
 export { default as MesasV2 } from "./telas/MesasV2";
 export { default as SeletorModalidade } from "./pdv/SeletorModalidade";
+export { default as TipoPedidoBar } from "./pdv/TipoPedidoBar";
 export { default as SenhaChamadaModal } from "./pdv/SenhaChamadaModal";
 export { default as ContasAbertasDrawer } from "./pdv/ContasAbertasDrawer";
 export { default as ConfigLanchonete } from "./pdv/ConfigLanchonete";
-export { modalidadeLancaNaConta, validarComandaRef } from "./pdv/modalidadesPdv";
+export { modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada } from "./pdv/modalidadesPdv";
 export { normalizarFoodConfig, labelModalidade } from "./foodConfig";
 export { listarMesas, obterMesaPublica } from "./mesaService";
 export { etiquetaModalidade, numeroPedido, formatarSenha } from "./cozinha/pedidoCozinha";
