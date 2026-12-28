@@ -49,8 +49,9 @@ import {
   montarPayloadVendaPdv,
   listarContasAbertas,
   fecharConta,
+  obterPedidosConta,
 } from "../../../services/pedidoService";
-import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido } from "../../lanchonete";
+import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, montarResumoConta, imprimirConta, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido } from "../../lanchonete";
 import { obterFoodConfig, salvarFoodConfig } from "../../../services/empresaService";
 import CalculadoraTroco from "../../../components/pagamento/CalculadoraTroco";
 import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../../../utils/pix";
@@ -350,8 +351,21 @@ export default function Sistema() {
     setFoodConfigurado(true);
   }
 
-  async function fecharContaAberta(conta, { formaPagamento, valorRecebido: recebido }) {
+  async function imprimirContaAberta(conta, opcoes = {}) {
     try {
+      const vendas = await obterPedidosConta(empresa?.id, conta.venda_ids);
+      await imprimirConta(conta, montarResumoConta(vendas), { empresa: empresa?.nome || "", ...opcoes });
+      return true;
+    } catch (e) {
+      notificar("erro", e?.message || "Não foi possível imprimir a conta.");
+      return false;
+    }
+  }
+
+  async function fecharContaAberta(conta, { formaPagamento, valorRecebido: recebido, imprimirComprovante = false }) {
+    try {
+      // Busca os itens antes de fechar: depois do fechamento a conta some da lista.
+      const vendasConta = imprimirComprovante ? await obterPedidosConta(empresa?.id, conta.venda_ids).catch(() => null) : null;
       const r = await fecharConta({
         organizacaoId: empresa?.id,
         tipo: conta.tipo,
@@ -361,6 +375,12 @@ export default function Sistema() {
       });
       const trocoConta = Number(r?.troco || 0);
       notificar("sucesso", `${rotuloConta(conta)} fechada: ${fmtBRL(r?.total ?? conta.total)}${trocoConta > 0 ? ` · troco ${fmtBRL(trocoConta)}` : ""}.`);
+      if (imprimirComprovante && vendasConta) {
+        imprimirConta(conta, montarResumoConta(vendasConta), {
+          empresa: empresa?.nome || "",
+          pagamento: { forma: formaPagamento, recebido: recebido ?? null, troco: trocoConta },
+        }).catch(() => notificar("erro", "Conta fechada, mas não foi possível imprimir o comprovante."));
+      }
       await carregarContas();
       carregarDados();
       return true;
@@ -1656,6 +1676,7 @@ export default function Sistema() {
         onFechar={() => setContasOpen(false)}
         onRecarregar={() => carregarContas()}
         onFecharConta={fecharContaAberta}
+        onImprimirConta={imprimirContaAberta}
       />
 
       {/* --- MODAL PIX --- */}

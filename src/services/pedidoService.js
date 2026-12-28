@@ -601,6 +601,21 @@ export async function fecharConta({
   };
 }
 
+/** Pedidos de uma conta aberta com itens e preços (para imprimir a conferência/comprovante). */
+export async function obterPedidosConta(organizacaoId, vendaIds = []) {
+  const orgId = validarUuid(organizacaoId, "Empresa inválida.");
+  const ids = (Array.isArray(vendaIds) ? vendaIds : []).map((id) => validarUuid(id, "Pedido inválido."));
+  if (!ids.length) return [];
+  const { data, error } = await supabase
+    .from("vendas")
+    .select("id, total, desconto, taxa_servico, created_at, venda_itens ( nome_produto, qtd, preco_unitario, subtotal, opcoes )")
+    .eq("organizacao_id", orgId)
+    .in("id", ids)
+    .order("created_at", { ascending: true });
+  if (error) throw erroAmigavel(error, "Não foi possível carregar os itens da conta.");
+  return data || [];
+}
+
 const SELECT_COZINHA_BASE = `
   id, organizacao_id, cliente, status, status_operacional, pagamento_status,
   modalidade, origem, forma_entrega, mesa_ref, comanda_ref, observacoes, total, created_at,

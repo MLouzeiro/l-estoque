@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-25T04:03:43.542Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-28T11:49:17.443Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -201,7 +201,14 @@ window.LIA_CONHECIMENTO = {
         "pagar na retirada",
         "pagar depois",
         "senha",
-        "cozinha"
+        "cozinha",
+        "imprimir conta",
+        "conferencia",
+        "pre-conta",
+        "cupom",
+        "comprovante",
+        "dividir conta",
+        "garcom"
       ],
       "prints": [
         {
@@ -226,6 +233,10 @@ window.LIA_CONHECIMENTO = {
         {
           "titulo": "Deixe o cliente pagar na retirada",
           "detalhe": "Em Balcão ou Para viagem, informe o nome do cliente e toque em \"Enviar para a cozinha · pagar na retirada\". O pedido continua Balcão ou Para viagem, recebe a senha, vai para a cozinha sem cobrar e fica em Contas abertas como \"Balcão · nome · senha\"; na retirada, abra Contas abertas → essa conta → Fechar conta (com troco). Não precisa ligar a Comanda. O valor só entra no caixa quando a conta é fechada. Se já houver conta aberta com o mesmo nome, o pedido entra nela (o caixa avisa)."
+        },
+        {
+          "titulo": "Imprima a conta para o garçom levar à mesa",
+          "detalhe": "Quando o cliente pedir a conta, abra Contas abertas e toque no ícone da impressora ao lado da mesa, comanda ou balcão. Escolha \"Dividir por\" (quantas pessoas, opcional) e toque em Imprimir: sai a Conferência de conta com todos os itens de todos os pedidos, o total e o valor por pessoa. Ao fechar a conta, deixe marcado \"Imprimir comprovante para o cliente\" para sair o comprovante com a forma de pagamento, o valor recebido e o troco. A largura do papel (80 mm ou 58 mm) é a mesma escolhida na Cozinha. Esses cupons não são documento fiscal."
         },
         {
           "titulo": "Confira variações e observações no carrinho",
@@ -268,6 +279,10 @@ window.LIA_CONHECIMENTO = {
         {
           "pergunta": "Como faço pedido para quem chega no balcão?",
           "resposta": "Na Frente de caixa, escolha Balcão em \"Como o cliente vai receber\", adicione os itens, coloque o nome do cliente (opcional) e toque em \"Enviar para a cozinha e cobrar\". O pedido vai para a cozinha com senha. Para o cliente pagar depois, use \"Enviar para a cozinha · pagar na retirada\": a conta fica em Contas abertas com o nome dele. Na cozinha, esse pedido aparece com a senha e o nome do cliente, e a observação \"paga na retirada\"."
+        },
+        {
+          "pergunta": "O cliente pediu a conta. Como imprimo para o garçom?",
+          "resposta": "Frente de caixa → Contas abertas → ícone da impressora na mesa ou comanda → (opcional) Dividir por N pessoas → Imprimir. Sai a Conferência de conta com os itens, o total e o valor por pessoa. Depois de receber, use \"Fechar conta\" com \"Imprimir comprovante para o cliente\" marcado. São cupons não fiscais; o cupom fiscal eletrônico (NFC-e) ainda não está disponível."
         },
         {
           "pergunta": "Fechei o caixa e deu diferença. O que faço?",

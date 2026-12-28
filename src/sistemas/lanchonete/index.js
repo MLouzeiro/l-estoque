@@ -11,5 +11,6 @@ export { modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePaga
 export { normalizarFoodConfig, labelModalidade } from "./foodConfig";
 export { listarMesas, obterMesaPublica } from "./mesaService";
 export { etiquetaModalidade, numeroPedido, formatarSenha } from "./cozinha/pedidoCozinha";
+export { montarResumoConta, valorPorPessoa, htmlConta, imprimirConta } from "./pdv/contaImpressao";
 export { BotaoImprimirPedido } from "./cozinha/CupomPedido";
 export { useOuvinteImpressaoPedido } from "./cozinha/useOuvinteImpressaoPedido";

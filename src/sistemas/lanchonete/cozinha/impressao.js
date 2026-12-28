@@ -93,14 +93,20 @@ export function htmlCupomPedido(pedido, { empresa = "", largura = "80mm" } = {})
 
 /** Imprime o pedido num iframe oculto. Retorna uma Promise resolvida após abrir a impressão. */
 export function imprimirPedido(pedido, opcoes = {}) {
+  if (!pedido) return Promise.reject(new Error("Pedido não encontrado para impressão."));
+  return imprimirHtml(htmlCupomPedido(pedido, { largura: larguraCupomSalva(), ...opcoes }), "Impressão do pedido");
+}
+
+/** Imprime um HTML completo num iframe oculto (cupom do pedido, conta, comprovante). */
+export function imprimirHtml(html, titulo = "Impressão") {
   return new Promise((resolve, reject) => {
-    if (!pedido || typeof document === "undefined") {
-      reject(new Error("Pedido não encontrado para impressão."));
+    if (typeof document === "undefined") {
+      reject(new Error("Impressão indisponível."));
       return;
     }
     const iframe = document.createElement("iframe");
     iframe.setAttribute("aria-hidden", "true");
-    iframe.title = "Impressão do pedido";
+    iframe.title = titulo;
     Object.assign(iframe.style, { position: "fixed", right: "0", bottom: "0", width: "0", height: "0", border: "0", visibility: "hidden" });
     document.body.appendChild(iframe);
 
@@ -108,7 +114,7 @@ export function imprimirPedido(pedido, opcoes = {}) {
     try {
       const doc = iframe.contentWindow.document;
       doc.open();
-      doc.write(htmlCupomPedido(pedido, { largura: larguraCupomSalva(), ...opcoes }));
+      doc.write(html);
       doc.close();
       setTimeout(() => {
         try {
