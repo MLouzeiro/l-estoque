@@ -7,6 +7,12 @@ import { resumoCompleto, centsToBRL } from '../../sistemas/financeiro/regras';
 import { indicadoresEmpresa } from '../../sistemas/financeiro/regras';
 import { toCents } from '../../utils/money'
 import { diaFortaleza } from '../../utils/data'
+import FluxoLoja from '../../components/v2/FluxoLoja'
+
+const CHAVE_FLUXO_OCULTO = 'lsys_fluxo_oculto'
+function fluxoOcultoSalvo() {
+  try { return window.localStorage.getItem(CHAVE_FLUXO_OCULTO) === '1' } catch { return false }
+}
 
 // valores financeiros vêm em CENTAVOS; estoque em reais
 const fmt = (centavos) =>
@@ -16,6 +22,11 @@ const fmtFullC = (centavos) => centsToBRL(Number(centavos) || 0)
 export default function DashboardV2() {
   const { user, empresa } = useAuth()
   const navigate = useNavigate()
+  const [fluxoOculto, setFluxoOculto] = useState(fluxoOcultoSalvo)
+  const alternarFluxo = (oculto) => {
+    setFluxoOculto(oculto)
+    try { window.localStorage.setItem(CHAVE_FLUXO_OCULTO, oculto ? '1' : '0') } catch { /* sem localStorage */ }
+  }
   const [loading, setLoading] = useState(true)
   const [mGeral, setMGeral] = useState({ saldo: 0, aReceber: 0, aPagar: 0, previsaoTotal: 0, aPagarAtrasado: 0, entradasPagas: 0, saidasPagas: 0 })
   const [mVendas, setMVendas] = useState({ totalHoje: 0, transacoesHoje: 0 })
@@ -134,6 +145,14 @@ export default function DashboardV2() {
           </>
         }
       />
+
+      {fluxoOculto ? (
+        <div style={{ margin: '-4px 0 12px', textAlign: 'right' }}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => alternarFluxo(false)}>Como funciona sua loja</button>
+        </div>
+      ) : (
+        <FluxoLoja onFechar={() => alternarFluxo(true)} />
+      )}
 
       <div className="kpi-grid">
         <KpiCard label="Faturamento hoje" value={loading ? '…' : fmt(mVendas.totalHoje)} delta={`${mVendas.transacoesHoje} transações`} deltaUp icon={null} />

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { MODULOS_ADMIN, listarPlanosAdmin, listarPrecosModulos } from '../adminService'
 import { calcularMensalidade } from '../precificacao'
 import MarcaDesenvolvedor from '../../../components/marca/MarcaDesenvolvedor'
+import FluxoLoja from '../../../components/v2/FluxoLoja'
 
 const brl = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -42,6 +43,7 @@ export default function Apresentacao() {
           <div className="brand-name">L-ESTOQUE <span>PRO</span></div>
         </div>
         <nav style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <a className="btn btn-ghost" href="#como-funciona">Como funciona</a>
           <a className="btn btn-ghost" href="#modulos">Módulos</a>
           <a className="btn btn-ghost" href="#planos">Planos</a>
           <Link className="btn btn-ghost" to="/login">Entrar</Link>
@@ -76,6 +78,14 @@ export default function Apresentacao() {
           </div>
           <small style={{ color: 'var(--muted)' }}>Ilustração com dados de exemplo</small>
         </div>
+      </section>
+
+      <section id="como-funciona" style={{ padding: '24px max(4vw,16px) 8px', maxWidth: 1240, margin: '0 auto' }}>
+        <FluxoLoja
+          id="apresentacao-fluxo"
+          titulo="Veja como sua loja funcionaria"
+          subtitulo="Escolha o tipo de negócio e como o pedido chega. Cada passo mostra quem faz o quê e em que tela do sistema."
+        />
       </section>
 
       <section id="modulos" style={{ padding: '40px max(4vw,16px)', maxWidth: 1240, margin: '0 auto' }}>

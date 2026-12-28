@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-28T12:57:28.116Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-28T13:56:00.938Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -39,7 +39,14 @@ window.LIA_CONHECIMENTO = {
         "resumo",
         "kpi",
         "graficos",
-        "atalhos"
+        "atalhos",
+        "como funciona",
+        "fluxo",
+        "passo a passo",
+        "pizzaria",
+        "lanchonete",
+        "confeitaria",
+        "garcom"
       ],
       "prints": [
         {
@@ -49,6 +56,10 @@ window.LIA_CONHECIMENTO = {
         }
       ],
       "passos": [
+        {
+          "titulo": "Veja \"Como funciona sua loja\"",
+          "detalhe": "No topo do Dashboard, escolha o tipo de negócio (Pizzaria e restaurante, Lanchonete ou Confeitaria) e como o pedido chega (Mesa com QR, Garçom na mesa, Balcão, Delivery, Encomenda...). Toque em \"Próximo passo\" para ver, em ordem, quem faz cada etapa (Cliente, Garçom, Cozinha, Caixa, Atendimento) e em que tela. A escolha fica salva no navegador. \"Esconder\" recolhe o cartão; para ver de novo, toque em \"Como funciona sua loja\" no topo."
+        },
         {
           "titulo": "Confira os indicadores do topo",
           "detalhe": "Veja faturamento, saldo, produtos em alerta e ordens pendentes sem precisar abrir vários relatórios."

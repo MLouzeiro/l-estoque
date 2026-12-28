@@ -16,7 +16,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Resumo rápido das vendas, caixa, estoque baixo e alertas do dia',
     resumo:
       'É a primeira tela ao entrar no sistema. Mostra os principais números da empresa, atalhos para o PDV e avisos do que precisa de atenção imediata.',
-    palavrasChave: ['inicio', 'home', 'painel', 'resumo', 'kpi', 'graficos', 'atalhos'],
+    palavrasChave: ['inicio', 'home', 'painel', 'resumo', 'kpi', 'graficos', 'atalhos', 'como funciona', 'fluxo', 'passo a passo', 'pizzaria', 'lanchonete', 'confeitaria', 'garcom'],
     prints: [
       {
         src: '/ajuda/prints/dashboard.png',
@@ -25,6 +25,10 @@ export const GUIAS_AUTOAJUDA = [
       },
     ],
     passos: [
+      {
+        titulo: 'Veja "Como funciona sua loja"',
+        detalhe: 'No topo do Dashboard, escolha o tipo de negócio (Pizzaria e restaurante, Lanchonete ou Confeitaria) e como o pedido chega (Mesa com QR, Garçom na mesa, Balcão, Delivery, Encomenda...). Toque em "Próximo passo" para ver, em ordem, quem faz cada etapa (Cliente, Garçom, Cozinha, Caixa, Atendimento) e em que tela. A escolha fica salva no navegador. "Esconder" recolhe o cartão; para ver de novo, toque em "Como funciona sua loja" no topo.',
+      },
       {
         titulo: 'Confira os indicadores do topo',
         detalhe: 'Veja faturamento, saldo, produtos em alerta e ordens pendentes sem precisar abrir vários relatórios.',
