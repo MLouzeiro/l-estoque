@@ -164,6 +164,67 @@ try {
   await irESalvar('/mesas', 'mesas.png')
   await irESalvar('/cozinha', 'cozinha.png')
   await irESalvar('/relatorios', 'relatorios.png')
+
+  // Pizzaria (042): a empresa QA aparece como pizzaria e com uma pizza fictícia,
+  // só nesta aba e por interceptação (nada é gravado no banco).
+  {
+    const ctxPz = await browser.newContext({ storageState: await page.context().storageState() })
+    await ctxPz.addInitScript((chave) => {
+      try { if (chave) window.localStorage.setItem(chave, '1') } catch { /* sem storage */ }
+      document.addEventListener('DOMContentLoaded', () => document.body?.classList.add('captura-sem-lia'), { once: true })
+    }, envTest.QA_USER_ID ? chaveTour(envTest.QA_USER_ID) : '')
+    const pz = await ctxPz.newPage()
+    await pz.setViewportSize({ width: 1440, height: 900 })
+    const PIZZA = {
+      id: 'aaaaaaaa-1111-4111-8111-111111111111', organizacao_id: envTest.QA_ORG_ID, nome: 'Pizza', preco: 0, estoque: 80, ativo: true, categoria: 'Pizzas',
+      cardapio_config: { grupos: [
+        { id: 'tam', nome: 'Tamanho', tipo: 'unico', min: 1, max: 1, regra_preco: 'maior', ativo: true, opcoes: [['b', 'Broto', 30], ['m', 'Média', 42], ['g', 'Grande', 52], ['f', 'Família', 64]].map(([id, nome, preco]) => ({ id, nome, preco, ativo: true })) },
+        { id: 'sab', nome: 'Sabores', tipo: 'multiplo', min: 1, max: 4, regra_preco: 'maior', ativo: true, opcoes: [['cal', 'Calabresa', 0], ['mus', 'Mussarela', 0], ['fra', 'Frango c/ catupiry', 4], ['por', 'Portuguesa', 4], ['qua', 'Quatro queijos', 8], ['pep', 'Pepperoni', 8], ['mar', 'Marguerita', 2], ['cho', 'Chocolate', 6]].map(([id, nome, preco]) => ({ id, nome, preco, ativo: true })) },
+        { id: 'bor', nome: 'Borda', tipo: 'unico', min: 0, max: 1, regra_preco: 'somar', ativo: true, opcoes: [['cat', 'Catupiry', 10], ['ched', 'Cheddar', 10]].map(([id, nome, preco]) => ({ id, nome, preco, ativo: true })) },
+      ] },
+    }
+    await pz.route(/\/rest\/v1\/(organizacoes|produtos)\?/, async (route) => {
+      const req = route.request()
+      if (req.method() !== 'GET') return route.continue()
+      const resp = await route.fetch()
+      let body
+      try { body = await resp.json() } catch { return route.fulfill({ response: resp }) }
+      const fc = (o) => (o && typeof o === 'object' && 'food_config' in o ? { ...o, food_config: { modalidades: ['pdv', 'consumo_local', 'retirada', 'mesa', 'delivery'], tipo_loja: 'pizzaria', taxa_entrega: 5, senha_chamada: true } } : o)
+      if (req.url().includes('/organizacoes')) body = Array.isArray(body) ? body.map(fc) : fc(body)
+      else if (Array.isArray(body)) body = [PIZZA, ...body]
+      return route.fulfill({ response: resp, json: body })
+    })
+    await pz.route(/\/rest\/v1\/rpc\/pdv_cliente_por_telefone/, (route) => route.fulfill({ json: {
+      nome: 'Cliente Exemplo', telefone: '98900000000', endereco: 'Rua Exemplo, 100 - Centro (perto da praça)', ultimo_pedido_em: new Date().toISOString(), ultimo_total: 65, pedidos: 3,
+      itens: [{ produto_id: PIZZA.id, nome_produto: 'Pizza', qtd: 1, opcoes: [{ grupo_id: 'tam', opcoes: [{ id: 'g' }] }, { grupo_id: 'sab', opcoes: [{ id: 'cal' }, { id: 'mus' }] }] }],
+    } }))
+    try {
+      await pz.goto(BASE + '/pdv', { waitUntil: 'domcontentloaded' })
+      await pz.getByRole('button', { name: /^Caixa$/ }).first().click({ timeout: 30000 })
+      const m = pz.locator('#montador-pizza')
+      await m.waitFor({ timeout: 30000 })
+      await m.getByRole('radio', { name: /Grande/ }).click()
+      await m.getByRole('radio', { name: '2 sabores' }).click()
+      await m.getByRole('button', { name: /Calabresa/ }).click()
+      await m.getByRole('button', { name: /Quatro queijos/ }).click()
+      await m.getByRole('radio', { name: /Catupiry/ }).click()
+      await pz.waitForTimeout(600)
+      await pz.screenshot({ path: path.join(OUT_DIR, 'pizzaria-montador.png') })
+      console.log('✓ print salvo: pizzaria-montador.png')
+      await m.getByRole('button', { name: /Adicionar ao pedido/ }).click()
+      await pz.getByRole('radio', { name: /Delivery/ }).click()
+      const cd = pz.locator('#cliente-delivery')
+      await cd.getByLabel('Telefone do cliente').fill('(98) 90000-0000')
+      await cd.getByLabel('Telefone do cliente').press('Enter')
+      await cd.getByText('Cliente encontrado').waitFor({ timeout: 10000 })
+      await pz.waitForTimeout(600)
+      await pz.screenshot({ path: path.join(OUT_DIR, 'pizzaria-delivery.png') })
+      console.log('✓ print salvo: pizzaria-delivery.png')
+    } catch (e) {
+      console.log('! prints da pizzaria não capturados:', e.message.split('\n')[0])
+    }
+    await ctxPz.close()
+  }
   await irESalvar('/perfil', 'perfil.png')
 
   await page.evaluate(() => document.body.classList.remove('captura-sem-lia'))

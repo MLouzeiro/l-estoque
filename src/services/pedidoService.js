@@ -277,6 +277,33 @@ export async function criarPedidoPagarNaRetirada(payload) {
   return normalizarRespostaPedido(data);
 }
 
+// 042: delivery anotado no caixa (taxa de entrega e "pagar na entrega").
+export async function criarPedidoDeliveryCaixa(payload) {
+  const { data, error } = await supabase.rpc("pdv_pedido_delivery", { p_payload: payload });
+  if (error) {
+    if (["PGRST202", "42883"].includes(String(error.code || ""))) {
+      throw new Error("Delivery pelo caixa indisponível: o banco precisa da migration 042.");
+    }
+    throw error;
+  }
+  return normalizarRespostaPedido(data);
+}
+
+// 042: último pedido do cliente pelo telefone (nome, endereço e itens). null se não achar.
+export async function buscarClientePorTelefone(organizacaoId, telefone) {
+  const digitos = String(telefone ?? "").replace(/\D/g, "");
+  if (!organizacaoId || digitos.length < 8) return null;
+  const { data, error } = await supabase.rpc("pdv_cliente_por_telefone", {
+    p_organizacao_id: organizacaoId,
+    p_telefone: digitos,
+  });
+  if (error) {
+    if (["PGRST202", "42883"].includes(String(error.code || ""))) return null;
+    throw error;
+  }
+  return data && typeof data === "object" ? data : null;
+}
+
 export async function confirmarPagamentoPedido(
   vendaId,
   { formaPagamento = null, valorRecebido = null, detalhes = {} } = {},

@@ -44,6 +44,7 @@ import {
   assinarPedidos,
   criarPedidoUnificado,
   criarPedidoPagarNaRetirada,
+  criarPedidoDeliveryCaixa,
   gerarChaveIdempotencia,
   listarPedidosPendentesOnline,
   listarUnidades,
@@ -52,7 +53,7 @@ import {
   fecharConta,
   obterPedidosConta,
 } from "../../../services/pedidoService";
-import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, montarResumoConta, imprimirConta, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido } from "../../lanchonete";
+import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, montarResumoConta, imprimirConta, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido, MontadorPizza, ClienteDelivery, ehProdutoPizza, normalizarTaxaEntrega, totalComTaxa, validarClienteDelivery, itensParaRepetir } from "../../lanchonete";
 import { obterFoodConfig, salvarFoodConfig } from "../../../services/empresaService";
 import CalculadoraTroco from "../../../components/pagamento/CalculadoraTroco";
 import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../../../utils/pix";
@@ -60,7 +61,7 @@ import { ROTA_CONFIG_PIX } from "../../../components/pedidos/PagamentosCatalogo"
 import ControleCaixa from "../caixa/ControleCaixa";
 import PainelGestor from "../caixa/PainelGestor";
 
-const MODALIDADES_CAIXA = ["pdv", "consumo_local", "retirada", "mesa", "comanda"];
+const MODALIDADES_CAIXA = ["pdv", "consumo_local", "retirada", "mesa", "comanda", "delivery"];
 
 // Som de notificação
 const playNotificationSound = () => {
@@ -163,6 +164,8 @@ export default function Sistema() {
   const [clienteNome, setClienteNome] = useState("");
   const [clienteTelefone, setClienteTelefone] = useState("");
   const [obsPedido, setObsPedido] = useState("");
+  const [clienteEndereco, setClienteEndereco] = useState("");
+  const [taxaEntrega, setTaxaEntrega] = useState("0");
   const [mesaRef, setMesaRef] = useState("");
   const [comandaRef, setComandaRef] = useState("");
   const [mesas, setMesas] = useState([]);
@@ -336,6 +339,65 @@ export default function Sistema() {
     if (!modalidadesPdv.includes(modalidade)) setModalidade(modalidadesPdv[0]);
   }, [modalidadesPdv, modalidade]);
 
+  // Delivery: começa com a taxa de entrega configurada (o atendente pode mudar).
+  useEffect(() => {
+    if (modalidade === "delivery") setTaxaEntrega(String(foodConfig.taxa_entrega || 0));
+  }, [modalidade, foodConfig.taxa_entrega]);
+
+  // Pizzaria: produtos com opções Tamanho/Sabores aparecem no montador de pizza.
+  const produtosPizza = useMemo(
+    () => (foodConfig.tipo_loja === "pizzaria" ? produtos.filter((p) => p.ativo !== false && ehProdutoPizza(p)) : []),
+    [foodConfig.tipo_loja, produtos],
+  );
+
+  // "Repetir último pedido" do delivery: usa o cadastro atual (preço/opções de hoje).
+  function repetirPedidoCliente(itensPedido) {
+    const { itens: candidatos, ignorados } = itensParaRepetir(itensPedido, produtos);
+    // Mesma regra de estoque do "adicionar" (o servidor confere de novo ao vender).
+    const usados = new Map();
+    const itens = candidatos.filter(({ produto, qtd }) => {
+      const jaNoCarrinho = carrinho.filter((i) => i.id === produto.id).reduce((acc, i) => acc + Number(i.qtd || 0), 0) + (usados.get(produto.id) || 0);
+      const ok = validarQuantidade(produto, qtd, jaNoCarrinho, produtoControlaEstoque(produto)).ok;
+      if (ok) usados.set(produto.id, (usados.get(produto.id) || 0) + qtd);
+      else ignorados.push(`${produto.nome} (sem estoque)`);
+      return ok;
+    });
+    if (!itens.length) {
+      notificar("erro", "Os itens do último pedido não estão mais disponíveis.");
+      return;
+    }
+    setCarrinho((prev) => {
+      const lista = [...prev];
+      for (const { produto, qtd, payload } of itens) {
+        const cartKey = payload?.chave || chaveItemCarrinho(produto.id, null, "");
+        const existente = lista.findIndex((i) => (i.cartKey || i.id) === cartKey);
+        if (existente >= 0) {
+          lista[existente] = { ...lista[existente], qtd: lista[existente].qtd + qtd };
+          continue;
+        }
+        lista.push({
+          id: produto.id,
+          cartKey,
+          nome: produto.nome,
+          codigo: produto.codigo,
+          img_url: produto.imagemurl || produto.img_url,
+          preco: Number(payload ? payload.preco : produto.preco),
+          estoque: Number(produto.estoque || 0),
+          controlarEstoque: produtoControlaEstoque(produto),
+          qtd,
+          selecao: payload?.selecao || null,
+          opcoes: payload?.opcoes?.length ? payload.opcoes : null,
+          resumo: payload?.resumo || "",
+          observacoes: payload?.observacao || "",
+        });
+      }
+      return lista;
+    });
+    notificar(ignorados.length ? "erro" : "sucesso", ignorados.length
+      ? `Pedido repetido sem: ${ignorados.join(", ")}.`
+      : "Último pedido adicionado. Confira antes de enviar.");
+  }
+
   useEffect(() => {
     if (modalidade !== "mesa" || !empresa?.id) return;
     let ativo = true;
@@ -414,7 +476,10 @@ export default function Sistema() {
     [produtos, busca, categoriaFiltro, ordemGrade, rankingVendas],
   );
   const totais = useMemo(() => calcularTotais(carrinho, desconto), [carrinho, desconto]);
-  const totalCarrinho = totais.total;
+  const ehDelivery = modalidade === "delivery";
+  const taxaDelivery = ehDelivery ? normalizarTaxaEntrega(taxaEntrega) : 0;
+  // Delivery: o total cobrado inclui a taxa de entrega (o servidor soma igual, 042).
+  const totalCarrinho = totalComTaxa(totais.total, taxaDelivery);
   const totalItens = carrinho.reduce((acc, item) => acc + Number(item.qtd || 0), 0);
   const troco = calcularTroco(totalCarrinho, valorRecebido);
 
@@ -615,6 +680,17 @@ export default function Sistema() {
       notificar("erro", "Informe o número da comanda (1 a 20 caracteres).");
       return false;
     }
+    if (modalidade === "delivery") return validarDadosDelivery();
+    return true;
+  }
+
+  function validarDadosDelivery() {
+    const r = validarClienteDelivery({ nome: clienteNome, telefone: clienteTelefone, endereco: clienteEndereco });
+    if (!r.ok) {
+      notificar("erro", r.mensagem);
+      document.getElementById("cliente-delivery")?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      return false;
+    }
     return true;
   }
 
@@ -635,7 +711,8 @@ export default function Sistema() {
       return;
     }
     const cli = dadosClientePedido({ nome: clienteNome, telefone: clienteTelefone, observacao: obsPedido });
-    if (pagarDepois && !cli.nome) {
+    if (ehDelivery && !validarDadosDelivery()) return;
+    if (pagarDepois && !ehDelivery && !cli.nome) {
       notificar("erro", "Para pagar na retirada, informe o nome do cliente.");
       return;
     }
@@ -671,13 +748,22 @@ export default function Sistema() {
         }
         if (cli.nome) payloadBase.cliente = cli.nome;
         if (cli.telefone) payloadBase.telefone = cli.telefone;
-        const obs = [pagarDepois ? `${labelModalidade(modalidade)} · paga na retirada` : null, cli.observacao || null].filter(Boolean).join(" · ");
+        const obs = [pagarDepois ? `${labelModalidade(modalidade)} · ${ehDelivery ? "paga na entrega" : "paga na retirada"}` : null, cli.observacao || null].filter(Boolean).join(" · ");
         if (obs) payloadBase.observacoes = obs;
         if (pagarDepois) {
           // 040: continua Balcão/Para viagem (com senha); o servidor tira o pagamento,
           // manda para a cozinha e guarda o nome para Contas abertas.
           payloadBase.confirmar_pagamento = false;
           delete payloadBase.valor_recebido;
+        }
+        if (ehDelivery) {
+          // 042: o servidor exige nome/telefone/endereço, soma a taxa e decide o pagamento.
+          payloadBase.endereco = String(clienteEndereco).replace(/\s+/g, " ").trim().slice(0, 300);
+          payloadBase.taxa_entrega = taxaDelivery;
+          payloadBase.pagar_na_entrega = pagarDepois;
+          if (pagarDepois && metodoPagamento === "dinheiro" && valorRecebido.trim()) {
+            payloadBase.troco_para = parseValorMonetario(valorRecebido);
+          }
         }
       }
       const assinatura = JSON.stringify({ ...payloadBase, idempotency_key: "" });
@@ -686,7 +772,7 @@ export default function Sistema() {
         : gerarChaveIdempotencia("pdv");
       vendaIdempotenciaRef.current = { assinatura, chave };
 
-      const criar = pagarDepois ? criarPedidoPagarNaRetirada : criarPedidoUnificado;
+      const criar = ehDelivery ? criarPedidoDeliveryCaixa : pagarDepois ? criarPedidoPagarNaRetirada : criarPedidoUnificado;
       const pedido = await criar({
         ...payloadBase,
         idempotency_key: chave,
@@ -699,6 +785,7 @@ export default function Sistema() {
       setPixCode("");
       setClienteNome("");
       setClienteTelefone("");
+      setClienteEndereco("");
       setObsPedido("");
       setConfirmarVendaOpen(false);
       setCarrinhoAberto(false);
@@ -707,7 +794,19 @@ export default function Sistema() {
       if (nfceEmitente && !pagarDepois && !lancaNaConta) {
         setNfceVenda({ ids: [vendaId], total: pedido.total ?? totais.total, titulo: `Pedido ${numero}` });
       }
-      if (pagarDepois) {
+      if (ehDelivery) {
+        const pagoNaEntrega = pagarDepois;
+        setSenhaInfo({
+          empresa: empresa?.nome || "",
+          vendaId,
+          senha: null,
+          titulo: `Delivery · ${cli.nome} · pedido ${numero}`,
+          subtitulo: pagoNaEntrega
+            ? `Enviado para a cozinha. Cobrar ${fmtBRL(pedido.total ?? totalCarrinho)} na entrega${payloadBase.troco_para ? ` (troco para ${fmtBRL(payloadBase.troco_para)})` : ""}. Acompanhe e receba em Pedidos.`
+            : "Pago e enviado para a cozinha. Acompanhe a entrega em Pedidos.",
+        });
+        await carregarDados();
+      } else if (pagarDepois) {
         const senha = pedido.senha_chamada ?? (await buscarSenhaChamada(vendaId));
         setSenhaInfo({
           empresa: empresa?.nome || "",
@@ -946,6 +1045,10 @@ export default function Sistema() {
                      </div>
 
                      <TipoPedidoBar modalidades={modalidadesPdv} valor={modalidade} onChange={setModalidade} disabled={processando} />
+
+                     {produtosPizza.length > 0 && (
+                         <MontadorPizza produtos={produtosPizza} disabled={processando} onAdicionar={(payload) => adicionarAoCarrinho(payload.produto, 1, payload)} />
+                     )}
 
                      <div className="mt-4 flex gap-2.5">
                          <div className="w-[84px] shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900/70">
@@ -1242,6 +1345,12 @@ export default function Sistema() {
                                  <span className="font-bold">− {fmtBRL(totais.desconto)}</span>
                              </div>
                          )}
+                         {ehDelivery && taxaDelivery > 0 && (
+                             <div className="flex justify-between text-sky-700 dark:text-sky-300">
+                                 <span>Taxa de entrega</span>
+                                 <span className="font-bold">+ {fmtBRL(taxaDelivery)}</span>
+                             </div>
+                         )}
                      </div>
 
                      <div className="my-3 flex items-end justify-between rounded-xl border border-emerald-500/15 bg-emerald-500/10 px-3.5 py-2.5">
@@ -1266,7 +1375,20 @@ export default function Sistema() {
                          </button>
                      )}
 
-                     {pedidoDeCliente && (
+                     {ehDelivery && (
+                         <ClienteDelivery
+                             organizacaoId={empresa?.id}
+                             nome={clienteNome} onNome={setClienteNome}
+                             telefone={clienteTelefone} onTelefone={setClienteTelefone}
+                             endereco={clienteEndereco} onEndereco={setClienteEndereco}
+                             observacao={obsPedido} onObservacao={setObsPedido}
+                             taxa={taxaEntrega} onTaxa={setTaxaEntrega}
+                             onRepetir={repetirPedidoCliente}
+                             disabled={processando}
+                         />
+                     )}
+
+                     {pedidoDeCliente && !ehDelivery && (
                          <div className="mb-3 space-y-1.5 rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
                              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-slate-400">Cliente (opcional)</p>
                              <div className="grid grid-cols-2 gap-1.5">
@@ -1365,7 +1487,7 @@ export default function Sistema() {
                          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-950/20 transition-all hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
                      >
                          {processando ? <Loader2 size={17} className="animate-spin" /> : <CheckCircle size={17} />}
-                         {processando ? "Processando..." : modalidade === "mesa" ? "Lançar na conta" : modalidade === "comanda" ? "Lançar na comanda" : pedidoDeCliente ? "Enviar para a cozinha e cobrar" : "Finalizar venda"}
+                         {processando ? "Processando..." : modalidade === "mesa" ? "Lançar na conta" : modalidade === "comanda" ? "Lançar na comanda" : ehDelivery ? "Cobrar agora e enviar" : pedidoDeCliente ? "Enviar para a cozinha e cobrar" : "Finalizar venda"}
                          <kbd className="ml-1 rounded border border-white/25 px-1 py-0.5 text-[8px] font-bold opacity-80">F5</kbd>
                      </button>
 
@@ -1384,6 +1506,21 @@ export default function Sistema() {
                                  <p className="mt-1 text-center text-[10px] font-semibold text-amber-700 dark:text-amber-300">Já existe conta aberta de "{contaMesmoNome.ref}": o pedido entra na mesma conta.</p>
                              )}
                          </>
+                     )}
+
+                     {ehDelivery && (
+                         <button
+                             type="button"
+                             onClick={() => executarVenda({ pagarDepois: true })}
+                             disabled={carrinho.length === 0 || processando}
+                             className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-sky-500/60 py-2.5 text-xs font-black uppercase tracking-wide text-sky-700 transition-all hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-sky-300 dark:hover:bg-sky-500/10"
+                             title="Envia para a cozinha sem cobrar; o entregador recebe e você dá baixa em Pedidos"
+                         >
+                             <ReceiptText size={15} /> Enviar para a cozinha · pagar na entrega
+                         </button>
+                     )}
+                     {ehDelivery && metodoPagamento === "dinheiro" && (
+                         <p className="mt-1 text-center text-[10px] font-semibold text-slate-500 dark:text-slate-400">Pagar na entrega em dinheiro: o valor recebido vira "troco para" do entregador.</p>
                      )}
 
                      <div className="mt-2.5 flex items-center justify-center gap-3 text-[9px] font-semibold text-slate-400">
@@ -1558,6 +1695,9 @@ export default function Sistema() {
               <div className="flex justify-between text-slate-500 dark:text-slate-400"><span>Subtotal</span><span>{fmtBRL(totais.subtotal)}</span></div>
               {totais.desconto > 0 && (
                 <div className="flex justify-between text-emerald-600 dark:text-emerald-400"><span>Desconto</span><span>- {fmtBRL(totais.desconto)}</span></div>
+              )}
+              {ehDelivery && taxaDelivery > 0 && (
+                <div className="flex justify-between text-sky-700 dark:text-sky-300"><span>Taxa de entrega</span><span>+ {fmtBRL(taxaDelivery)}</span></div>
               )}
               <div className="flex items-center justify-between pt-1">
                 <span className="text-xs font-bold uppercase text-slate-400">Total</span>

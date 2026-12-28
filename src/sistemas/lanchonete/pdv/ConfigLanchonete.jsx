@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Loader2, UtensilsCrossed } from "lucide-react";
-import { MODALIDADES_FOOD, normalizarFoodConfig } from "../foodConfig";
+import { MODALIDADES_FOOD, TIPOS_LOJA, normalizarFoodConfig } from "../foodConfig";
 
 const OPCOES_COZINHA = [
   { chave: "cozinha_tela", label: "Tela da cozinha (KDS)" },
@@ -63,6 +63,37 @@ export default function ConfigLanchonete({ config, disponivel, onSalvar }) {
       <p className="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-200">
         <UtensilsCrossed size={15} aria-hidden="true" /> Lanchonete / Restaurante
       </p>
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <label className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
+          Tipo de loja
+          <select
+            id="config-tipo-loja"
+            value={rascunho.tipo_loja}
+            onChange={(e) => { setMensagem(null); setRascunho((r) => ({ ...r, tipo_loja: e.target.value })); }}
+            className="mt-1 block min-h-[44px] w-full rounded border border-slate-300 bg-white px-2 text-sm font-semibold normal-case text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+          >
+            {TIPOS_LOJA.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+          </select>
+        </label>
+        <label className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400">
+          Taxa de entrega (R$)
+          <input
+            type="number"
+            min="0"
+            max="999"
+            step="0.5"
+            inputMode="decimal"
+            value={rascunho.taxa_entrega}
+            onChange={(e) => { setMensagem(null); setRascunho((r) => ({ ...r, taxa_entrega: e.target.value === "" ? 0 : Number(e.target.value) })); }}
+            className="mt-1 block min-h-[44px] w-full rounded border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+          />
+        </label>
+      </div>
+      {rascunho.tipo_loja === "pizzaria" && (
+        <p className="mt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          Pizzaria: a Frente de caixa mostra o montador de pizza (tamanho, sabores e borda) para produtos com as opções Tamanho e Sabores.
+        </p>
+      )}
       <fieldset className="mt-3">
         <legend className="mb-1 text-xs font-bold uppercase text-slate-500 dark:text-slate-400">Formas de atendimento</legend>
         {MODALIDADES_FOOD.map((m) => (

@@ -1,12 +1,13 @@
-import { ShoppingBag, Utensils, Armchair, ReceiptText, Zap } from "lucide-react";
+import { ShoppingBag, Utensils, Armchair, ReceiptText, Zap, Bike } from "lucide-react";
 
-// Modalidades atendidas no caixa (delivery segue pelo catálogo/pedidos).
+// Modalidades atendidas no caixa. Delivery pelo caixa (pedido por telefone) usa a 042.
 export const MODALIDADES_PDV = [
   { id: "pdv", label: "Venda direta", dica: "paga e entrega já", Icone: Zap },
   { id: "consumo_local", label: "Balcão", dica: "vai para a cozinha", Icone: Utensils },
   { id: "retirada", label: "Para viagem", dica: "cliente leva", Icone: ShoppingBag },
   { id: "mesa", label: "Mesa", dica: "lança na conta", Icone: Armchair },
   { id: "comanda", label: "Comanda", dica: "lança na comanda", Icone: ReceiptText },
+  { id: "delivery", label: "Delivery", dica: "entrega no endereço", Icone: Bike },
 ];
 
 // Pedido de balcão/viagem feito pelo atendente: dados do cliente (todos opcionais).

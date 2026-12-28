@@ -8,7 +8,7 @@ export default function TipoPedidoBar({ modalidades = ["pdv"], valor = "pdv", on
   return (
     <div className="mt-4">
       <p className="mb-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">Como o cliente vai receber</p>
-      <div role="radiogroup" aria-label="Tipo de pedido" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+      <div role="radiogroup" aria-label="Tipo de pedido" className={`grid grid-cols-2 gap-2 sm:grid-cols-3 ${opcoes.length >= 6 ? "xl:grid-cols-6" : "xl:grid-cols-5"}`}>
         {opcoes.map((op) => {
           const { id, label, dica } = op;
           const Icone = op.Icone;

@@ -168,6 +168,13 @@ function pedidoDeMesa(pedido) {
   return Boolean(pedido?.mesa_ref || pedido?.comanda_ref);
 }
 
+// 042: delivery anotado no caixa para pagar na entrega (anda até "saiu para entrega" sem pagar).
+function pagaNaEntrega(pedido) {
+  return pedido?.modalidade === "delivery"
+    && pedido?.pagamento_detalhes?.pagar_na_entrega === true
+    && pedido?.pagamento_status !== "pago";
+}
+
 function statusEfetivo(pedido) {
   // Pedido de mesa paga no fim: o status operacional anda antes do pagamento.
   if (
@@ -245,6 +252,9 @@ function proximaAcao(pedido) {
     return { tipo: "status", status: "finalizado", label: "Finalizar", Icone: CheckCircle };
   }
   if (status === "em_entrega") {
+    if (pagaNaEntrega(pedido)) {
+      return { tipo: "confirmar", label: "Receber pagamento", confirmacao: "O entregador recebeu o pagamento? O pedido fica pago e o estoque é baixado.", Icone: CheckCircle };
+    }
     return { tipo: "status", status: "entregue", label: "Confirmar entrega", Icone: CheckCircle };
   }
   return null;
@@ -592,6 +602,16 @@ export default function GerenciarPedidos() {
                   </>
                 )}
               </span>
+              {pagaNaEntrega(pedido) && (
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+                  Cobrar na entrega{pedido.pagamento_detalhes?.forma_escolhida ? ` · ${rotuloForma(pedido.pagamento_detalhes.forma_escolhida)}` : ""}
+                </span>
+              )}
+              {Number(pedido.pagamento_detalhes?.taxa_entrega) > 0 && (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                  Taxa de entrega {fmtBRL(pedido.pagamento_detalhes.taxa_entrega)}
+                </span>
+              )}
               {pedido.pagamento_status !== "pago" && Number(pedido.pagamento_detalhes?.troco_para) > 0 && (
                 <span className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-bold text-sky-800 dark:bg-sky-500/20 dark:text-sky-200">
                   Troco para {fmtBRL(pedido.pagamento_detalhes.troco_para)} ({fmtBRL(Number(pedido.pagamento_detalhes.troco_para) - valorAReceber(pedido))})
@@ -633,7 +653,7 @@ export default function GerenciarPedidos() {
               </button>
             )}
 
-            {pedidoDeMesa(pedido) && pedido.pagamento_status !== "pago" && !pedidoFinalizado(pedido) && acao?.tipo !== "confirmar" && (
+            {(pedidoDeMesa(pedido) || pagaNaEntrega(pedido)) && pedido.pagamento_status !== "pago" && !pedidoFinalizado(pedido) && acao?.tipo !== "confirmar" && (
               <button
                 type="button"
                 onClick={() => executarAcao(pedido, { tipo: "confirmar", label: "Receber pagamento", confirmacao: pixAguardandoConfirmacao(pedido) ? "Confirma que o Pix caiu na conta? O pedido fica pago." : CONFIRMA_PAGAMENTO_MESA })}

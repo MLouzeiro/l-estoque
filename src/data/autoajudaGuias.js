@@ -907,7 +907,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Venda direta, Balcão, Para viagem, Mesa, Comanda e Delivery no mesmo sistema',
     resumo:
       'Escolha no PDV como cada cliente é atendido: pagando na hora (Venda direta, Balcão, Para viagem) ou lançando na conta para pagar no fim (Mesa e Comanda). Os pedidos que precisam de preparo vão para a cozinha, que pode usar tela, painel de pedidos e impressora térmica, cada opção ligada por empresa.',
-    palavrasChave: ['lanchonete', 'restaurante', 'balcao', 'viagem', 'mesa', 'comanda', 'delivery', 'senha', 'cozinha', 'impressora', 'termica', 'modalidade', 'conta', 'fechar conta', 'food'],
+    palavrasChave: ['lanchonete', 'restaurante', 'balcao', 'viagem', 'mesa', 'comanda', 'delivery', 'senha', 'cozinha', 'impressora', 'termica', 'modalidade', 'conta', 'fechar conta', 'food', 'pizzaria', 'pizza', 'montar pizza', 'sabores', 'meio a meio', 'borda', 'tamanho', 'taxa de entrega', 'pagar na entrega', 'pedido por telefone', 'repetir pedido', 'tipo de loja'],
     prints: [
       {
         src: '/ajuda/prints/pdv.png',
@@ -918,6 +918,16 @@ export const GUIAS_AUTOAJUDA = [
         src: '/ajuda/prints/cozinha.png',
         titulo: 'Tela da cozinha',
         legenda: 'Pedidos chegam sozinhos em Novos, Em preparo e Prontos.',
+      },
+      {
+        src: '/ajuda/prints/pizzaria-montador.png',
+        titulo: 'Pizzaria: montar a pizza no caixa',
+        legenda: 'Tamanho, quantidade de sabores (meio a meio), sabores e borda; o desenho mostra as fatias e o preço aparece na hora.',
+      },
+      {
+        src: '/ajuda/prints/pizzaria-delivery.png',
+        titulo: 'Delivery por telefone',
+        legenda: 'O telefone acha o cliente, preenche nome e endereço e permite repetir o último pedido. A taxa de entrega entra no total.',
       },
     ],
     passos: [
@@ -938,8 +948,16 @@ export const GUIAS_AUTOAJUDA = [
         detalhe: 'Pedidos do catálogo online com entrega seguem o fluxo de Catálogo & Pedidos: aceitar, preparar, saiu para entrega e entregue.',
       },
       {
+        titulo: 'Delivery anotado no caixa (pedido por telefone)',
+        detalhe: 'Na Frente de caixa, escolha Delivery. Digite o telefone e tecle Enter: se o cliente já pediu antes, o nome e o endereço aparecem e dá para "Repetir último pedido" (com os preços de hoje). Confira a taxa de entrega (vem da configuração e pode ser mudada no pedido). Depois: "Cobrar agora e enviar" (pago na hora) ou "Enviar para a cozinha · pagar na entrega". No pagar na entrega em dinheiro, o valor recebido vira "troco para" do entregador. Em Pedidos, o pedido anda até "Saiu para entrega" sem pagamento; na volta do entregador, toque em "Receber pagamento" e depois "Confirmar entrega".',
+      },
+      {
+        titulo: 'Pizzaria: montador de pizza',
+        detalhe: 'Em Ajustes do PDV → Lanchonete, escolha Tipo de loja "Pizzaria". Os produtos com as opções Tamanho e Sabores (modelo "Pizza" no cadastro do produto) aparecem no quadro "Montar pizza" no topo do caixa: escolha o tamanho, Inteira ou 2/3/4 sabores, os sabores (cada um mostra 1/2, 1/3...) e a borda, e toque em "Adicionar ao pedido". O preço segue a regra do cadastro (ex.: cobra pelo sabor mais caro) e é conferido de novo pelo servidor.',
+      },
+      {
         titulo: 'Ligue só o que sua loja usa',
-        detalhe: 'No botão "Ajustes" do PDV, o administrador da empresa escolhe quais jeitos de atender aparecem, se usa senha de chamada e como a cozinha recebe os pedidos.',
+        detalhe: 'No botão "Ajustes" do PDV, o administrador da empresa escolhe o tipo de loja (Lanchonete/restaurante ou Pizzaria), a taxa de entrega padrão, quais jeitos de atender aparecem (ligue Delivery para anotar entrega no caixa), se usa senha de chamada e como a cozinha recebe os pedidos.',
       },
       {
         titulo: 'Três opções de cozinha',
@@ -958,6 +976,14 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'A senha de chamada reinicia?',
         resposta: 'Sim, todo dia a numeração volta para 1 (horário de Brasília). Ela só é gerada para Balcão e Para viagem, e pode ser desligada nas configurações.',
+      },
+      {
+        pergunta: 'Como vendo pizza meio a meio?',
+        resposta: 'Com o Tipo de loja "Pizzaria", use o quadro "Montar pizza" no caixa: escolha "2 sabores" e toque nos dois sabores. Se o grupo Sabores estiver como "cobra pelo mais caro" no cadastro, o preço é o do sabor mais caro; senão, soma os adicionais de cada sabor.',
+      },
+      {
+        pergunta: 'O pedido pago na entrega baixa o estoque?',
+        resposta: 'Só quando você toca em "Receber pagamento" em Pedidos (igual à mesa). Até lá ele vai para a cozinha e pode sair para entrega, mas não entra no caixa nem no estoque.',
       },
       {
         pergunta: 'Qual a diferença entre Mesa e Comanda?',

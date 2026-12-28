@@ -20,7 +20,16 @@ export const FOOD_CONFIG_PADRAO = Object.freeze({
   cozinha_impressao: false,
   impressao_automatica: false,
   senha_chamada: true,
+  // Tipo de loja muda a Frente de caixa (pizzaria: montador de pizza).
+  tipo_loja: "geral",
+  // Taxa de entrega sugerida no delivery anotado no caixa (o atendente pode mudar).
+  taxa_entrega: 0,
 });
+
+export const TIPOS_LOJA = Object.freeze([
+  { id: "geral", label: "Lanchonete / restaurante" },
+  { id: "pizzaria", label: "Pizzaria" },
+]);
 
 const CHAVES_BOOLEANAS = [
   "cozinha_tela",
@@ -59,6 +68,9 @@ export function normalizarFoodConfig(raw) {
   for (const chave of CHAVES_BOOLEANAS) {
     if (typeof cfg[chave] === "boolean") saida[chave] = cfg[chave];
   }
+  if (TIPOS_LOJA.some((t) => t.id === cfg.tipo_loja)) saida.tipo_loja = cfg.tipo_loja;
+  const taxa = Number(cfg.taxa_entrega);
+  if (Number.isFinite(taxa) && taxa >= 0 && taxa <= 999) saida.taxa_entrega = Math.round(taxa * 100) / 100;
   return saida;
 }
 
