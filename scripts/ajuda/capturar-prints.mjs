@@ -151,6 +151,12 @@ try {
     await page.waitForTimeout(1000)
     await salvar('modal-nfse.png')
   }
+  await page.keyboard.press('Escape').catch(() => {})
+  await page.goto(BASE + '/notas-fiscais#nfce', { waitUntil: 'domcontentloaded' })
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await page.locator('#nfce-painel').waitFor({ timeout: 30000 }).catch(() => {})
+  await esperarTela()
+  await salvar('nfce.png')
 
   await irESalvar('/equipe', 'equipe.png')
   await irESalvar('/configuracoes/pagamentos', 'pagamentos-pix.png')

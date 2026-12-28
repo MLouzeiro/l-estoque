@@ -128,7 +128,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Vendas rápidas no balcão, carrinho, desconto, unidade e emissão de NFS-e',
     resumo:
       'Tela pensada para agilidade no caixa. Você busca produtos por nome ou código, aplica desconto, escolhe a forma de pagamento, define opcionalmente a unidade e conclui a venda em segundos.',
-    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao', 'menu', 'voltar', 'navegacao', 'responsivo', 'notebook', 'unidade', 'loja', 'categoria', 'mais vendidos', 'contas abertas', 'mesa', 'comanda', 'atendimento', 'abrir caixa', 'fechar caixa', 'fundo de troco', 'sangria', 'reforco', 'fechamento', 'diferenca de caixa', 'indicadores', 'ticket medio', 'horario de pico', 'gestor', 'pedido de balcao', 'nome do cliente', 'pagar na retirada', 'pagar depois', 'senha', 'cozinha', 'imprimir conta', 'conferencia', 'pre-conta', 'cupom', 'comprovante', 'dividir conta', 'garcom'],
+    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao', 'menu', 'voltar', 'navegacao', 'responsivo', 'notebook', 'unidade', 'loja', 'categoria', 'mais vendidos', 'contas abertas', 'mesa', 'comanda', 'atendimento', 'abrir caixa', 'fechar caixa', 'fundo de troco', 'sangria', 'reforco', 'fechamento', 'diferenca de caixa', 'indicadores', 'ticket medio', 'horario de pico', 'gestor', 'pedido de balcao', 'nome do cliente', 'pagar na retirada', 'pagar depois', 'senha', 'cozinha', 'imprimir conta', 'conferencia', 'pre-conta', 'cupom', 'comprovante', 'dividir conta', 'garcom', 'nfc-e', 'nfce', 'cupom fiscal', 'nota fiscal', 'cpf na nota', 'sefaz'],
     prints: [
       {
         src: '/ajuda/prints/pdv.png',
@@ -156,6 +156,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         titulo: 'Imprima a conta para o garçom levar à mesa',
         detalhe: 'Quando o cliente pedir a conta, abra Contas abertas e toque no ícone da impressora ao lado da mesa, comanda ou balcão. Escolha "Dividir por" (quantas pessoas, opcional) e toque em Imprimir: sai a Conferência de conta com todos os itens de todos os pedidos, o total e o valor por pessoa. Ao fechar a conta, deixe marcado "Imprimir comprovante para o cliente" para sair o comprovante com a forma de pagamento, o valor recebido e o troco. A largura do papel (80 mm ou 58 mm) é a mesma escolhida na Cozinha. Esses cupons não são documento fiscal.',
+      },
+      {
+        titulo: 'Emita a NFC-e (cupom fiscal) no fim da venda',
+        detalhe: 'Com a NFC-e ativada em Notas Fiscais → NFC-e, ao concluir uma venda paga (ou fechar a conta de uma mesa, comanda ou balcão) abre a janela "Emitir NFC-e": digite o CPF ou CNPJ se o cliente quiser na nota (ou deixe vazio) e toque em "Emitir e imprimir". A conta inteira vira um cupom só, com todos os pedidos. Autorizada pela Sefaz, o cupom fiscal com QR Code sai na impressora. Se a Sefaz recusar, aparece o motivo e o botão "Tentar de novo". Em Últimas vendas há o botão NFC-e para emitir depois. Enquanto estiver em homologação, o cupom sai com "SEM VALOR FISCAL".',
       },
       {
         titulo: 'Confira variações e observações no carrinho',
@@ -250,7 +254,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Cadastro de itens, preços, imagens, estoque mínimo e opções do cardápio online',
     resumo:
       'Controle tudo que entra e sai do estoque, cadastre preços de custo e venda, defina estoque mínimo e monte opções de cardápio como tamanhos, sabores, bordas e adicionais.',
-    palavrasChave: ['produto', 'estoque', 'cadastro', 'preco', 'codigo', 'etiqueta', 'minimo', 'cardapio', 'pizzaria', 'tamanho', 'sabor', 'borda', 'adicional', 'opcional', 'obrigatorio', 'imagem', 'foto', 'openverse', 'unidade', 'sigla', 'categoria', 'marca'],
+    palavrasChave: ['produto', 'estoque', 'cadastro', 'preco', 'codigo', 'etiqueta', 'minimo', 'cardapio', 'pizzaria', 'tamanho', 'sabor', 'borda', 'adicional', 'opcional', 'obrigatorio', 'imagem', 'foto', 'openverse', 'unidade', 'sigla', 'categoria', 'marca', 'ncm', 'cfop', 'csosn', 'nfce', 'fiscal'],
     prints: [
       {
         src: '/ajuda/prints/produtos.png',
@@ -259,6 +263,10 @@ export const GUIAS_AUTOAJUDA = [
       },
     ],
     passos: [
+      {
+        titulo: 'Informe os dados fiscais quando for emitir NFC-e',
+        detalhe: 'No cadastro do produto, expanda "Dados fiscais da NFC-e (opcional)" e informe NCM (8 dígitos), CFOP e CSOSN. Em branco, vale o padrão configurado em Notas Fiscais → NFC-e. Confirme os códigos com seu contador.',
+      },
       {
         titulo: 'Cadastre um produto em "+ Novo Produto"',
         detalhe: 'Informe nome, código, categoria, marca, preço de venda, custo, quantidade atual, estoque mínimo e a sigla da unidade (UN, CX, KG etc.). As categorias e marcas cadastradas na empresa já aparecem como sugestões.',
@@ -542,6 +550,77 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Por que algumas notas aparecem como SIMULADA?',
         resposta: 'Quando o sistema está em modo simulado (sem NFSE_MODO=real) ou quando o emitente não tem certificado A1 válido e não há certificado global configurado no servidor. Nesse estado a nota é apenas uma prévia sem validade fiscal. Para emitir automaticamente de verdade, cadastre o certificado A1 no emitente e mantenha o modo real na Vercel. Para emitir de graça manualmente, use o Emissor Nacional do gov.br com conta Prata/Ouro e registre os dados no L-Sistema apenas para controle interno.',
+      },
+    ],
+  },
+  {
+    id: 'nfce',
+    categoria: 'financeiro',
+    rota: '/notas-fiscais#nfce',
+    rotas: [],
+    titulo: 'NFC-e (cupom fiscal eletrônico)',
+    subtitulo: 'Configurar no Maranhão, emitir no caixa, imprimir, baixar XML e cancelar',
+    resumo:
+      'A NFC-e é o cupom fiscal das vendas ao consumidor no balcão, na mesa, na comanda e no delivery. O sistema monta, assina com o certificado A1 da empresa e envia para a Sefaz (no Maranhão, autorizada pela SVRS). Funciona para empresas do Simples Nacional e MEI. Comece em homologação (teste, sem valor fiscal) e só depois troque para produção.',
+    palavrasChave: ['nfce', 'nfc-e', 'cupom fiscal', 'nota fiscal', 'consumidor', 'sefaz', 'maranhao', 'svrs', 'csc', 'token', 'qr code', 'danfe', 'xml', 'inscricao estadual', 'ncm', 'cfop', 'csosn', 'homologacao', 'producao', 'cancelar', 'cpf na nota', 'certificado', 'a1'],
+    prints: [
+      {
+        src: '/ajuda/prints/nfce.png',
+        titulo: 'Configuração da NFC-e',
+        legenda: 'Notas Fiscais → aba NFC-e: dados da empresa, certificado A1, CSC, ambiente, série, padrões fiscais e lista das NFC-e emitidas.',
+      },
+      {
+        src: '/ajuda/prints/nfce-cupom.png',
+        titulo: 'Cupom fiscal impresso (DANFE NFC-e)',
+        legenda: 'Exemplo em homologação com dados fictícios: itens, desconto, taxa de serviço, pagamento, troco, chave de acesso, protocolo e QR Code.',
+      },
+    ],
+    passos: [
+      {
+        titulo: 'Credencie a empresa na Sefaz-MA e gere o CSC',
+        detalhe: 'A empresa precisa de inscrição estadual ativa e estar credenciada para NFC-e no portal da Sefaz-MA. No credenciamento você gera o CSC (código de segurança do contribuinte) e o ID do CSC, primeiro para homologação e depois para produção. Seu contador pode fazer isso.',
+      },
+      {
+        titulo: 'Preencha os dados da empresa',
+        detalhe: 'Em Notas Fiscais → NFC-e, item 1: razão social, CNPJ, inscrição estadual, endereço completo, CEP, município, código IBGE do município (São Luís = 2111300) e o regime (Simples Nacional ou MEI). Salve. A linha "Falta:" mostra o que ainda está pendente.',
+      },
+      {
+        titulo: 'Envie o certificado A1 e o CSC',
+        detalhe: 'Item 2: escolha o arquivo .pfx do e-CNPJ A1 e digite a senha. Item 3: informe o ID do CSC e o CSC. O certificado, a senha e o CSC ficam criptografados no servidor e nunca aparecem de novo na tela. O mesmo certificado serve para NFS-e.',
+      },
+      {
+        titulo: 'Defina os padrões fiscais e ative em homologação',
+        detalhe: 'Item 4: deixe Ambiente em Homologação, a série (normalmente 1), o número inicial, o NCM padrão (vale para produtos sem NCM), o CFOP padrão (5102 para revenda, 5101 para produção própria) e o CSOSN padrão (102 é o mais comum no Simples). Ative a NFC-e e salve. Toque em "Testar conexão com a Sefaz": deve responder 107 - Serviço em operação.',
+      },
+      {
+        titulo: 'Cadastre NCM nos produtos que precisam',
+        detalhe: 'Em Produtos, abra o produto e expanda "Dados fiscais da NFC-e (opcional)". NCM, CFOP e CSOSN do produto têm prioridade sobre o padrão; refrigerante e cerveja costumam usar CSOSN 500 (ICMS já cobrado por substituição). Confirme os códigos com seu contador.',
+      },
+      {
+        titulo: 'Faça vendas de teste e passe para produção',
+        detalhe: 'Venda no caixa e emita a NFC-e: em homologação o cupom sai com "SEM VALOR FISCAL". Quando tudo estiver autorizando, troque o CSC pelo de produção, mude Ambiente para Produção, ajuste o número inicial (normalmente 1) e salve. A partir daí o cupom tem valor fiscal.',
+      },
+      {
+        titulo: 'Reimprima, baixe o XML ou cancele',
+        detalhe: 'Na lista "NFC-e emitidas": Imprimir (segunda via do cupom), XML (guarde por 5 anos ou envie ao contador) e Cancelar (só o administrador, com motivo de pelo menos 15 caracteres, dentro do prazo da Sefaz, em geral 30 minutos). Notas recusadas mostram o motivo da Sefaz; corrija o cadastro e emita de novo pelo caixa, que o sistema reaproveita o mesmo número.',
+      },
+    ],
+    duvidas: [
+      {
+        pergunta: 'Qual a diferença entre a NFC-e e o comprovante/conferência de conta?',
+        resposta: 'A conferência de conta e o comprovante de pagamento são impressos pelo sistema para o garçom e o cliente e não são documento fiscal. A NFC-e é o cupom fiscal: é autorizada pela Sefaz, tem chave de acesso, protocolo e QR Code, e o cliente pode consultá-la no site da Sefaz.',
+      },
+      {
+        pergunta: 'Minha empresa é do lucro presumido ou real. Posso emitir?',
+        resposta: 'Ainda não. A NFC-e do sistema calcula o ICMS no formato do Simples Nacional e do MEI (CSOSN). Para regime normal é preciso informar CST e alíquotas de ICMS, PIS e COFINS, o que ainda não está disponível.',
+      },
+      {
+        pergunta: 'A Sefaz recusou a NFC-e. O que faço?',
+        resposta: 'Leia o motivo que aparece na janela ou na lista (por exemplo NCM inválido, inscrição estadual, CSC). Corrija o cadastro e toque em "Tentar de novo" ou emita de novo pela venda: o sistema usa o mesmo número, porque nota recusada não gasta numeração. Se aparecer falha de conexão, espere um pouco e tente de novo.',
+      },
+      {
+        pergunta: 'Funciona em outros estados?',
+        resposta: 'Por enquanto está configurada para o Maranhão (Sefaz-MA, autorização pela SVRS). Outros estados exigem endereços próprios da Sefaz e podem ser incluídos depois.',
       },
     ],
   },

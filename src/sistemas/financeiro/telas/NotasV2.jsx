@@ -4,6 +4,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { listarNotas, cancelarNota, atualizarNota } from '../notaService'
 import { PageHead, Badge, toast, Modal, KV, Field } from '../../../components/v2/ui'
 import ModalEmitirNfse from '../ModalEmitirNfse'
+import NfcePainel from './NfcePainel'
 import { gerarPdfNota } from '../notaPdf'
 import {
   calcularValoresNota,
@@ -31,6 +32,7 @@ const STATUS_MAP = {
 export default function NotasV2() {
   const { empresa } = useAuth()
   const oid = empresa?.id
+  const [aba, setAba] = useState(() => (typeof window !== 'undefined' && window.location.hash === '#nfce' ? 'nfce' : 'nfse'))
   const [notas, setNotas] = useState([])
   const [loading, setLoading] = useState(true)
   const [busca, setBusca] = useState('')
@@ -153,6 +155,26 @@ export default function NotasV2() {
     })
   }, [editModal, editForm.valor])
 
+  const abas = (
+    <div role="tablist" aria-label="Tipo de nota" style={{ display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' }}>
+      {[['nfse', 'NFS-e · serviços'], ['nfce', 'NFC-e · cupom fiscal']].map(([id, rotulo]) => (
+        <button key={id} id={`aba-${id}`} role="tab" aria-selected={aba === id} className={`btn btn-sm ${aba === id ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setAba(id)}>
+          {rotulo}
+        </button>
+      ))}
+    </div>
+  )
+
+  if (aba === 'nfce') {
+    return (
+      <>
+        <PageHead title="Notas Fiscais (NFC-e)" sub="Cupom fiscal eletrônico das vendas do caixa" />
+        {abas}
+        <NfcePainel organizacaoId={oid} />
+      </>
+    )
+  }
+
   return (
     <>
       <PageHead
@@ -168,6 +190,7 @@ export default function NotasV2() {
           </button>
         }
       />
+      {abas}
 
       <div
         className="card"

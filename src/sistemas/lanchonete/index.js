@@ -14,3 +14,4 @@ export { etiquetaModalidade, numeroPedido, formatarSenha } from "./cozinha/pedid
 export { montarResumoConta, valorPorPessoa, htmlConta, imprimirConta } from "./pdv/contaImpressao";
 export { BotaoImprimirPedido } from "./cozinha/CupomPedido";
 export { useOuvinteImpressaoPedido } from "./cozinha/useOuvinteImpressaoPedido";
+export { imprimirHtml, larguraCupomSalva } from "./cozinha/impressao";

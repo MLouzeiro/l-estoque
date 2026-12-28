@@ -132,7 +132,7 @@ export default function AppShell() {
         { to: '/saude', label: 'Saúde Financeira', ic: IC.saude, mod: null },
         { to: '/crm/clientes', label: 'CRM', ic: IC.crm, mod: 'crm' },
         { to: '/contratos', label: 'Contratos', ic: IC.contratos, mod: 'contratos' },
-        { to: '/notas-fiscais', label: 'Notas Fiscais (NFS-e)', ic: IC.notas, mod: null },
+        { to: '/notas-fiscais', label: 'Notas Fiscais', ic: IC.notas, mod: null },
       ],
     },
     {

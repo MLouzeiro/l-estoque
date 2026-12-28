@@ -24,7 +24,7 @@ function configSupabase() {
   return { url, serviceKey, anonKey };
 }
 
-async function restFetch(
+export async function restFetch(
   path,
   { method = "GET", body, headers = {}, token } = {}
 ) {

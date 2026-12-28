@@ -62,6 +62,12 @@ scripts/instalar-lia.mjs   # instala o widget em outro projeto
 - Toda alteração de schema deve virar migration em `supabase/migrations/`; não editar migration já aplicada.
 - Valores monetários devem ser normalizados com `Number` e arredondados para 2 casas em cálculos fiscais.
 
+## NFC-e (cupom fiscal, modelo 65)
+- `api/nfce.js` (ações `status`, `config_salvar` [CSC, só admin], `testar` [status do serviço], `emitir` {venda_ids, cpf}, `cancelar` {id, justificativa} [só admin], `consultar`). Usa o mesmo A1 de `emitente_certificados` e `NFSE_CERT_MASTER_KEY` (também cifra o CSC).
+- Ambiente por emitente (`nfce_ambiente`), não por env. Escopo: Simples/MEI (CSOSN 102/103/300/400/500, PIS/COFINS CST 49), venda presencial (indPres 1; delivery 4), UF MA → SVRS (endereços em `server/nfce/nfceXml.js`).
+- URLs de consulta do MA (QR/urlChave) não foram confirmadas na fonte oficial: trocar por env `NFCE_URL_QRCODE_HOMOLOGACAO/PRODUCAO` e `NFCE_URL_CHAVE_HOMOLOGACAO/PRODUCAO` se a Sefaz recusar. Opcionais: `NFCE_RESP_TEC_CNPJ/CONTATO/EMAIL/FONE` (grupo infRespTec), `NFCE_TLS_INSEGURO=1` (só se a cadeia TLS da Sefaz falhar).
+- Rejeição não gasta número: `nfce_reservar` reaproveita a tentativa (mesmo cNF); duplicidade (204) consulta a chave e grava a autorização.
+
 ## NFS-e e contratos
 
 - A página ativa de notas é `src/pages/v2/NotasV2.jsx`.

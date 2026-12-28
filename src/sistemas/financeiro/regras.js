@@ -13,3 +13,5 @@ export * from "./irCalculos";
 export * from "./saudeCalculos";
 export * from "./analistaFinanceiro";
 export * from "./conciliacaoBancaria";
+export * from "./nfceService";
+export { lerNfceXml, htmlDanfeNfce, imprimirDanfeNfce, baixarXmlNfce } from "./nfceDanfe";

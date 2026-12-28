@@ -12,7 +12,8 @@ import {
   Banknote, CreditCard, Wallet, ReceiptText, Minus, ScanLine,
   Tag, Loader2, ShoppingBag, ChevronRight
 } from "lucide-react";
-import { ModalEmitirNfse } from "../../financeiro";
+import { ModalEmitirNfse, EmitirNfceModal } from "../../financeiro";
+import { emitenteNfceAtivo } from "../../financeiro/regras";
 import ModalOpcoesProduto from "../../../components/cardapio/ModalOpcoesProduto";
 import {
   chaveItemCarrinho,
@@ -150,6 +151,8 @@ export default function Sistema() {
   const [modalProdutoOpen, setModalProdutoOpen] = useState(false);
   const [produtoEditando, setProdutoEditando] = useState(null);
   const [notaParaEmitir, setNotaParaEmitir] = useState(null);
+  const [nfceEmitente, setNfceEmitente] = useState(null);
+  const [nfceVenda, setNfceVenda] = useState(null);
   const [produtoOpcoesPendente, setProdutoOpcoesPendente] = useState(null);
 
   // --- LANCHONETE / RESTAURANTE (food_config, migration 026) ---
@@ -362,6 +365,13 @@ export default function Sistema() {
     }
   }
 
+  useEffect(() => {
+    if (!empresa?.id) return;
+    let ativo = true;
+    emitenteNfceAtivo(empresa.id).then((e) => { if (ativo) setNfceEmitente(e); });
+    return () => { ativo = false; };
+  }, [empresa?.id]);
+
   async function fecharContaAberta(conta, { formaPagamento, valorRecebido: recebido, imprimirComprovante = false }) {
     try {
       // Busca os itens antes de fechar: depois do fechamento a conta some da lista.
@@ -380,6 +390,9 @@ export default function Sistema() {
           empresa: empresa?.nome || "",
           pagamento: { forma: formaPagamento, recebido: recebido ?? null, troco: trocoConta },
         }).catch(() => notificar("erro", "Conta fechada, mas não foi possível imprimir o comprovante."));
+      }
+      if (nfceEmitente && conta.venda_ids?.length) {
+        setNfceVenda({ ids: conta.venda_ids, total: r?.total ?? conta.total, titulo: rotuloConta(conta) });
       }
       await carregarContas();
       carregarDados();
@@ -691,6 +704,9 @@ export default function Sistema() {
       setCarrinhoAberto(false);
       const vendaId = pedido.venda_id || pedido.id;
       const numero = numeroPedido(vendaId);
+      if (nfceEmitente && !pagarDepois && !lancaNaConta) {
+        setNfceVenda({ ids: [vendaId], total: pedido.total ?? totais.total, titulo: `Pedido ${numero}` });
+      }
       if (pagarDepois) {
         const senha = pedido.senha_chamada ?? (await buscarSenhaChamada(vendaId));
         setSenhaInfo({
@@ -878,6 +894,11 @@ export default function Sistema() {
                                   <td className="p-4 font-bold text-emerald-600">{fmtBRL(v.total)}</td>
                                   <td className="p-4 text-xs">{(() => { const st = rotuloStatusVenda(v); return <span className={`inline-flex items-center gap-1 font-bold ${TOM_STATUS[st.tom]}`}>{st.tom === 'ok' && <CheckCircle size={12}/>}{st.label}</span>; })()}</td>
                                   <td className="p-4">
+                                      {v.status === 'concluida' && nfceEmitente && (
+                                          <button onClick={() => setNfceVenda({ ids: [v.id], total: v.total, titulo: `Pedido ${numeroPedido(v.id)}` })} title="Emitir NFC-e (cupom fiscal)" className="text-sky-600 hover:bg-sky-50 p-1.5 rounded text-[10px] font-black">
+                                              NFC-e
+                                          </button>
+                                      )}
                                       {v.status === 'concluida' && (
                                           <button onClick={() => setNotaParaEmitir(v)} title="Emitir NFS-e" className="text-emerald-500 hover:bg-emerald-50 p-1.5 rounded">
                                               <ReceiptText size={16}/>
@@ -1769,6 +1790,14 @@ export default function Sistema() {
                  <button onClick={()=>setModalProdutoOpen(false)} className="w-full mt-3 text-slate-500 dark:text-slate-400 dark:text-slate-500 text-sm hover:text-slate-800 dark:text-white font-bold">Cancelar</button>
              </div>
          </div>
+      )}
+
+      {nfceVenda && !senhaInfo && (
+        <EmitirNfceModal
+          venda={nfceVenda}
+          ambiente={nfceEmitente?.nfce_ambiente}
+          onFechar={() => setNfceVenda(null)}
+        />
       )}
 
       {notaParaEmitir && empresa?.id && (

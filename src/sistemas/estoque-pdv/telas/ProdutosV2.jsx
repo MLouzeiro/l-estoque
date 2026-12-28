@@ -122,7 +122,8 @@ export default function ProdutosV2() {
   }
 
   async function salvar() {
-    const dados = montarPayloadProduto(form)
+    let dados
+    try { dados = montarPayloadProduto(form) } catch (e) { toast(e.message); return }
     if (!dados.nome) { toast('Informe o nome do produto.'); return }
     setSaving(true)
     try {
@@ -282,6 +283,30 @@ export default function ProdutosV2() {
             <Field label="Estoque mínimo (alerta)">
               <input type="number" value={form.estoque_minimo} onChange={(e) => setForm({ ...form, estoque_minimo: e.target.value })} />
             </Field>
+            <details style={{ gridColumn: '1 / -1' }} id="produto-fiscal">
+              <summary style={{ cursor: 'pointer', fontSize: '.78rem', fontWeight: 700 }}>Dados fiscais da NFC-e (opcional)</summary>
+              <p style={{ margin: '6px 0', fontSize: '.72rem', color: 'var(--muted)' }}>
+                Em branco, vale o padrão de Notas → NFC-e. Confirme os códigos com seu contador.
+              </p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
+                <Field label="NCM (8 dígitos)">
+                  <input id="produto-ncm" inputMode="numeric" value={form.ncm || ''} onChange={(e) => setForm({ ...form, ncm: e.target.value })} placeholder="ex.: 19059090" />
+                </Field>
+                <Field label="CFOP">
+                  <input id="produto-cfop" inputMode="numeric" value={form.cfop || ''} onChange={(e) => setForm({ ...form, cfop: e.target.value })} placeholder="padrão" />
+                </Field>
+                <Field label="CSOSN">
+                  <select id="produto-csosn" value={form.csosn || ''} onChange={(e) => setForm({ ...form, csosn: e.target.value })}>
+                    <option value="">Padrão</option>
+                    <option value="102">102</option>
+                    <option value="103">103</option>
+                    <option value="300">300</option>
+                    <option value="400">400</option>
+                    <option value="500">500 (ST)</option>
+                  </select>
+                </Field>
+              </div>
+            </details>
             <div style={{ gridColumn: '1 / -1' }}>
               <Field label="Descrição no cardápio">
                 <textarea
