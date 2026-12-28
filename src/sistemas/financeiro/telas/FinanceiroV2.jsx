@@ -6,6 +6,7 @@ import { indicadoresEmpresa } from '../financeiroIndicadores'
 import { Modal, PageHead, Badge, Field, KV, toast } from '../../../components/v2/ui'
 import AnalistaFinanceiro from './AnalistaFinanceiro'
 import ConciliacaoBancaria from './ConciliacaoBancaria'
+import ImportarDebitos from './ImportarDebitos'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 const fmtFull = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -351,13 +352,15 @@ export default function FinanceiroV2() {
       )}
 
       <div role="tablist" aria-label="Seções do financeiro" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 16, borderBottom: '1px solid var(--border)', paddingBottom: 10 }}>
-        {[['lancamentos', 'Lançamentos'], ['analista', 'Saúde e alertas (analista)'], ['conciliacao', 'Conciliação bancária']].map(([v, r]) => (
+        {[['lancamentos', 'Lançamentos'], ['analista', 'Saúde e alertas (analista)'], ['conciliacao', 'Conciliação bancária'], ['debitos', 'Importar débitos']].map(([v, r]) => (
           <button key={v} role="tab" aria-selected={aba === v} className={`btn btn-sm ${aba === v ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setAba(v)}>{r}</button>
         ))}
       </div>
 
       {aba === 'analista' && <AnalistaFinanceiro fin={fin} loading={loading} onIrConciliacao={() => setAba('conciliacao')} />}
       {aba === 'conciliacao' && <ConciliacaoBancaria fin={fin} organizacaoId={oid} onLancar={lancarDoExtrato} onSalvo={carregar} />}
+
+      {aba === 'debitos' && <ImportarDebitos organizacaoId={oid} despesas={movs} onSalvo={carregar} />}
 
       {aba === 'lancamentos' && (<>
       <div className="kpi-grid">

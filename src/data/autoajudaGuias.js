@@ -346,7 +346,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Entradas, saídas, baixas parciais e controle de contas atrasadas',
     resumo:
       'Acompanhe o saldo real das contas, o que há para receber dos contratos, contas a pagar do mês, contas vencidas com baixa rápida e comprovantes dos lançamentos.',
-    palavrasChave: ['caixa', 'despesa', 'receita', 'conta', 'pagar', 'receber', 'baixa', 'atraso', 'saldo', 'categoria', 'comprovante', 'recibo', 'conciliacao', 'conciliação', 'extrato', 'ofx', 'banco', 'contador', 'contabil', 'dre', 'margem', 'ponto de equilibrio', 'liquidez', 'inadimplencia', 'alertas', 'saude financeira', 'analista'],
+    palavrasChave: ['caixa', 'despesa', 'receita', 'conta', 'pagar', 'receber', 'baixa', 'atraso', 'saldo', 'categoria', 'comprovante', 'recibo', 'conciliacao', 'conciliação', 'extrato', 'ofx', 'banco', 'contador', 'contabil', 'dre', 'margem', 'ponto de equilibrio', 'liquidez', 'inadimplencia', 'alertas', 'saude financeira', 'analista', 'importar debitos', 'debitos', 'cpf', 'e-cac', 'receita federal', 'divida ativa', 'registrato', 'serasa', 'ipva', 'multas', 'detran', 'emprestimo'],
     prints: [
       {
         src: '/ajuda/prints/financeiro.png',
@@ -376,6 +376,10 @@ export const GUIAS_AUTOAJUDA = [
         detalhe: 'O analista contábil calcula uma nota de 0 a 100 (liquidez, rentabilidade, reserva de caixa, recebíveis e organização contábil), mostra DRE gerencial, margem de contribuição, ponto de equilíbrio, liquidez de 30 dias, inadimplência e projeção de saldo, e lista alertas críticos, de atenção e informativos com o que fazer. Use "Pergunte ao analista contábil" para tirar dúvidas.',
       },
       {
+        titulo: 'Traga os débitos do CPF ou CNPJ na aba "Importar débitos"',
+        detalhe: 'Os quatro cartões da aba mostram onde baixar cada relatório oficial: e-CAC (impostos e dívida ativa), Registrato do Banco Central (empréstimos e cartões), Serasa (nome negativado) e Detran/Sefaz (IPVA e multas). Envie os PDFs (pode ser vários) ou cole o texto. O sistema lista cada débito com origem, descrição, vencimento e valor, ignora linhas de total e não guarda o CPF. Ajuste o que precisar, desmarque o que não é débito e toque em "Lançar em contas a pagar". O arquivo é lido no seu navegador e não é enviado; débitos que já estão no Financeiro aparecem como "Já lançado".',
+      },
+      {
         titulo: 'Concilie o banco na aba "Conciliação bancária"',
         detalhe: 'Escolha a conta (ex.: Banco/Pix), envie o extrato OFX ou CSV do banco e confira o saldo final. O sistema casa cada linha do extrato com as baixas pelo valor e pela data (até 3 dias) e separa: conciliados, sugestões para conferir (data distante ou valor líquido da taxa do cartão), só no extrato e só no sistema. Use "Lançar no sistema" para registrar tarifas e recebimentos que faltam, "Confirmar" nas sugestões corretas, "Salvar conciliação" para marcar as baixas e guardar o resumo, e "Exportar relatório (CSV)" para enviar ao contador. As conciliações salvas aparecem embaixo, com "Desfazer".',
       },
@@ -388,6 +392,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         pergunta: 'Onde ficam guardados os comprovantes e recibos?',
         resposta: 'Cada comprovante fica anexado ao lançamento no armazenamento privado da organização. Use "Anexar comprovante" para enviar foto ou PDF e "Ver comprovante" para abrir. O Financeiro não substitui os documentos fiscais exigidos pela Receita.',
+      },
+      {
+        pergunta: 'Como vejo todos os débitos do meu CPF no Financeiro?',
+        resposta: 'Não existe consulta automática e gratuita de todos os débitos. Baixe os relatórios oficiais (e-CAC/Regularize, Registrato, Serasa e Detran/Sefaz, com login gov.br) e envie os PDFs em Financeiro → "Importar débitos". Confira a lista e toque em "Lançar em contas a pagar": cada débito vira uma saída pendente (boleto) com o vencimento. PDF digitalizado (foto) ou com senha não é lido; nesse caso, abra o PDF, copie o texto e cole no campo ao lado.',
       },
       {
         pergunta: 'Como faço a conciliação bancária?',
