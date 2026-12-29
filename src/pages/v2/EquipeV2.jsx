@@ -8,6 +8,7 @@ import { Modal, PageHead, Badge, Field, toast } from '../../components/v2/ui'
 const PERMISSOES = [
   { key: 'vendas', label: 'Vendas (PDV)' },
   { key: 'estoque', label: 'Estoque' },
+  { key: 'estoque_saida', label: 'Lançar saídas do estoque' },
   { key: 'financeiro', label: 'Financeiro' },
   { key: 'ordens_servico', label: 'Ordens de Serviço' },
   { key: 'ver_precos', label: 'Ver preços/custos' },

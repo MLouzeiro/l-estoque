@@ -8,9 +8,9 @@ const fmt = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency',
 const hojeIso = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
 
 /** Entrada, saída, perda ou ajuste de um produto, com prévia do saldo e do custo médio. */
-export default function ModalMovimentar({ organizacaoId, produtos = [], fornecedores = [], produtoInicial = null, tipoInicial = 'entrada', podeAjustar = false, temFinanceiro = false, onClose, onSalvo }) {
+export default function ModalMovimentar({ organizacaoId, produtos = [], fornecedores = [], produtoInicial = null, tipoInicial = 'entrada', podeAjustar = false, podeSaida = true, temFinanceiro = false, onClose, onSalvo }) {
   const [form, setForm] = useState(() => ({
-    tipo: tipoInicial, produto_id: produtoInicial?.id || '', quantidade: '', natureza: NATUREZAS[tipoInicial]?.[0]?.[0] || tipoInicial,
+    tipo: (tipoInicial === 'saida' || tipoInicial === 'perda') && !podeSaida ? 'entrada' : tipoInicial, produto_id: produtoInicial?.id || '', quantidade: '', natureza: NATUREZAS[tipoInicial]?.[0]?.[0] || tipoInicial,
     custo_unitario: produtoInicial?.custo ?? '', fornecedor_id: produtoInicial?.fornecedor_id || '', documento: '', lote: '', validade: '', observacao: '',
   }))
   const [busca, setBusca] = useState(produtoInicial?.nome || '')
@@ -30,6 +30,7 @@ export default function ModalMovimentar({ organizacaoId, produtos = [], forneced
 
   function escolherTipo(tipo) {
     if (tipo === 'ajuste' && !podeAjustar) { toast('Só o administrador ou gestor pode ajustar o saldo.'); return }
+    if ((tipo === 'saida' || tipo === 'perda') && !podeSaida) { toast('Você não tem autorização para lançar saídas. Peça ao administrador em Equipe.'); return }
     setForm((f) => ({ ...f, tipo, natureza: NATUREZAS[tipo]?.[0]?.[0] || tipo }))
   }
 
@@ -92,7 +93,7 @@ export default function ModalMovimentar({ organizacaoId, produtos = [], forneced
         {TIPOS_MOVIMENTO.map((t) => (
           <button key={t.id} type="button" role="radio" aria-checked={form.tipo === t.id} data-tipo={t.id}
             className={`btn ${form.tipo === t.id ? 'btn-primary' : 'btn-ghost'}`}
-            style={{ flexDirection: 'column', alignItems: 'flex-start', minHeight: 56, opacity: t.id === 'ajuste' && !podeAjustar ? 0.6 : 1 }}
+            style={{ flexDirection: 'column', alignItems: 'flex-start', minHeight: 56, opacity: (t.id === 'ajuste' && !podeAjustar) || ((t.id === 'saida' || t.id === 'perda') && !podeSaida) ? 0.6 : 1 }}
             onClick={() => escolherTipo(t.id)}>
             <b>{t.label}</b><small style={{ fontWeight: 400 }}>{t.dica}</small>
           </button>

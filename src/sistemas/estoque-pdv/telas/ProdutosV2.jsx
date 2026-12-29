@@ -28,8 +28,10 @@ function ordenarNomes(itens) {
 }
 
 export default function ProdutosV2() {
-  const { empresa, isOrgAdmin, isSuperAdmin, verificarAcessoModulo } = useAuth()
+  const { empresa, isOrgAdmin, isSuperAdmin, verificarAcessoModulo, permissoes } = useAuth()
   const podeGerir = !!(isOrgAdmin || isSuperAdmin)
+  // Saída e perda: administrador/gestor ou quem recebeu a permissão em Equipe (045).
+  const podeSaida = podeGerir || (Array.isArray(permissoes) && permissoes.includes('estoque_saida'))
   const temFinanceiro = typeof verificarAcessoModulo === 'function' ? verificarAcessoModulo('financeiro') : false
   const oid = empresa?.id
   const [produtos, setProdutos] = useState([])
@@ -337,7 +339,7 @@ export default function ProdutosV2() {
                     <div className="row-actions" style={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                       {tem043 && <>
                         <button title="Entrada" className="btn btn-ghost btn-sm" style={{ width: 'auto' }} onClick={() => setMovimentar({ produto: p, tipo: 'entrada' })}>Entrada</button>
-                        <button title="Saída" className="btn btn-ghost btn-sm" style={{ width: 'auto' }} onClick={() => setMovimentar({ produto: p, tipo: 'saida' })}>Saída</button>
+                        {podeSaida && <button title="Saída" className="btn btn-ghost btn-sm" style={{ width: 'auto' }} onClick={() => setMovimentar({ produto: p, tipo: 'saida' })}>Saída</button>}
                         <button title="Histórico" className="btn btn-ghost btn-sm" style={{ width: 'auto' }} onClick={() => setHistoricoDe(p)}>Histórico</button>
                       </>}
                       <button title="Editar" onClick={() => abrirEditar(p)}>
@@ -360,7 +362,7 @@ export default function ProdutosV2() {
         <ModalMovimentar
           organizacaoId={oid} produtos={produtos} fornecedores={fornecedores}
           produtoInicial={movimentar.produto || null} tipoInicial={movimentar.tipo || 'entrada'}
-          podeAjustar={podeGerir} temFinanceiro={temFinanceiro}
+          podeAjustar={podeGerir} podeSaida={podeSaida} temFinanceiro={temFinanceiro}
           onClose={() => setMovimentar(null)} onSalvo={aposMovimentar}
         />
       )}
@@ -368,7 +370,7 @@ export default function ProdutosV2() {
       {historicoDe && (
         <Drawer title={`Histórico · ${historicoDe.nome}`} subtitle={`Saldo atual: ${Number(produtos.find((x) => x.id === historicoDe.id)?.estoque ?? historicoDe.estoque) || 0} ${historicoDe.sigla || 'UN'}`} onClose={() => { setHistoricoDe(null); setHistoricoItens([]) }}
           footer={<>
-            <button className="btn btn-ghost" onClick={() => setMovimentar({ produto: produtos.find((x) => x.id === historicoDe.id) || historicoDe, tipo: 'saida' })}>Saída</button>
+            {podeSaida && <button className="btn btn-ghost" onClick={() => setMovimentar({ produto: produtos.find((x) => x.id === historicoDe.id) || historicoDe, tipo: 'saida' })}>Saída</button>}
             <button className="btn btn-primary" onClick={() => setMovimentar({ produto: produtos.find((x) => x.id === historicoDe.id) || historicoDe, tipo: 'entrada' })}>Entrada</button>
           </>}>
           <ListaMovimentos itens={historicoItens} nomesUsuarios={nomesUsuarios} fornecedores={fornecedores} />

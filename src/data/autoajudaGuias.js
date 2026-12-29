@@ -295,7 +295,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Registre entradas e saídas',
-        detalhe: 'Clique em "Entrada / saída" no topo ou em Entrada/Saída na linha do produto. Escolha o que aconteceu: Entrada (compra, produção), Saída (uso interno, venda fora do caixa), Perda (venceu, quebrou) ou Ajuste (corrigir o saldo, só administrador ou gestor). Na entrada informe custo, fornecedor, lote, validade e nota; o custo médio é recalculado. Marque "Lançar como conta a pagar" para a compra ir para o Financeiro.',
+        detalhe: 'Clique em "Entrada / saída" no topo ou em Entrada/Saída na linha do produto. Escolha o que aconteceu: Entrada (compra, produção), Saída (uso interno, venda fora do caixa), Perda (venceu, quebrou) ou Ajuste (corrigir o saldo, só administrador ou gestor). Saída e Perda ficam liberadas para administrador, gestor e para o funcionário que recebeu a permissão "Lançar saídas do estoque" em Equipe; entrada é para toda a equipe. Na entrada informe custo, fornecedor, lote, validade e nota; o custo médio é recalculado. Marque "Lançar como conta a pagar" para a compra ir para o Financeiro.',
       },
       {
         titulo: 'Veja o histórico de cada produto',
@@ -869,7 +869,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Convite de colaboradores e controle do que cada usuário pode acessar',
     resumo:
       'Gerencie quem faz parte da sua empresa no sistema e libere apenas os módulos necessários para cada função.',
-    palavrasChave: ['equipe', 'usuario', 'permissao', 'acesso', 'membro', 'admin'],
+    palavrasChave: ['equipe', 'usuario', 'permissao', 'acesso', 'membro', 'admin', 'funcionario', 'saida de estoque', 'autorizacao'],
     prints: [
       {
         src: '/ajuda/prints/equipe.png',
