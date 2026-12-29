@@ -225,6 +225,55 @@ try {
     }
     await ctxPz.close()
   }
+
+  // Estoque (043): fornecedor, lote, resumo e inventário fictícios por interceptação (nada é gravado).
+  {
+    const ctxEs = await browser.newContext({ storageState: await page.context().storageState() })
+    await ctxEs.addInitScript((chave) => {
+      try { if (chave) window.localStorage.setItem(chave, '1') } catch { /* sem storage */ }
+      document.addEventListener('DOMContentLoaded', () => document.body?.classList.add('captura-sem-lia'), { once: true })
+    }, envTest.QA_USER_ID ? chaveTour(envTest.QA_USER_ID) : '')
+    const es = await ctxEs.newPage()
+    await es.setViewportSize({ width: 1440, height: 900 })
+    const FORN = { id: 'bbbbbbbb-2222-4222-8222-222222222222', organizacao_id: envTest.QA_ORG_ID, nome: 'Atacadão Exemplo', telefone: '(98) 3000-0000', ativo: true }
+    const em = (dias) => new Date(Date.now() + dias * 86400000).toISOString().slice(0, 10)
+    const umOuLista = (route, lista) => (String(route.request().headers().accept || '').includes('vnd.pgrst.object') ? route.fulfill({ json: lista[0] ?? null }) : route.fulfill({ json: lista }))
+    await es.route(/\/rest\/v1\/estoque_fornecedores/, (route) => umOuLista(route, [FORN]))
+    await es.route(/\/rest\/v1\/rpc\/estoque_resumo_movimentos/, (route) => route.fulfill({ json: [] }))
+    await es.route(/\/rest\/v1\/lotes\?/, (route) => route.fulfill({ json: [{ id: 'l1', produto_id: 'x', numero_lote: 'L2412', quantidade: 6, validade: em(9), produtos: { nome: 'Leite condensado 395 g', sigla: 'UN' } }] }))
+    await es.route(/\/rest\/v1\/estoque_inventarios\?/, (route) => umOuLista(route, [{ id: 'cccccccc-3333-4333-8333-333333333333', organizacao_id: envTest.QA_ORG_ID, descricao: 'Inventário de fim de mês', status: 'aberto', created_at: new Date().toISOString() }]))
+    await es.route(/\/rest\/v1\/estoque_inventario_itens\?/, (route) => route.fulfill({ json: [
+      ['Leite condensado 395 g', '7891000100103', 28, 27, 6.32], ['Creme de leite 200 g', '7891000055502', 30, 30, 3.19],
+      ['Pote 250 ml com tampa', 'POTE-250', 0, 40, 0.85], ['Chocolate em pó 1 kg', '7896000200011', 2.5, null, 38.9],
+      ['Leite em pó 400 g', '7891000300507', 12, null, 14.5],
+    ].map(([nome, codigo, saldo, contado, custo], i) => ({ id: 'i' + i, produto_id: 'dddddddd-4444-4444-8444-44444444444' + i, saldo_sistema: saldo, contado, custo, produtos: { nome, codigo, sigla: 'UN', categoria: 'Mercearia' } })) }))
+    try {
+      await es.goto(BASE + '/produtos', { waitUntil: 'domcontentloaded' })
+      await es.locator('#estoque-resumo').waitFor({ timeout: 30000 })
+      await es.getByRole('button', { name: 'Entrada', exact: true }).first().waitFor({ timeout: 30000 })
+      await es.waitForTimeout(800)
+      await es.screenshot({ path: path.join(OUT_DIR, 'produtos.png') })
+      console.log('✓ print salvo: produtos.png (estoque)')
+      await es.getByRole('button', { name: 'Entrada', exact: true }).first().click()
+      const mv = es.locator('#modal-movimentar')
+      await mv.waitFor({ timeout: 10000 })
+      await es.locator('#mov-quantidade').fill('24')
+      await es.locator('#mov-fornecedor').selectOption(FORN.id)
+      await es.locator('#mov-validade').fill(em(180))
+      await es.waitForTimeout(500)
+      await es.screenshot({ path: path.join(OUT_DIR, 'estoque-movimentar.png') })
+      console.log('✓ print salvo: estoque-movimentar.png')
+      await es.keyboard.press('Escape')
+      await es.locator('#aba-estoque-inventario').click()
+      await es.locator('#inventario-aberto').waitFor({ timeout: 15000 })
+      await es.waitForTimeout(600)
+      await es.screenshot({ path: path.join(OUT_DIR, 'estoque-inventario.png') })
+      console.log('✓ print salvo: estoque-inventario.png')
+    } catch (e) {
+      console.log('! prints do estoque não capturados:', e.message.split('\n')[0])
+    }
+    await ctxEs.close()
+  }
   await irESalvar('/perfil', 'perfil.png')
 
   await page.evaluate(() => document.body.classList.remove('captura-sem-lia'))

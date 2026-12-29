@@ -251,15 +251,25 @@ export const GUIAS_AUTOAJUDA = [
     rota: '/produtos',
     rotas: ['/produtos'],
     titulo: 'Produtos & Estoque',
-    subtitulo: 'Cadastro de itens, preços, imagens, estoque mínimo e opções do cardápio online',
+    subtitulo: 'Cadastro, entrada e saída com histórico, inventário, fornecedores, validade e relatórios',
     resumo:
-      'Controle tudo que entra e sai do estoque, cadastre preços de custo e venda, defina estoque mínimo e monte opções de cardápio como tamanhos, sabores, bordas e adicionais.',
-    palavrasChave: ['produto', 'estoque', 'cadastro', 'preco', 'codigo', 'etiqueta', 'minimo', 'cardapio', 'pizzaria', 'tamanho', 'sabor', 'borda', 'adicional', 'opcional', 'obrigatorio', 'imagem', 'foto', 'openverse', 'unidade', 'sigla', 'categoria', 'marca', 'ncm', 'cfop', 'csosn', 'nfce', 'fiscal'],
+      'Cadastre produtos e controle tudo que entra e sai: cada entrada, saída, perda ou ajuste fica no histórico com motivo e responsável. Faça inventário (contagem), cadastre fornecedores, acompanhe lotes e validade e veja lista de compra, produtos parados e curva ABC.',
+    palavrasChave: ['produto', 'estoque', 'cadastro', 'entrada', 'saida', 'perda', 'ajuste', 'movimentacao', 'historico', 'inventario', 'contagem', 'balanco', 'fornecedor', 'lote', 'validade', 'vencimento', 'lista de compra', 'reposicao', 'parado', 'curva abc', 'custo medio', 'importar', 'planilha', 'csv', 'excel', 'codigo de barras', 'preco', 'codigo', 'etiqueta', 'minimo', 'cardapio', 'pizzaria', 'tamanho', 'sabor', 'borda', 'adicional', 'opcional', 'obrigatorio', 'imagem', 'foto', 'openverse', 'unidade', 'sigla', 'categoria', 'marca', 'ncm', 'cfop', 'csosn', 'nfce', 'fiscal'],
     prints: [
       {
         src: '/ajuda/prints/produtos.png',
         titulo: 'Catálogo de Produtos e Estoque',
-        legenda: 'Listagem com busca, filtro de estoque baixo e botão para cadastrar novos produtos.',
+        legenda: 'Cartões com valor em estoque, itens no mínimo, lotes vencendo e produtos parados; abas Movimentações, Inventário, Fornecedores e Relatórios.',
+      },
+      {
+        src: '/ajuda/prints/estoque-movimentar.png',
+        titulo: 'Entrada e saída de estoque',
+        legenda: 'Escolha Entrada, Saída, Perda ou Ajuste; o sistema mostra o saldo antes e depois e o novo custo médio.',
+      },
+      {
+        src: '/ajuda/prints/estoque-inventario.png',
+        titulo: 'Inventário (contagem)',
+        legenda: 'Conte digitando ou bipando o código de barras; a diferença em quantidade e em R$ aparece na hora.',
       },
     ],
     passos: [
@@ -269,7 +279,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Cadastre um produto em "+ Novo Produto"',
-        detalhe: 'Informe nome, código, categoria, marca, preço de venda, custo, quantidade atual, estoque mínimo e a sigla da unidade (UN, CX, KG etc.). As categorias e marcas cadastradas na empresa já aparecem como sugestões.',
+        detalhe: 'Informe nome, código, categoria, marca, preço de venda, custo, estoque inicial, estoque mínimo, fornecedor principal e a sigla da unidade (UN, CX, KG etc.). Depois de salvo, a quantidade só muda por Entrada, Saída ou Inventário, para nada sumir sem registro. As categorias e marcas cadastradas na empresa já aparecem como sugestões.',
       },
       {
         titulo: 'Adicione a imagem do produto',
@@ -284,18 +294,54 @@ export const GUIAS_AUTOAJUDA = [
         detalhe: 'Na seção "Opções do cardápio", use "Pizza completa" para adicionar de uma vez Tamanho, Sabores, Borda e Adicionais, ou adicione grupos individuais. Defina se o grupo é obrigatório, a quantidade mínima e máxima, e se o preço soma as escolhas ou cobra o maior valor. Para preço por tamanho, deixe o preço do produto em 0 e informe o valor em cada opção.',
       },
       {
-        titulo: 'Filtre itens com estoque crítico',
-        detalhe: 'Use os filtros no topo da tabela para ver rapidamente o que precisa de reposição.',
+        titulo: 'Registre entradas e saídas',
+        detalhe: 'Clique em "Entrada / saída" no topo ou em Entrada/Saída na linha do produto. Escolha o que aconteceu: Entrada (compra, produção), Saída (uso interno, venda fora do caixa), Perda (venceu, quebrou) ou Ajuste (corrigir o saldo, só administrador ou gestor). Na entrada informe custo, fornecedor, lote, validade e nota; o custo médio é recalculado. Marque "Lançar como conta a pagar" para a compra ir para o Financeiro.',
       },
       {
-        titulo: 'Edite ou ajuste quantidades',
-        detalhe: 'Use as ações na linha do produto para atualizar preço, descrição ou saldo em estoque.',
+        titulo: 'Veja o histórico de cada produto',
+        detalhe: 'O botão Histórico mostra cada movimentação com saldo antes e depois, quem fez e quando. A aba Movimentações mostra todas as da empresa. Nenhuma linha pode ser apagada: um erro é corrigido com outra movimentação. Vendas do caixa e do catálogo baixam o estoque sozinhas e aparecem como "Venda".',
+      },
+      {
+        titulo: 'Faça o inventário (contagem)',
+        detalhe: 'Na aba Inventário, escolha contar tudo, uma categoria ou só os itens no mínimo e clique em "Começar contagem". Digite a quantidade ou bipe o código de barras (cada bipe soma 1). Dá para salvar e continuar depois. Em "Aplicar ajustes" (administrador ou gestor), cada diferença vira um ajuste no histórico. Vendas feitas durante a contagem não viram diferença.',
+      },
+      {
+        titulo: 'Cadastre fornecedores',
+        detalhe: 'Na aba Fornecedores, cadastre nome, CNPJ/CPF, telefone e e-mail. Escolha o fornecedor principal no cadastro do produto e na entrada de estoque.',
+      },
+      {
+        titulo: 'Use os relatórios',
+        detalhe: 'Na aba Relatórios: Lista de compra (o que está no mínimo e quanto comprar), Lotes e validade, Produtos parados (sem saída há 30, 60 ou 90 dias), Curva ABC (o que mais vende) e Valor por categoria. Todos exportam para planilha. Os cartões do topo também abrem esses relatórios.',
+      },
+      {
+        titulo: 'Importe produtos de uma planilha',
+        detalhe: 'Clique em "Importar planilha", baixe o modelo ou use sua planilha com a coluna nome (código, categoria, marca, unidade, preço, custo, estoque e mínimo são opcionais) salva como CSV. Produtos com o mesmo código ou nome são pulados e o estoque inicial entra no histórico.',
+      },
+      {
+        titulo: 'Filtre o que precisa de atenção',
+        detalhe: 'Use os filtros da tabela para ver itens no mínimo ou abaixo, sem estoque ou com lote vencendo.',
       },
     ],
     duvidas: [
       {
         pergunta: 'Como funciona o alerta de estoque baixo?',
-        resposta: 'Sempre que a quantidade ficar igual ou menor que o estoque mínimo configurado, o item aparece destacado e no sino de notificações.',
+        resposta: 'Sempre que a quantidade ficar igual ou menor que o estoque mínimo configurado, o item aparece como "Comprar", entra no cartão "No mínimo ou abaixo" e na Lista de compra (Relatórios), que sugere quanto comprar para voltar ao dobro do mínimo.',
+      },
+      {
+        pergunta: 'Por que não consigo mais digitar o estoque no cadastro do produto?',
+        resposta: 'Para cada mudança ficar registrada com motivo e responsável. Use Entrada, Saída, Perda ou Ajuste (botão Entrada / saída) ou faça um Inventário. No produto novo, o estoque inicial entra no histórico como Saldo inicial.',
+      },
+      {
+        pergunta: 'Errei uma entrada. Como desfaço?',
+        resposta: 'O histórico não pode ser apagado. Registre uma Saída (ou um Ajuste, se você for administrador ou gestor) com a observação do motivo. As duas linhas ficam no histórico.',
+      },
+      {
+        pergunta: 'Como funciona o custo médio?',
+        resposta: 'Na entrada com custo informado, o novo custo do produto é a média ponderada entre o que já havia em estoque e o que entrou. Ex.: 4 un a R$ 6,49 + 24 un a R$ 6,29 = custo médio de R$ 6,32.',
+      },
+      {
+        pergunta: 'Cada empresa vê só o seu estoque?',
+        resposta: 'Sim. Produtos, movimentações, fornecedores e inventários são separados por empresa; ninguém de outra empresa vê ou altera os seus dados.',
       },
       {
         pergunta: 'Como montar um cardápio de pizzaria com tamanhos, sabores e bordas?',

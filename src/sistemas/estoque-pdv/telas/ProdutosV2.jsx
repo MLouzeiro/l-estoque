@@ -2,13 +2,25 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { criarProduto, atualizarProduto, deletarProduto, listarProdutos, listarCategorias, listarMarcas } from '../produtoService'
 import { buscarImagensOpenverse, uploadImagemProduto } from '../produtoImagemService'
-import { Modal, PageHead, Badge, Field, toast } from '../../../components/v2/ui'
+import { Modal, Drawer, PageHead, Badge, Field, toast } from '../../../components/v2/ui'
+import { listarFornecedores, listarLotesEmpresa, resumoMovimentos, listarMovimentacoes } from '../movimentacaoService'
+import { resumoEstoque, situacaoProduto, validadePorProduto } from '../estoqueCalculos'
+import { listarUsuariosDaEmpresa } from '../../../services/usuarioEmpresaService'
+import ModalMovimentar from '../estoque/ModalMovimentar'
+import ModalImportar from '../estoque/ModalImportar'
+import ListaMovimentos from '../estoque/ListaMovimentos'
+import AbaInventario from '../estoque/AbaInventario'
+import AbaFornecedores from '../estoque/AbaFornecedores'
+import AbaRelatorios from '../estoque/AbaRelatorios'
 import EditorCardapioProduto from '../../../components/cardapio/EditorCardapioProduto'
 import { imagemProduto, montarPayloadProduto, produtoParaForm, UNIDADES_PRODUTO } from '../produtoForm'
 
 const fmtFull = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
 const emptyForm = produtoParaForm({})
+const hojeIso = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+const DIAS_RESUMO = 90
+const ABAS_ESTOQUE = [['produtos', 'Produtos'], ['movimentacoes', 'Movimentações'], ['inventario', 'Inventário'], ['fornecedores', 'Fornecedores'], ['relatorios', 'Relatórios']]
 
 function ordenarNomes(itens) {
   return [...new Set(itens.map((item) => String(item || '').trim()).filter(Boolean))]
@@ -16,7 +28,9 @@ function ordenarNomes(itens) {
 }
 
 export default function ProdutosV2() {
-  const { empresa } = useAuth()
+  const { empresa, isOrgAdmin, isSuperAdmin, verificarAcessoModulo } = useAuth()
+  const podeGerir = !!(isOrgAdmin || isSuperAdmin)
+  const temFinanceiro = typeof verificarAcessoModulo === 'function' ? verificarAcessoModulo('financeiro') : false
   const oid = empresa?.id
   const [produtos, setProdutos] = useState([])
   const [categoriasBase, setCategoriasBase] = useState([])
@@ -33,6 +47,20 @@ export default function ProdutosV2() {
   const [imageResults, setImageResults] = useState([])
   const [imageLoading, setImageLoading] = useState(false)
   const [uploadLoading, setUploadLoading] = useState(false)
+  const [aba, setAba] = useState('produtos')
+  const [relInicial, setRelInicial] = useState('compra')
+  const [fornecedores, setFornecedores] = useState([])
+  const [lotes, setLotes] = useState([])
+  const [resumoMov, setResumoMov] = useState([])
+  const [tem043, setTem043] = useState(true)
+  const [nomesUsuarios, setNomesUsuarios] = useState({})
+  const [movimentar, setMovimentar] = useState(null)
+  const [importarAberto, setImportarAberto] = useState(false)
+  const [historicoDe, setHistoricoDe] = useState(null)
+  const [historicoItens, setHistoricoItens] = useState([])
+  const [movsGerais, setMovsGerais] = useState([])
+  const [fMov, setFMov] = useState({ tipo: '', dias: 30 })
+  const hoje = hojeIso()
 
   async function carregar() {
     if (!oid) return
@@ -47,8 +75,38 @@ export default function ProdutosV2() {
       setCategoriasBase(cats)
       setMarcasBase(mars)
     } catch (e) { toast('Erro: ' + e.message) } finally { setLoading(false) }
+    carregarExtras()
+  }
+  async function carregarExtras() {
+    if (!oid) return
+    const [forn, lts, res] = await Promise.allSettled([listarFornecedores(oid), listarLotesEmpresa(oid), resumoMovimentos(oid, DIAS_RESUMO)])
+    setTem043(forn.status === 'fulfilled' && res.status === 'fulfilled')
+    setFornecedores(forn.status === 'fulfilled' ? forn.value : [])
+    setLotes(lts.status === 'fulfilled' ? lts.value : [])
+    setResumoMov(res.status === 'fulfilled' ? res.value : [])
   }
   useEffect(() => { carregar() }, [oid])
+  useEffect(() => {
+    if (!oid) return
+    listarUsuariosDaEmpresa(oid)
+      .then((us) => setNomesUsuarios(Object.fromEntries((us || []).map((u) => [u.id, u.nome || u.email || 'Equipe']))))
+      .catch(() => {})
+  }, [oid])
+  useEffect(() => {
+    if (!oid || aba !== 'movimentacoes') return
+    const desde = new Date(Date.now() - fMov.dias * 86400000).toISOString()
+    listarMovimentacoes(oid, { desde, tipo: fMov.tipo || null, limite: 500 }).then(setMovsGerais).catch((e) => toast(e.message))
+  }, [oid, aba, fMov])
+  useEffect(() => {
+    if (!oid || !historicoDe) return
+    listarMovimentacoes(oid, { produtoId: historicoDe.id, limite: 200 }).then(setHistoricoItens).catch((e) => toast(e.message))
+  }, [oid, historicoDe])
+
+  const validades = useMemo(() => validadePorProduto(lotes), [lotes])
+  const resumo = useMemo(() => resumoEstoque(produtos, { lotes, resumo: resumoMov, hoje }), [produtos, lotes, resumoMov, hoje])
+  const situacao = (p) => situacaoProduto(p, { hoje, validadeMaisProxima: validades.get(p.id) })
+  function aposMovimentar() { carregar(); if (historicoDe) listarMovimentacoes(oid, { produtoId: historicoDe.id, limite: 200 }).then(setHistoricoItens).catch(() => {}) }
+  function abrirRelatorio(r) { setRelInicial(r); setAba('relatorios') }
 
   const categorias = useMemo(
     () => ordenarNomes([...categoriasBase.map((c) => c.nome), ...produtos.map((p) => p.categoria)]),
@@ -67,13 +125,14 @@ export default function ProdutosV2() {
     if (fCategoria && p.categoria !== fCategoria) return false
     const q = Number(p.estoque || 0)
     if (fStatus === 'zerado' && q > 0) return false
-    if (fStatus === 'critico' && !(q > 0 && q <= Number(p.estoque_minimo || 5))) return false
+    if (fStatus === 'critico' && !(q > 0 && q <= Number(p.estoque_minimo || 0))) return false
+    if (fStatus === 'vencendo' && !['vencendo', 'vencido'].includes(situacaoProduto(p, { hoje, validadeMaisProxima: validades.get(p.id) }).id)) return false
     if (busca) {
-      const t = `${p.nome} ${p.codigo || ''}`.toLowerCase()
+      const t = `${p.nome} ${p.codigo || ''} ${p.marca || ''}`.toLowerCase()
       if (!t.includes(busca.toLowerCase())) return false
     }
     return true
-  }), [produtos, fCategoria, fStatus, busca])
+  }), [produtos, fCategoria, fStatus, busca, hoje, validades])
 
   function abrirNovo() {
     setEditing(null)
@@ -84,7 +143,7 @@ export default function ProdutosV2() {
   }
   function abrirEditar(p) {
     setEditing(p)
-    setForm(produtoParaForm(p))
+    setForm({ ...produtoParaForm(p), fornecedor_id: p.fornecedor_id || '' })
     setImageQuery(p.nome || '')
     setImageResults([])
     setModalOpen(true)
@@ -125,6 +184,9 @@ export default function ProdutosV2() {
     let dados
     try { dados = montarPayloadProduto(form) } catch (e) { toast(e.message); return }
     if (!dados.nome) { toast('Informe o nome do produto.'); return }
+    // Com o histórico (043), a quantidade só muda por Entrada/Saída/Inventário.
+    if (editing && tem043) delete dados.estoque
+    if (tem043) dados.fornecedor_id = form.fornecedor_id || null
     setSaving(true)
     try {
       if (editing) { await atualizarProduto(editing.id, dados); toast('Produto atualizado ✓') }
@@ -140,32 +202,83 @@ export default function ProdutosV2() {
     catch (e) { toast('Erro: ' + e.message) }
   }
 
-  const statusOf = (p) => {
-    const q = Number(p.estoque || 0)
-    if (q <= 0) return { label: 'Zerado', color: 'red' }
-    if (q <= Number(p.estoque_minimo || 5)) return { label: 'Crítico', color: 'amber' }
-    return { label: 'Disponível', color: 'green' }
-  }
-
-  const totalValor = filtrados.reduce((a, p) => a + (Number(p.custo || 0)) * (Number(p.estoque || 0)), 0)
 
   return (
     <>
       <PageHead
         title="Produtos & Estoque"
-        sub={`${filtrados.length} produtos · valor em estoque ${fmtFull(totalValor)}`}
+        sub="Tudo o que entra e sai fica registrado com motivo e responsável."
         actions={
           <>
-            <button className="btn btn-ghost" onClick={() => toast('Importação CSV disponível na tela clássica de Produtos')}>⬆ Importar</button>
+            <button id="estoque-importar" className="btn btn-ghost" onClick={() => setImportarAberto(true)}>⬆ Importar planilha</button>
+            <button id="estoque-movimentar" className="btn btn-ghost" onClick={() => (tem043 ? setMovimentar({ tipo: 'entrada' }) : toast('Rode a migration 043 (estoque) no Supabase para usar Entrada e saída.'))}>⇅ Entrada / saída</button>
             <button className="btn btn-primary" onClick={abrirNovo}>+ Novo Produto</button>
           </>
         }
       />
 
+      {!tem043 && !loading && (
+        <div className="card" role="status" style={{ padding: '10px 14px', marginBottom: 12, borderColor: 'var(--amber)', fontSize: '.82rem' }}>
+          Falta rodar a migration 043 no Supabase para liberar entrada e saída, inventário, fornecedores e relatórios.
+        </div>
+      )}
+
+      <div id="estoque-resumo" className="kpi-grid">
+        <div className="card kpi">
+          <div className="k-top"><span className="k-label">Valor em estoque (custo)</span></div>
+          <div className="k-value">{fmtFull(resumo.valorCusto)}</div>
+          <div className="k-delta">{resumo.totalProdutos} produtos · venda {fmtFull(resumo.valorVenda)}</div>
+        </div>
+        <button type="button" className="card kpi" style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit', width: '100%', borderColor: resumo.abaixoMinimo ? 'var(--amber)' : undefined }} onClick={() => abrirRelatorio('compra')}>
+          <div className="k-top"><span className="k-label">No mínimo ou abaixo</span></div>
+          <div className="k-value" style={{ color: resumo.abaixoMinimo ? 'var(--amber)' : undefined }}>{resumo.abaixoMinimo} {resumo.abaixoMinimo === 1 ? 'item' : 'itens'}</div>
+          <div className="k-delta">{resumo.semEstoque} sem estoque · ver lista de compra</div>
+        </button>
+        <button type="button" className="card kpi" style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit', width: '100%', borderColor: resumo.lotesVencendo ? 'var(--red)' : undefined }} onClick={() => abrirRelatorio('validade')}>
+          <div className="k-top"><span className="k-label">Vencem em 30 dias</span></div>
+          <div className="k-value" style={{ color: resumo.lotesVencendo ? 'var(--red)' : undefined }}>{resumo.lotesVencendo} {resumo.lotesVencendo === 1 ? 'lote' : 'lotes'}</div>
+          <div className="k-delta">ver lotes e validade</div>
+        </button>
+        <button type="button" className="card kpi" style={{ textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'inherit', width: '100%' }} onClick={() => abrirRelatorio('parados')}>
+          <div className="k-top"><span className="k-label">Parados há 60 dias</span></div>
+          <div className="k-value">{resumo.parados} {resumo.parados === 1 ? 'item' : 'itens'}</div>
+          <div className="k-delta">{fmtFull(resumo.valorParado)} parado</div>
+        </button>
+      </div>
+
+      <div role="tablist" aria-label="Seções do estoque" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', margin: '4px 0 16px', borderBottom: '1px solid var(--border)', paddingBottom: 10 }}>
+        {ABAS_ESTOQUE.map(([v, r]) => (
+          <button key={v} id={`aba-estoque-${v}`} role="tab" aria-selected={aba === v} className={`btn btn-sm ${aba === v ? 'btn-primary' : 'btn-ghost'}`} onClick={() => setAba(v)}>{r}</button>
+        ))}
+      </div>
+
+      {aba === 'movimentacoes' && (
+        <div id="aba-movimentacoes">
+          <div className="filter-bar">
+            <select className="select-mini" aria-label="Tipo" value={fMov.tipo} onChange={(e) => setFMov((f) => ({ ...f, tipo: e.target.value }))}>
+              <option value="">Entradas e saídas</option><option value="entrada">Só entradas</option><option value="saida">Só saídas</option>
+            </select>
+            <select className="select-mini" aria-label="Período" value={fMov.dias} onChange={(e) => setFMov((f) => ({ ...f, dias: Number(e.target.value) }))}>
+              {[7, 30, 90].map((d) => <option key={d} value={d}>Últimos {d} dias</option>)}
+            </select>
+            <div className="spacer" />
+          </div>
+          <div className="card" style={{ padding: '4px 16px' }}>
+            <ListaMovimentos itens={movsGerais} mostrarProduto nomesUsuarios={nomesUsuarios} fornecedores={fornecedores} />
+          </div>
+          <p style={{ fontSize: '.74rem', color: 'var(--muted)' }}>Nenhuma linha pode ser apagada. Um lançamento errado é corrigido com outra movimentação, que também fica aqui.</p>
+        </div>
+      )}
+      {aba === 'inventario' && <AbaInventario organizacaoId={oid} categorias={categorias} podeAplicar={podeGerir} onAplicado={carregar} />}
+      {aba === 'fornecedores' && <AbaFornecedores organizacaoId={oid} fornecedores={fornecedores} produtos={produtos} podeExcluir={podeGerir} onMudou={carregarExtras} />}
+      {aba === 'relatorios' && <AbaRelatorios key={relInicial} produtos={produtos} lotes={lotes} resumo={resumoMov} fornecedores={fornecedores} hoje={hoje} relatorioInicial={relInicial} diasResumo={DIAS_RESUMO} />}
+
+      {aba === 'produtos' && (<>
+
       <div className="filter-bar">
         <div className="search-mini">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
-          <input placeholder="Buscar por nome ou código…" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input aria-label="Buscar produto" placeholder="Buscar por nome, código ou marca…" value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
         <select className="select-mini" value={fCategoria} onChange={(e) => setFCategoria(e.target.value)}>
           <option value="">Todas as categorias</option>
@@ -173,14 +286,15 @@ export default function ProdutosV2() {
         </select>
         <select className="select-mini" value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
           <option value="todos">Todos os status</option>
-          <option value="critico">Estoque crítico</option>
-          <option value="zerado">Estoque zerado</option>
+          <option value="critico">No mínimo ou abaixo</option>
+          <option value="zerado">Sem estoque</option>
+          <option value="vencendo">Lote vencendo</option>
         </select>
         <div className="spacer" />
       </div>
 
-      <div className="card" style={{ overflow: 'hidden' }}>
-        <table className="tbl">
+      <div className="card" style={{ overflowX: 'auto' }}>
+        <table className="tbl" style={{ minWidth: 820 }}>
           <thead>
             <tr>
               <th>Produto</th>
@@ -196,7 +310,7 @@ export default function ProdutosV2() {
             {loading && <tr><td colSpan={7} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Carregando produtos…</td></tr>}
             {!loading && filtrados.length === 0 && <tr><td colSpan={7} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Nenhum produto encontrado.</td></tr>}
             {filtrados.map((p) => {
-              const st = statusOf(p)
+              const st = situacao(p)
               return (
                 <tr key={p.id}>
                   <td>
@@ -220,7 +334,12 @@ export default function ProdutosV2() {
                   <td style={{ textAlign: 'right' }} className="num">{fmtFull(p.custo)}</td>
                   <td><Badge color={st.color}>{st.label}</Badge></td>
                   <td style={{ textAlign: 'right' }}>
-                    <div className="row-actions" style={{ justifyContent: 'flex-end' }}>
+                    <div className="row-actions" style={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                      {tem043 && <>
+                        <button title="Entrada" className="btn btn-ghost btn-sm" style={{ width: 'auto' }} onClick={() => setMovimentar({ produto: p, tipo: 'entrada' })}>Entrada</button>
+                        <button title="Saída" className="btn btn-ghost btn-sm" style={{ width: 'auto' }} onClick={() => setMovimentar({ produto: p, tipo: 'saida' })}>Saída</button>
+                        <button title="Histórico" className="btn btn-ghost btn-sm" style={{ width: 'auto' }} onClick={() => setHistoricoDe(p)}>Histórico</button>
+                      </>}
                       <button title="Editar" onClick={() => abrirEditar(p)}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" /></svg>
                       </button>
@@ -235,6 +354,26 @@ export default function ProdutosV2() {
           </tbody>
         </table>
       </div>
+      </>)}
+
+      {movimentar && (
+        <ModalMovimentar
+          organizacaoId={oid} produtos={produtos} fornecedores={fornecedores}
+          produtoInicial={movimentar.produto || null} tipoInicial={movimentar.tipo || 'entrada'}
+          podeAjustar={podeGerir} temFinanceiro={temFinanceiro}
+          onClose={() => setMovimentar(null)} onSalvo={aposMovimentar}
+        />
+      )}
+      {importarAberto && <ModalImportar organizacaoId={oid} existentes={produtos} onClose={() => setImportarAberto(false)} onImportado={carregar} />}
+      {historicoDe && (
+        <Drawer title={`Histórico · ${historicoDe.nome}`} subtitle={`Saldo atual: ${Number(produtos.find((x) => x.id === historicoDe.id)?.estoque ?? historicoDe.estoque) || 0} ${historicoDe.sigla || 'UN'}`} onClose={() => { setHistoricoDe(null); setHistoricoItens([]) }}
+          footer={<>
+            <button className="btn btn-ghost" onClick={() => setMovimentar({ produto: produtos.find((x) => x.id === historicoDe.id) || historicoDe, tipo: 'saida' })}>Saída</button>
+            <button className="btn btn-primary" onClick={() => setMovimentar({ produto: produtos.find((x) => x.id === historicoDe.id) || historicoDe, tipo: 'entrada' })}>Entrada</button>
+          </>}>
+          <ListaMovimentos itens={historicoItens} nomesUsuarios={nomesUsuarios} fornecedores={fornecedores} />
+        </Drawer>
+      )}
 
       {modalOpen && (
         <Modal
@@ -277,12 +416,27 @@ export default function ProdutosV2() {
             <Field label="Custo (R$)">
               <input type="number" step="0.01" min="0" value={form.custo} onChange={(e) => setForm({ ...form, custo: e.target.value })} />
             </Field>
-            <Field label="Estoque atual">
-              <input type="number" value={form.estoque} onChange={(e) => setForm({ ...form, estoque: e.target.value })} />
-            </Field>
+            {editing && tem043 ? (
+              <Field label="Estoque atual">
+                <input id="produto-estoque" type="number" value={form.estoque} readOnly aria-describedby="produto-estoque-dica" />
+                <small id="produto-estoque-dica" style={{ color: 'var(--muted)' }}>Para mudar, use Entrada, Saída ou Inventário.</small>
+              </Field>
+            ) : (
+              <Field label={editing ? 'Estoque atual' : 'Estoque inicial'}>
+                <input id="produto-estoque" type="number" step="any" min="0" value={form.estoque} onChange={(e) => setForm({ ...form, estoque: e.target.value })} />
+              </Field>
+            )}
             <Field label="Estoque mínimo (alerta)">
               <input type="number" value={form.estoque_minimo} onChange={(e) => setForm({ ...form, estoque_minimo: e.target.value })} />
             </Field>
+            {tem043 && (
+              <Field label="Fornecedor principal">
+                <select id="produto-fornecedor" value={form.fornecedor_id || ''} onChange={(e) => setForm({ ...form, fornecedor_id: e.target.value })}>
+                  <option value="">Sem fornecedor</option>
+                  {fornecedores.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+                </select>
+              </Field>
+            )}
             <details style={{ gridColumn: '1 / -1' }} id="produto-fiscal">
               <summary style={{ cursor: 'pointer', fontSize: '.78rem', fontWeight: 700 }}>Dados fiscais da NFC-e (opcional)</summary>
               <p style={{ margin: '6px 0', fontSize: '.72rem', color: 'var(--muted)' }}>
