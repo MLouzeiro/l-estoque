@@ -6,6 +6,7 @@ import {
   PERMISSOES_SUPER_ADMIN,
   permissoesParaArray,
 } from "../utils/permissoes";
+import { minhaCobranca } from "../sistemas/portal/regras";
 
 const AuthContext = createContext();
 
@@ -16,6 +17,8 @@ export function AuthProvider({ children }) {
   const [plano, setPlano] = useState(null);
   const [loading, setLoading] = useState(true);
   const [bloqueado, setBloqueado] = useState(false);
+  const [cobranca, setCobranca] = useState(null); // 046: mensalidade em aberto / atraso da empresa
+  const [semEmpresa, setSemEmpresa] = useState(false); // perfil lido e sem empresa (cadastro sozinho)
   const [permissoes, setPermissoes] = useState([]); 
   const [isOrgAdmin, setIsOrgAdmin] = useState(false); // dono/admin/gestor ou is_admin (igual a app_is_org_admin)
   const [permissoesProntas, setPermissoesProntas] = useState(false);
@@ -36,6 +39,7 @@ export function AuthProvider({ children }) {
 
       const superAdmin = perfil?.cargo === 'super_admin';
       setIsSuperAdmin(superAdmin);
+      if (perfil) setSemEmpresa(!perfil.organizacao_id && !superAdmin);
 
       // Super admin: carregar todas as empresas disponíveis
       if (superAdmin) {
@@ -87,7 +91,10 @@ export function AuthProvider({ children }) {
           planoData = data;
         }
 
-        setBloqueado(org?.status_assinatura === 'suspenso');
+        // 046: mensalidade em atraso além do prazo também bloqueia (super admin nunca).
+        const cob = superAdmin ? null : await minhaCobranca();
+        setCobranca(cob);
+        setBloqueado(org?.status_assinatura === 'suspenso' || (!superAdmin && !!cob?.bloqueado));
         setEmpresa(org);
         setAssinatura(assinaturaData);
         setPlano(planoData);
@@ -251,6 +258,8 @@ export function AuthProvider({ children }) {
     setAssinatura(null);
     setPlano(null);
     setBloqueado(false);
+    setCobranca(null);
+    setSemEmpresa(false);
     setPermissoes([]);
   }
 
@@ -283,6 +292,8 @@ export function AuthProvider({ children }) {
         setPermissoes([]);
         setIsOrgAdmin(false);
         setPermissoesProntas(false);
+        setSemEmpresa(false);
+        setCobranca(null);
       }
     });
 
@@ -309,6 +320,8 @@ export function AuthProvider({ children }) {
       podeAdicionarUsuario,
       podeAdicionarProduto,
       refreshEmpresa,
+      cobranca,
+      semEmpresa,
     }}>
       {children}
     </AuthContext.Provider>

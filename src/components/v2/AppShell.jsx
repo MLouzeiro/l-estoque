@@ -8,6 +8,7 @@ import AjudaDrawer from '../ajuda/AjudaDrawer'
 import MarcaDesenvolvedor from '../marca/MarcaDesenvolvedor'
 import TourBoasVindas from './TourBoasVindas'
 import AvisoPeriodoTeste from './AvisoPeriodoTeste'
+import AvisoMensalidade from './AvisoMensalidade'
 import { EVENTO_ABRIR_TOUR } from '../../data/tourPrimeiroAcesso'
 
 const IC = {
@@ -38,7 +39,7 @@ const IC = {
 }
 
 export default function AppShell() {
-  const { user, empresa, isSuperAdmin, isOrgAdmin, signOut, verificarAcessoModulo, empresasDisponiveis, trocarEmpresa, permissoesProntas } = useAuth()
+  const { user, empresa, isSuperAdmin, isOrgAdmin, signOut, verificarAcessoModulo, empresasDisponiveis, trocarEmpresa, permissoesProntas, cobranca } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
@@ -313,6 +314,7 @@ export default function AppShell() {
 
           <main className="content">
             <AvisoPeriodoTeste empresa={empresa} visivel={isOrgAdmin || isSuperAdmin} />
+            {!isSuperAdmin && <AvisoMensalidade key={empresa?.id || "sem"} cobranca={cobranca} empresa={empresa} />}
             <Outlet />
           </main>
         </div>

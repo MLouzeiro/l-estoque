@@ -91,7 +91,7 @@ const SemPermissaoModulo = () => (
 // --- COMPONENTES DE PROTEÇÃO ---
 
 const PrivateRoute = () => {
-  const { user, loading } = useAuth();
+  const { user, loading, semEmpresa } = useAuth();
   const { pathname } = useLocation();
   
   if (loading) {
@@ -105,6 +105,8 @@ const PrivateRoute = () => {
     );
   }
   
+  // Conta sem empresa (cadastro pela página de planos, ou funcionário ainda sem vínculo).
+  if (user && semEmpresa && pathname !== "/sem-empresa") return <Navigate to="/sem-empresa" replace />;
   if (user) return <Outlet />;
   // Visitante na raiz vê a página de apresentação do sistema.
   return pathname === "/" ? <Apresentacao /> : <Navigate to="/login" replace />;

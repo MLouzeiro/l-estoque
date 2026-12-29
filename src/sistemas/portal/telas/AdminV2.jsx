@@ -27,7 +27,8 @@ import { calcularMensalidade } from '../precificacao'
 import { criarConvite, removerConvite, vincularUsuarioEmpresa } from '../../../services/usuarioEmpresaService'
 import { permissoesParaMapa } from '../../../utils/permissoes'
 import UsoEmpresas from './UsoEmpresas'
-import { Activity, Building2, Inbox, Tags } from 'lucide-react'
+import CobrancaAdmin from './CobrancaAdmin'
+import { Activity, Building2, Inbox, Tags, Wallet } from 'lucide-react'
 import { DIAS_TESTE, rotuloTeste, situacaoTeste } from '../../../core/periodoTeste'
 
 const STATUS_OPTIONS = [
@@ -481,6 +482,7 @@ export default function AdminV2() {
   const navigate = useNavigate()
   const [aba, setAba] = useState('uso')
   const [alertasUso, setAlertasUso] = useState(null)
+  const [atrasoCobranca, setAtrasoCobranca] = useState(null)
   const [filtroStatus, setFiltroStatus] = useState('todas')
   const [empresas, setEmpresas] = useState([])
   const [planos, setPlanos] = useState([])
@@ -596,7 +598,14 @@ export default function AdminV2() {
         <button type="button" role="tab" aria-selected={aba === 'planos'} className={aba === 'planos' ? 'on' : ''} onClick={() => setAba('planos')}>
           <Tags /> Planos e preços
         </button>
+        <button type="button" role="tab" aria-selected={aba === 'cobranca'} className={aba === 'cobranca' ? 'on' : ''} onClick={() => setAba('cobranca')}>
+          <Wallet /> Cobrança {atrasoCobranca ? <span className="seg-n alerta" title="Mensalidades em atraso">{atrasoCobranca}</span> : null}
+        </button>
       </div>
+
+      {aba === 'cobranca' && (
+        <CobrancaAdmin empresas={empresas} planos={planos} precos={precos} onAtraso={setAtrasoCobranca} />
+      )}
 
       {aba === 'uso' && (
         <UsoEmpresas empresas={empresas} onEditar={setEditando} onAcessar={acessarComo} onAlertas={setAlertasUso} />
