@@ -53,7 +53,7 @@ import {
   fecharConta,
   obterPedidosConta,
 } from "../../../services/pedidoService";
-import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, montarResumoConta, imprimirConta, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido, MontadorPizza, ClienteDelivery, ehProdutoPizza, normalizarTaxaEntrega, totalComTaxa, validarClienteDelivery, itensParaRepetir } from "../../lanchonete";
+import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, montarResumoConta, imprimirConta, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido, MontadorPizza, ClienteDelivery, ehProdutoPizza, normalizarTaxaEntrega, totalComTaxa, validarClienteDelivery, itensParaRepetir, PainelOpcoesInline, CupomClienteSeletor, cupomEfetivo, lerCupomSalvo, salvarCupom, montarComprovanteVenda } from "../../lanchonete";
 import { obterFoodConfig, salvarFoodConfig } from "../../../services/empresaService";
 import CalculadoraTroco from "../../../components/pagamento/CalculadoraTroco";
 import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../../../utils/pix";
@@ -155,6 +155,9 @@ export default function Sistema() {
   const [nfceEmitente, setNfceEmitente] = useState(null);
   const [nfceVenda, setNfceVenda] = useState(null);
   const [produtoOpcoesPendente, setProdutoOpcoesPendente] = useState(null);
+  // Lanchonete: opções ajustadas na própria tela (sem janela).
+  const [produtoInline, setProdutoInline] = useState(null);
+  const [cupomEscolha, setCupomEscolha] = useState(null);
 
   // --- LANCHONETE / RESTAURANTE (food_config, migration 026) ---
   const [foodConfig, setFoodConfig] = useState(() => normalizarFoodConfig(null));
@@ -480,6 +483,16 @@ export default function Sistema() {
   const taxaDelivery = ehDelivery ? normalizarTaxaEntrega(taxaEntrega) : 0;
   // Delivery: o total cobrado inclui a taxa de entrega (o servidor soma igual, 042).
   const totalCarrinho = totalComTaxa(totais.total, taxaDelivery);
+  const cupom = cupomEfetivo(cupomEscolha, { nfceAtivo: !!nfceEmitente });
+
+  useEffect(() => {
+    setCupomEscolha(lerCupomSalvo(empresa?.id));
+  }, [empresa?.id]);
+
+  function escolherCupom(valor) {
+    setCupomEscolha(valor);
+    salvarCupom(empresa?.id, valor);
+  }
   const totalItens = carrinho.reduce((acc, item) => acc + Number(item.qtd || 0), 0);
   const troco = calcularTroco(totalCarrinho, valorRecebido);
 
@@ -543,7 +556,8 @@ export default function Sistema() {
   const adicionarProduto = (produto) => {
     if (!produto) return;
     if (produtoTemOpcoes(produto)) {
-      setProdutoOpcoesPendente(produto);
+      if (foodDisponivel) setProdutoInline(produto);
+      else setProdutoOpcoesPendente(produto);
       return;
     }
     adicionarAoCarrinho(produto);
@@ -632,6 +646,7 @@ export default function Sistema() {
       if (produtoOpcoesPendente || senhaInfo || contasOpen) return;
       if (e.key === 'Escape') {
         if (confirmarVendaOpen) setConfirmarVendaOpen(false);
+        else if (produtoInline) setProdutoInline(null);
         else if (carrinhoAberto) setCarrinhoAberto(false);
         return;
       }
@@ -646,14 +661,14 @@ export default function Sistema() {
         qtdInputRef.current?.focus();
         qtdInputRef.current?.select();
       }
-      if (e.key === 'F5') {
+      if (e.key === 'F5' || e.key === 'F8') {
         e.preventDefault();
         if (!processando) abrirConfirmacao();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [tela, confirmarVendaOpen, carrinhoAberto, processando, carrinho, totalCarrinho, metodoPagamento, valorRecebido, totais.desconto, produtoOpcoesPendente, senhaInfo, contasOpen, modalidade, mesaRef, comandaRef, lancaNaConta]);
+  }, [tela, confirmarVendaOpen, carrinhoAberto, processando, carrinho, totalCarrinho, metodoPagamento, valorRecebido, totais.desconto, produtoOpcoesPendente, senhaInfo, contasOpen, modalidade, mesaRef, comandaRef, lancaNaConta, produtoInline]);
 
   function abrirConfirmacao() {
     if (carrinho.length === 0) {
@@ -779,6 +794,22 @@ export default function Sistema() {
       });
       vendaIdempotenciaRef.current = { assinatura: "", chave: "" };
 
+      const vendaPaga = !pagarDepois && !lancaNaConta;
+      const dadosComprovante = vendaPaga && cupom === "comprovante"
+        ? {
+            carrinho: [...carrinho],
+            totais: { desconto: totais.desconto, taxa_servico: taxaDelivery, total: pedido.total ?? totalCarrinho },
+            forma: metodoPagamento,
+            recebido: metodoPagamento === "dinheiro" && valorRecebido.trim() ? parseValorMonetario(valorRecebido) : null,
+          }
+        : null;
+      const imprimirComprovante = (rotulo) => {
+        if (!dadosComprovante) return;
+        const c = montarComprovanteVenda({ ...dadosComprovante, titulo: rotulo });
+        imprimirConta(c.conta, c.resumo, { empresa: empresa?.nome || "", pagamento: c.pagamento })
+          .catch(() => notificar("erro", "Venda feita, mas não foi possível imprimir o comprovante."));
+      };
+
       setCarrinho([]);
       setDesconto("");
       setValorRecebido("");
@@ -791,11 +822,12 @@ export default function Sistema() {
       setCarrinhoAberto(false);
       const vendaId = pedido.venda_id || pedido.id;
       const numero = numeroPedido(vendaId);
-      if (nfceEmitente && !pagarDepois && !lancaNaConta) {
+      if (cupom === "nfce" && nfceEmitente && vendaPaga) {
         setNfceVenda({ ids: [vendaId], total: pedido.total ?? totais.total, titulo: `Pedido ${numero}` });
       }
       if (ehDelivery) {
         const pagoNaEntrega = pagarDepois;
+        if (!pagoNaEntrega) imprimirComprovante(`Delivery · ${cli.nome} · pedido ${numero}`);
         setSenhaInfo({
           empresa: empresa?.nome || "",
           vendaId,
@@ -830,6 +862,7 @@ export default function Sistema() {
         await carregarDados();
       } else if (modalidade === "consumo_local" || modalidade === "retirada") {
         const senha = pedido.senha_chamada ?? (await buscarSenhaChamada(vendaId));
+        imprimirComprovante([labelModalidade(modalidade), cli.nome || null, senha ? `senha ${String(senha).padStart(3, "0")}` : `pedido ${numero}`].filter(Boolean).join(" · "));
         setSenhaInfo({
           empresa: empresa?.nome || "",
           vendaId,
@@ -839,6 +872,7 @@ export default function Sistema() {
         });
         await carregarDados();
       } else {
+        imprimirComprovante(`Venda ${numero}`);
         await carregarDados();
         notificar("sucesso", `Venda ${numero} finalizada com sucesso.`);
       }
@@ -1048,6 +1082,16 @@ export default function Sistema() {
 
                      {produtosPizza.length > 0 && (
                          <MontadorPizza produtos={produtosPizza} disabled={processando} onAdicionar={(payload) => adicionarAoCarrinho(payload.produto, 1, payload)} />
+                     )}
+
+                     {produtoInline && (
+                         <PainelOpcoesInline
+                             key={produtoInline.id}
+                             produto={produtoInline}
+                             disabled={processando}
+                             onCancelar={() => { setProdutoInline(null); searchInputRef.current?.focus(); }}
+                             onAdicionar={(payload) => { adicionarAoCarrinho(payload.produto, qtdInput, payload); setProdutoInline(null); }}
+                         />
                      )}
 
                      <div className="mt-4 flex gap-2.5">
@@ -1478,6 +1522,8 @@ export default function Sistema() {
                              </select>
                          </label>
                      )}
+
+                     <CupomClienteSeletor valor={cupom} onChange={escolherCupom} nfceAtivo={!!nfceEmitente} podeConfigurar={podeConfigurar} disabled={processando} />
                      </>)}
 
                      <button
@@ -1526,7 +1572,7 @@ export default function Sistema() {
                      <div className="mt-2.5 flex items-center justify-center gap-3 text-[9px] font-semibold text-slate-400">
                          <span><kbd className="mr-1 rounded border border-slate-300 px-1 dark:border-slate-700">F2</kbd>buscar</span>
                          <span><kbd className="mr-1 rounded border border-slate-300 px-1 dark:border-slate-700">F3</kbd>qtd</span>
-                         <span><kbd className="mr-1 rounded border border-slate-300 px-1 dark:border-slate-700">F5</kbd>finalizar</span>
+                         <span><kbd className="mr-1 rounded border border-slate-300 px-1 dark:border-slate-700">F5/F8</kbd>cobrar</span>
                      </div>
                  </div>
              </aside>

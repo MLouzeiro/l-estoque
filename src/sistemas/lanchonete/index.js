@@ -15,6 +15,9 @@ export { modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePaga
 export { normalizarFoodConfig, labelModalidade, TIPOS_LOJA } from "./foodConfig";
 export { listarMesas, obterMesaPublica } from "./mesaService";
 export { etiquetaModalidade, numeroPedido, formatarSenha } from "./cozinha/pedidoCozinha";
+export { TIPOS_CUPOM, cupomEfetivo, lerCupomSalvo, salvarCupom, montarComprovanteVenda } from "./pdv/cupomCliente";
+export { default as PainelOpcoesInline } from "./pdv/PainelOpcoesInline";
+export { default as CupomClienteSeletor } from "./pdv/CupomClienteSeletor";
 export { montarResumoConta, valorPorPessoa, htmlConta, imprimirConta } from "./pdv/contaImpressao";
 export { BotaoImprimirPedido } from "./cozinha/CupomPedido";
 export { useOuvinteImpressaoPedido } from "./cozinha/useOuvinteImpressaoPedido";

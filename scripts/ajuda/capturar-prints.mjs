@@ -226,6 +226,58 @@ try {
     await ctxPz.close()
   }
 
+  // Caixa da lanchonete: combo fictício com opções na própria tela e cupom do cliente (nada é gravado).
+  {
+    const ctxLa = await browser.newContext({ storageState: await page.context().storageState() })
+    await ctxLa.addInitScript(([chave, org]) => {
+      try {
+        if (chave) window.localStorage.setItem(chave, '1')
+        window.localStorage.setItem('lsys_cupom_cliente:' + org, 'comprovante')
+      } catch { /* sem storage */ }
+      document.addEventListener('DOMContentLoaded', () => document.body?.classList.add('captura-sem-lia'), { once: true })
+    }, [envTest.QA_USER_ID ? chaveTour(envTest.QA_USER_ID) : '', envTest.QA_ORG_ID])
+    const la = await ctxLa.newPage()
+    await la.setViewportSize({ width: 1440, height: 900 })
+    const op = (lista) => lista.map(([id, nome, preco]) => ({ id, nome, preco, ativo: true }))
+    const COMBO = {
+      id: 'cccccccc-3333-4333-8333-333333333333', organizacao_id: envTest.QA_ORG_ID, nome: 'Combo X-Burguer', preco: 32.9, estoque: 50, ativo: true, categoria: 'Combos',
+      cardapio_config: { grupos: [
+        { id: 'bat', nome: 'Batata', tipo: 'unico', min: 1, max: 1, regra_preco: 'somar', ativo: true, opcoes: op([['p', 'P', 0], ['m', 'M', 0], ['g', 'G', 4]]) },
+        { id: 'beb', nome: 'Bebida', tipo: 'unico', min: 1, max: 1, regra_preco: 'somar', ativo: true, opcoes: op([['coca', 'Coca lata', 0], ['gua', 'Guaraná', 0], ['suco', 'Suco', 3]]) },
+        { id: 'adi', nome: 'Adicionais e retirar', tipo: 'multiplo', min: 0, max: 4, regra_preco: 'somar', ativo: true, opcoes: op([['bacon', '+ Bacon', 4], ['ovo', '+ Ovo', 2], ['scebola', 'Sem cebola', 0], ['spicles', 'Sem picles', 0]]) },
+      ] },
+    }
+    await la.route(/\/rest\/v1\/(organizacoes|produtos)\?/, async (route) => {
+      const req = route.request()
+      if (req.method() !== 'GET') return route.continue()
+      const resp = await route.fetch()
+      let body
+      try { body = await resp.json() } catch { return route.fulfill({ response: resp }) }
+      const fc = (o) => (o && typeof o === 'object' && 'food_config' in o ? { ...o, food_config: { modalidades: ['pdv', 'consumo_local', 'retirada', 'delivery'], tipo_loja: 'lanchonete', senha_chamada: true } } : o)
+      if (req.url().includes('/organizacoes')) body = Array.isArray(body) ? body.map(fc) : fc(body)
+      else if (Array.isArray(body)) body = [COMBO, ...body]
+      return route.fulfill({ response: resp, json: body })
+    })
+    try {
+      await la.goto(BASE + '/pdv', { waitUntil: 'domcontentloaded' })
+      await la.getByRole('button', { name: /^Caixa$/ }).first().click({ timeout: 30000 })
+      await la.getByRole('button', { name: 'Adicionar Combo X-Burguer' }).first().click({ timeout: 30000 })
+      const painel = la.locator('#pdv-opcoes-inline')
+      await painel.waitFor({ timeout: 15000 })
+      await painel.getByRole('button', { name: 'M', exact: true }).click()
+      await painel.getByRole('button', { name: 'Coca lata' }).click()
+      await painel.getByRole('button', { name: /\+ Bacon/ }).click()
+      await painel.getByRole('button', { name: 'Sem cebola' }).click()
+      await la.locator('#pdv-cupom-cliente').scrollIntoViewIfNeeded().catch(() => {})
+      await la.waitForTimeout(600)
+      await la.screenshot({ path: path.join(OUT_DIR, 'lanchonete-caixa.png') })
+      console.log('✓ print salvo: lanchonete-caixa.png')
+    } catch (e) {
+      console.log('! print do caixa da lanchonete não capturado:', e.message.split('\n')[0])
+    }
+    await ctxLa.close()
+  }
+
   // Estoque (043): fornecedor, lote, resumo e inventário fictícios por interceptação (nada é gravado).
   {
     const ctxEs = await browser.newContext({ storageState: await page.context().storageState() })

@@ -128,12 +128,17 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Vendas rápidas no balcão, carrinho, desconto, unidade e emissão de NFS-e',
     resumo:
       'Tela pensada para agilidade no caixa. Você busca produtos por nome ou código, aplica desconto, escolhe a forma de pagamento, define opcionalmente a unidade e conclui a venda em segundos.',
-    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao', 'menu', 'voltar', 'navegacao', 'responsivo', 'notebook', 'unidade', 'loja', 'categoria', 'mais vendidos', 'contas abertas', 'mesa', 'comanda', 'atendimento', 'abrir caixa', 'fechar caixa', 'fundo de troco', 'sangria', 'reforco', 'fechamento', 'diferenca de caixa', 'indicadores', 'ticket medio', 'horario de pico', 'gestor', 'pedido de balcao', 'nome do cliente', 'pagar na retirada', 'pagar depois', 'senha', 'cozinha', 'imprimir conta', 'conferencia', 'pre-conta', 'cupom', 'comprovante', 'dividir conta', 'garcom', 'nfc-e', 'nfce', 'cupom fiscal', 'nota fiscal', 'cpf na nota', 'sefaz'],
+    palavrasChave: ['venda', 'caixa', 'balcao', 'carrinho', 'desconto', 'f2', 'recibo', 'pix', 'opcoes', 'observacao', 'menu', 'voltar', 'navegacao', 'responsivo', 'notebook', 'unidade', 'loja', 'categoria', 'mais vendidos', 'contas abertas', 'mesa', 'comanda', 'atendimento', 'abrir caixa', 'fechar caixa', 'fundo de troco', 'sangria', 'reforco', 'fechamento', 'diferenca de caixa', 'indicadores', 'ticket medio', 'horario de pico', 'gestor', 'pedido de balcao', 'nome do cliente', 'pagar na retirada', 'pagar depois', 'senha', 'cozinha', 'imprimir conta', 'conferencia', 'pre-conta', 'cupom', 'comprovante', 'dividir conta', 'garcom', 'nfc-e', 'nfce', 'cupom fiscal', 'nota fiscal', 'cpf na nota', 'sefaz', 'cupom do cliente', 'sem cupom', 'comprovante de venda', 'adicionais', 'sem cebola', 'f8', 'lanchonete'],
     prints: [
       {
         src: '/ajuda/prints/pdv.png',
         titulo: 'Frente de Caixa (PDV)',
         legenda: 'Menu lateral compacto do PDV com visão geral, vendas, carrinho e ajustes.',
+      },
+      {
+        src: '/ajuda/prints/lanchonete-caixa.png',
+        titulo: 'Caixa da lanchonete',
+        legenda: 'Opções do combo ajustadas na própria tela (batata, bebida, adicionais, sem cebola) e o Cupom do cliente antes de cobrar.',
       },
     ],
     passos: [
@@ -143,7 +148,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Adicione os itens ao carrinho',
-        detalhe: 'Use "Buscar produto" (nome, código ou código de barras) ou toque numa categoria acima da grade para ver só aqueles itens. A caixa ao lado ordena a grade de A a Z ou por Mais vendidos (com base nas últimas vendas, sem contar as canceladas). Produtos sem foto aparecem com as iniciais, na cor da categoria. Ajuste a quantidade e, se precisar, aplique desconto. Produtos com opções (tamanho, sabor, borda ou adicionais) abrem a janela de escolha antes de entrar no carrinho; produtos simples entram direto.',
+        detalhe: 'Use "Buscar produto" (nome, código ou código de barras) ou toque numa categoria acima da grade para ver só aqueles itens. A caixa ao lado ordena a grade de A a Z ou por Mais vendidos (com base nas últimas vendas, sem contar as canceladas). Produtos sem foto aparecem com as iniciais, na cor da categoria. Ajuste a quantidade e, se precisar, aplique desconto. Produtos com opções (tamanho, sabor, borda ou adicionais) pedem a escolha antes de entrar no carrinho; produtos simples entram direto. Na lanchonete, as opções aparecem na própria tela, acima da grade, em botões de toque (ex.: Batata M, Coca lata, + Bacon, Sem cebola): toque nas escolhas, escreva uma observação se quiser e toque em "Adicionar · R$ ...". Esc ou Cancelar fecha sem adicionar.',
       },
       {
         titulo: 'Faça o pedido de quem chega no balcão',
@@ -158,8 +163,12 @@ export const GUIAS_AUTOAJUDA = [
         detalhe: 'Quando o cliente pedir a conta, abra Contas abertas e toque no ícone da impressora ao lado da mesa, comanda ou balcão. Escolha "Dividir por" (quantas pessoas, opcional) e toque em Imprimir: sai a Conferência de conta com todos os itens de todos os pedidos, o total e o valor por pessoa. Ao fechar a conta, deixe marcado "Imprimir comprovante para o cliente" para sair o comprovante com a forma de pagamento, o valor recebido e o troco. A largura do papel (80 mm ou 58 mm) é a mesma escolhida na Cozinha. Esses cupons não são documento fiscal.',
       },
       {
+        titulo: 'Escolha o cupom do cliente antes de cobrar',
+        detalhe: 'Abaixo da forma de pagamento fica "Cupom do cliente": Sem cupom, Comprovante ou Cupom fiscal. Comprovante imprime na térmica, logo após cobrar, os itens com as opções, o total, a forma de pagamento, o valor recebido e o troco, com a senha quando for Balcão ou Para viagem (não é documento fiscal). Cupom fiscal abre a emissão da NFC-e e só fica disponível com a NFC-e configurada em Notas Fiscais → NFC-e (precisa de CNPJ, certificado A1 e CSC). O caixa lembra a última escolha neste computador. Pedidos lançados em mesa, comanda ou "pagar na retirada" não imprimem aqui: o comprovante sai ao fechar a conta. Atalho: F5 ou F8 cobra.',
+      },
+      {
         titulo: 'Emita a NFC-e (cupom fiscal) no fim da venda',
-        detalhe: 'Com a NFC-e ativada em Notas Fiscais → NFC-e, ao concluir uma venda paga (ou fechar a conta de uma mesa, comanda ou balcão) abre a janela "Emitir NFC-e": digite o CPF ou CNPJ se o cliente quiser na nota (ou deixe vazio) e toque em "Emitir e imprimir". A conta inteira vira um cupom só, com todos os pedidos. Autorizada pela Sefaz, o cupom fiscal com QR Code sai na impressora. Se a Sefaz recusar, aparece o motivo e o botão "Tentar de novo". Em Últimas vendas há o botão NFC-e para emitir depois. Enquanto estiver em homologação, o cupom sai com "SEM VALOR FISCAL".',
+        detalhe: 'Com a NFC-e ativada em Notas Fiscais → NFC-e e "Cupom fiscal" escolhido no Cupom do cliente, ao concluir uma venda paga (ou fechar a conta de uma mesa, comanda ou balcão) abre a janela "Emitir NFC-e": digite o CPF ou CNPJ se o cliente quiser na nota (ou deixe vazio) e toque em "Emitir e imprimir". A conta inteira vira um cupom só, com todos os pedidos. Autorizada pela Sefaz, o cupom fiscal com QR Code sai na impressora. Se a Sefaz recusar, aparece o motivo e o botão "Tentar de novo". Em Últimas vendas há o botão NFC-e para emitir depois. Enquanto estiver em homologação, o cupom sai com "SEM VALOR FISCAL".',
       },
       {
         titulo: 'Confira variações e observações no carrinho',
@@ -205,7 +214,11 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         pergunta: 'O cliente pediu a conta. Como imprimo para o garçom?',
-        resposta: 'Frente de caixa → Contas abertas → ícone da impressora na mesa ou comanda → (opcional) Dividir por N pessoas → Imprimir. Sai a Conferência de conta com os itens, o total e o valor por pessoa. Depois de receber, use "Fechar conta" com "Imprimir comprovante para o cliente" marcado. São cupons não fiscais; o cupom fiscal eletrônico (NFC-e) ainda não está disponível.',
+        resposta: 'Frente de caixa → Contas abertas → ícone da impressora na mesa ou comanda → (opcional) Dividir por N pessoas → Imprimir. Sai a Conferência de conta com os itens, o total e o valor por pessoa. Depois de receber, use "Fechar conta" com "Imprimir comprovante para o cliente" marcado. São cupons não fiscais; o cupom fiscal (NFC-e) é emitido ao fechar a conta quando a NFC-e está configurada em Notas Fiscais → NFC-e.',
+      },
+      {
+        pergunta: 'Como imprimo o cupom para o cliente no caixa da lanchonete?',
+        resposta: 'Antes de cobrar, em "Cupom do cliente", escolha Comprovante (cupom não fiscal com itens, pagamento e troco) ou Cupom fiscal (NFC-e, quando configurada). Ao cobrar, o cupom sai na impressora térmica e a senha aparece na tela. A escolha fica salva neste computador. Sem cupom não imprime nada, mas o pedido da cozinha continua podendo ser impresso pelo botão Imprimir da senha.',
       },
       {
         pergunta: 'Fechei o caixa e deu diferença. O que faço?',
@@ -241,7 +254,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         pergunta: 'Como vendo uma pizza meio a meio ou com borda recheada?',
-        resposta: 'Ao clicar no produto com opções, escolha os sabores e a borda na janela aberta. O PDV calcula o preço pelas regras configuradas no cadastro do produto e guarda a observação do item.',
+        resposta: 'Ao clicar no produto com opções, escolha os sabores e a borda (na pizzaria, use também o Montador de pizza no topo do caixa). O PDV calcula o preço pelas regras configuradas no cadastro do produto e guarda a observação do item.',
       },
     ],
   },
@@ -644,7 +657,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Faça vendas de teste e passe para produção',
-        detalhe: 'Venda no caixa e emita a NFC-e: em homologação o cupom sai com "SEM VALOR FISCAL". Quando tudo estiver autorizando, troque o CSC pelo de produção, mude Ambiente para Produção, ajuste o número inicial (normalmente 1) e salve. A partir daí o cupom tem valor fiscal.',
+        detalhe: 'Venda no caixa com "Cupom fiscal" escolhido em Cupom do cliente e emita a NFC-e: em homologação o cupom sai com "SEM VALOR FISCAL". Quando tudo estiver autorizando, troque o CSC pelo de produção, mude Ambiente para Produção, ajuste o número inicial (normalmente 1) e salve. A partir daí o cupom tem valor fiscal.',
       },
       {
         titulo: 'Reimprima, baixe o XML ou cancele',

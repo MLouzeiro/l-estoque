@@ -93,7 +93,7 @@ export function htmlConta(conta, resumo, { empresa = "", largura = "80mm", pagam
 </style></head><body>
   ${empresa ? `<div class="c emp">${esc(empresa)}</div>` : ""}
   <div class="c tit">${esc(titulo)}</div>
-  <div class="c ref">${esc(rotuloConta(conta))}</div>
+  <div class="c ref">${esc(conta?.rotulo || rotuloConta(conta))}</div>
   <div class="c">${esc(fmtDataHora(agora))} · ${esc(conta?.pedidos || 0)} pedido(s)</div>
   <div class="sep"></div>
   ${itens || '<div class="c">Sem itens</div>'}
