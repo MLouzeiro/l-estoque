@@ -1,8 +1,8 @@
 <!-- Gerado por scripts/ajuda/gerar-manual.mjs a partir de docs/manual/conteudo.mjs. Não edite aqui. -->
 # Controle de versão
 
-**Documento:** Manual e POPs do L-Sistema · **Versão:** 2.0 · **Data:** 30/12/2026
-**Base do sistema:** commit `8efd882`, migrations até 047 · **Aprovação:** Pendente
+**Documento:** Manual e POPs do L-Sistema · **Versão:** 3.0 · **Data:** 30/12/2026
+**Base do sistema:** commit `52862e9`, migrations até 047 · **Aprovação:** Pendente
 
 ## Quando subir a versão
 
@@ -16,6 +16,7 @@
 
 | Versão | Data | Autor | O que mudou | Aprovado por |
 |---|---|---|---|---|
+| 3.0 | 30/12/2026 | Claude Code | Caixa como tela própria, sem depender do módulo PDV. Mesas na frente de caixa, com comanda, conta e cupom fiscal. Nova tela "Mesa no caixa" e POPs do caixa revisados. | Pendente |
 | 2.0 | 30/12/2026 | Claude Code | Equipe: acesso por função e por tela (POP 16). Caixa direto no menu Atendimento. PDV escondido para empresa que não contratou. Abrir o caixa pelo menu (POP 01). Prints refeitos com o menu novo. | Pendente |
 | 1.0 | 30/12/2026 | Claude Code | Primeira edição: 54 telas percorridas no navegador, com prints de dados fictícios. 18 POPs no molde de 7 campos. Histórico do sistema de 09/11 a 30/12/2026. Autoajuda: acentos corrigidos no guia de Contratos. | Pendente |
 
@@ -24,9 +25,9 @@
 | POP | Nome | Versão | Data |
 |---|---|---|---|
 | 01 | Abrir o caixa | 1.1 | 30/12/2026 |
-| 02 | Vender no caixa | 1.0 | 30/12/2026 |
+| 02 | Vender no caixa | 2.0 | 30/12/2026 |
 | 03 | Pedido de balcão pago na retirada | 1.0 | 30/12/2026 |
-| 04 | Atender mesa ou comanda e fechar a conta | 1.0 | 30/12/2026 |
+| 04 | Atender mesa ou comanda e fechar a conta | 2.0 | 30/12/2026 |
 | 05 | Pedido online com Pix | 1.0 | 30/12/2026 |
 | 06 | Delivery por telefone | 1.0 | 30/12/2026 |
 | 07 | Preparar pedidos na cozinha | 1.0 | 30/12/2026 |
@@ -38,7 +39,7 @@
 | 13 | Conciliar o banco | 1.0 | 30/12/2026 |
 | 14 | Ordem de serviço, da abertura à assinatura | 1.0 | 30/12/2026 |
 | 15 | Emitir a NFS-e do contrato | 1.0 | 30/12/2026 |
-| 16 | Incluir ou desligar um funcionário | 2.0 | 30/12/2026 |
+| 16 | Incluir ou desligar um funcionário | 2.1 | 30/12/2026 |
 | 17 | Cobrar os assinantes | 1.0 | 30/12/2026 |
 | 18 | Publicar uma nova versão do sistema | 1.0 | 30/12/2026 |
 
@@ -46,6 +47,7 @@
 
 | Data | Entrega | Migrations | Commits |
 |---|---|---|---|
+| 30/12/2026 | **Caixa próprio com mesas.** Caixa sem depender do módulo PDV; Comanda no balcão, viagem e delivery; Mesas na frente de caixa com comanda, conta e cupom fiscal. | nenhuma | `c01bd19` `52862e9` |
 | 30/12/2026 | **Acesso por função e Caixa no menu.** Função por usuário: Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente; Caixa no grupo Atendimento; PDV escondido sem o módulo contratado. | nenhuma | `8efd882` |
 | 30/12/2026 | **Cobrança dos assinantes e vitrine.** Mensalidades, aviso no topo e bloqueio por atraso; Cadastro sozinho com 7 dias grátis; Página inicial mostra cada sistema por dentro. | 046–047 | `eed0518` `1799aa5` `d5eca4e` |
 | 29/12/2026 | **Estoque profissional e caixa da lanchonete.** Entrada, saída, perda e ajuste com histórico; Inventário, fornecedores e relatórios; Saída só com autorização; Opções na própria tela e cupom do cliente. | 043–045 | `7da2e3c` `bd6ef2f` `1e86f27` `ec930e5` |

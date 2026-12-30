@@ -2,7 +2,7 @@
  "id": "pdv-abrir",
  "grupo": "Atendimento",
  "nome": "Abrir o caixa",
- "rota": "/pdv",
+ "rota": "/caixa",
  "guia": "pdv",
  "quem": "Caixa",
  "pontos": [

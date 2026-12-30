@@ -2,13 +2,13 @@
  "id": "pdv-caixa",
  "grupo": "Atendimento",
  "nome": "Frente de caixa",
- "rota": "/pdv",
+ "rota": "/caixa",
  "guia": "pdv",
  "quem": "Caixa",
  "pontos": [
   {
    "x": 13.47,
-   "y": 30.67,
+   "y": 37.78,
    "w": 57.78,
    "h": 7.11,
    "titulo": "Buscar produto (F2)",
@@ -16,7 +16,7 @@
   },
   {
    "x": 6.67,
-   "y": 41.89,
+   "y": 49,
    "w": 56.04,
    "h": 4.22,
    "titulo": "Categorias",
@@ -29,6 +29,14 @@
    "h": 4.44,
    "titulo": "Abrir ou fechar o caixa",
    "texto": "Fundo de troco, sangria, reforço e fechamento."
+  },
+  {
+   "x": 6.94,
+   "y": 24,
+   "w": 64.31,
+   "h": 5.78,
+   "titulo": "Mesas",
+   "texto": "Verde está livre; âmbar tem conta aberta. Toque para ver a conta."
   },
   {
    "x": 17.75,

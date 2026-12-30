@@ -2,7 +2,7 @@
  "id": "pdv-opcoes",
  "grupo": "Atendimento",
  "nome": "Produto com opções",
- "rota": "/pdv",
+ "rota": "/caixa",
  "guia": "lanchonete",
  "quem": "Caixa",
  "pontos": [

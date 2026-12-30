@@ -1,7 +1,7 @@
 <!-- Gerado por scripts/ajuda/gerar-manual.mjs a partir de docs/manual/conteudo.mjs. Não edite aqui. -->
 # POPs do L-Sistema
 
-Versão 2.0 · 30/12/2026
+Versão 3.0 · 30/12/2026
 
 ## POP 01: Abrir o caixa
 
@@ -23,7 +23,7 @@ Versão 2.0 · 30/12/2026
 - Se aparece "Já existe um caixa aberto": fechar o caixa do turno anterior (POP 08) antes de abrir.
 - Se a gaveta está vazia: abrir com 0 e registrar um Reforço quando o troco chegar.
 
-**Emergência:** O PDV não abre e já há cliente esperando. Anotar cada venda em papel: itens, valor e forma de pagamento. Quando voltar, abrir o caixa e lançar todas no mesmo dia.
+**Emergência:** O Caixa não abre e já há cliente esperando. Anotar cada venda em papel: itens, valor e forma de pagamento. Quando voltar, abrir o caixa e lançar todas no mesmo dia.
 
 **Pronto quando:** O botão do topo está verde e mostra "Caixa aberto desde" com o horário.
 
@@ -31,7 +31,7 @@ Versão 2.0 · 30/12/2026
 
 ## POP 02: Vender no caixa
 
-**Versão:** 1.0 (30/12/2026) · **Área:** Atendimento · **Dono:** ____________________
+**Versão:** 2.0 (30/12/2026) · **Área:** Atendimento · **Dono:** ____________________
 
 - **Entrada:** Cliente no balcão com o pedido definido.
 - **Responsável:** Operador de caixa
@@ -88,16 +88,16 @@ Versão 2.0 · 30/12/2026
 
 ## POP 04: Atender mesa ou comanda e fechar a conta
 
-**Versão:** 1.0 (30/12/2026) · **Área:** Atendimento · **Dono:** ____________________
+**Versão:** 2.0 (30/12/2026) · **Área:** Atendimento · **Dono:** ____________________
 
 - **Entrada:** Cliente sentado, ou comanda entregue.
 - **Responsável:** Garçom e operador de caixa
 
 **Passos**
 
-1. Lançar os itens no PDV em Mesa ou Comanda, ou aceitar o pedido feito pelo QR.
+1. No Caixa, tocar na mesa (ou escolher Comanda) e lançar os itens, ou aceitar o pedido do QR.
 2. Repetir o lançamento a cada nova rodada, na mesma mesa.
-3. Quando pedirem a conta, abrir Contas abertas e tocar na impressora.
+3. Quando pedirem a conta, tocar na mesa no Caixa e em "Imprimir conta".
 4. Levar a conferência à mesa.
 5. Tocar em Fechar conta e receber.
 6. Entregar o comprovante.
@@ -425,7 +425,7 @@ Versão 2.0 · 30/12/2026
 
 ## POP 16: Incluir ou desligar um funcionário
 
-**Versão:** 2.0 (30/12/2026) · **Área:** Gestão · **Dono:** ____________________
+**Versão:** 2.1 (30/12/2026) · **Área:** Gestão · **Dono:** ____________________
 
 - **Entrada:** Contratação, mudança de função ou saída.
 - **Responsável:** Administrador
@@ -441,7 +441,7 @@ Versão 2.0 · 30/12/2026
 
 **Decisão**
 
-- Se ela vai operar o caixa: escolher a função Caixa; se não aparecer, a empresa não contratou o PDV.
+- Se ela vai operar o caixa: escolher a função Caixa; ela entra direto na tela do Caixa.
 - Se a função mudou e o menu não: pedir que ela saia e entre de novo.
 - Se ela está saindo da empresa: tocar em "Remover" no mesmo dia.
 

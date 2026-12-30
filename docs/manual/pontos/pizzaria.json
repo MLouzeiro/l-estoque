@@ -2,7 +2,7 @@
  "id": "pizzaria",
  "grupo": "Atendimento",
  "nome": "Montador de pizza",
- "rota": "/pdv",
+ "rota": "/caixa",
  "guia": "lanchonete",
  "quem": "Caixa",
  "pontos": [

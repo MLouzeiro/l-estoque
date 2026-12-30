@@ -2,9 +2,9 @@
 window.MANUAL = {
  "doc": {
   "nome": "Manual e POPs do L-Sistema",
-  "versao": "2.0",
+  "versao": "3.0",
   "data": "30/12/2026",
-  "base": "8efd882",
+  "base": "52862e9",
   "migration": "047",
   "elaborado": "Claude Code",
   "aprovado": "Pendente"
@@ -27,6 +27,17 @@ window.MANUAL = {
   ]
  ],
  "revisoes": [
+  {
+   "versao": "3.0",
+   "data": "30/12/2026",
+   "autor": "Claude Code",
+   "itens": [
+    "Caixa como tela própria, sem depender do módulo PDV.",
+    "Mesas na frente de caixa, com comanda, conta e cupom fiscal.",
+    "Nova tela \"Mesa no caixa\" e POPs do caixa revisados."
+   ],
+   "aprovado": "Pendente"
+  },
   {
    "versao": "2.0",
    "data": "30/12/2026",
@@ -54,6 +65,17 @@ window.MANUAL = {
   }
  ],
  "entregas": [
+  {
+   "data": "30/12/2026",
+   "titulo": "Caixa próprio com mesas",
+   "migrations": "",
+   "commits": "c01bd19, 52862e9",
+   "itens": [
+    "Caixa sem depender do módulo PDV",
+    "Comanda no balcão, viagem e delivery",
+    "Mesas na frente de caixa com comanda, conta e cupom fiscal"
+   ]
+  },
   {
    "data": "30/12/2026",
    "titulo": "Acesso por função e Caixa no menu",
@@ -204,7 +226,7 @@ window.MANUAL = {
     ]
    ],
    "emergencia": [
-    "O PDV não abre e já há cliente esperando.",
+    "O Caixa não abre e já há cliente esperando.",
     "Anotar cada venda em papel: itens, valor e forma de pagamento. Quando voltar, abrir o caixa e lançar todas no mesmo dia."
    ],
    "pronto": "O botão do topo está verde e mostra \"Caixa aberto desde\" com o horário.",
@@ -246,7 +268,7 @@ window.MANUAL = {
     "Não repetir a venda. Anotar em papel e, quando voltar, conferir em Últimas vendas se ela já entrou antes de lançar."
    ],
    "pronto": "A venda aparece em Últimas vendas como Concluída, ou Paga · Em preparo.",
-   "versao": "1.0",
+   "versao": "2.0",
    "data": "30/12/2026"
   },
   {
@@ -291,9 +313,9 @@ window.MANUAL = {
    "quem": "Garçom e operador de caixa",
    "entrada": "Cliente sentado, ou comanda entregue.",
    "passos": [
-    "Lançar os itens no PDV em Mesa ou Comanda, ou aceitar o pedido feito pelo QR.",
+    "No Caixa, tocar na mesa (ou escolher Comanda) e lançar os itens, ou aceitar o pedido do QR.",
     "Repetir o lançamento a cada nova rodada, na mesma mesa.",
-    "Quando pedirem a conta, abrir Contas abertas e tocar na impressora.",
+    "Quando pedirem a conta, tocar na mesa no Caixa e em \"Imprimir conta\".",
     "Levar a conferência à mesa.",
     "Tocar em Fechar conta e receber.",
     "Entregar o comprovante."
@@ -317,7 +339,7 @@ window.MANUAL = {
     "Avisar o gestor na hora. Não fechar como paga; cancelar com o motivo depois da decisão dele."
    ],
    "pronto": "A mesa voltou para Livre e não há conta com o nome dela em Contas abertas.",
-   "versao": "1.0",
+   "versao": "2.0",
    "data": "30/12/2026"
   },
   {
@@ -737,7 +759,7 @@ window.MANUAL = {
    "decisao": [
     [
      "ela vai operar o caixa",
-     "escolher a função Caixa; se não aparecer, a empresa não contratou o PDV."
+     "escolher a função Caixa; ela entra direto na tela do Caixa."
     ],
     [
      "a função mudou e o menu não",
@@ -753,7 +775,7 @@ window.MANUAL = {
     "Remover o acesso antes da conversa. Depois conferir Movimentações e Últimos fechamentos."
    ],
    "pronto": "A pessoa entra e vê só o que precisa; quem saiu não entra mais.",
-   "versao": "2.0",
+   "versao": "2.1",
    "data": "30/12/2026"
   },
   {
@@ -1334,12 +1356,12 @@ window.MANUAL = {
    "id": "pdv-caixa",
    "grupo": "Atendimento",
    "nome": "Frente de caixa",
-   "rota": "/pdv",
+   "rota": "/caixa",
    "quem": "Caixa",
    "pontos": [
     {
      "x": 13.47,
-     "y": 30.67,
+     "y": 37.78,
      "w": 57.78,
      "h": 7.11,
      "titulo": "Buscar produto (F2)",
@@ -1347,7 +1369,7 @@ window.MANUAL = {
     },
     {
      "x": 6.67,
-     "y": 41.89,
+     "y": 49,
      "w": 56.04,
      "h": 4.22,
      "titulo": "Categorias",
@@ -1360,6 +1382,14 @@ window.MANUAL = {
      "h": 4.44,
      "titulo": "Abrir ou fechar o caixa",
      "texto": "Fundo de troco, sangria, reforço e fechamento."
+    },
+    {
+     "x": 6.94,
+     "y": 24,
+     "w": 64.31,
+     "h": 5.78,
+     "titulo": "Mesas",
+     "texto": "Verde está livre; âmbar tem conta aberta. Toque para ver a conta."
     },
     {
      "x": 17.75,
@@ -1420,53 +1450,49 @@ window.MANUAL = {
    "chaves": "venda caixa balcao carrinho desconto f2 recibo pix opcoes observacao menu voltar navegacao responsivo notebook unidade loja categoria mais vendidos contas abertas mesa comanda atendimento abrir caixa fechar caixa fundo de troco sangria reforco fechamento diferenca de caixa indicadores ticket medio horario de pico gestor pedido de balcao nome do cliente pagar na retirada pagar depois senha cozinha imprimir conta conferencia pre-conta cupom comprovante dividir conta garcom nfc-e nfce cupom fiscal nota fiscal cpf na nota sefaz cupom do cliente sem cupom comprovante de venda adicionais sem cebola f8 lanchonete"
   },
   {
-   "id": "pdv-opcoes",
+   "id": "caixa-mesa",
    "grupo": "Atendimento",
-   "nome": "Produto com opções",
-   "rota": "/pdv",
+   "nome": "Mesa no caixa",
+   "rota": "/caixa",
    "quem": "Caixa",
    "pontos": [
     {
      "x": 6.94,
-     "y": 30.67,
+     "y": 24,
      "w": 64.31,
-     "h": 40.44,
-     "titulo": "Painel de opções",
-     "texto": "Escolha tamanho, bebida e adicionais na própria tela. Esc fecha."
+     "h": 6,
+     "titulo": "Faixa de mesas",
+     "texto": "Toque na mesa para abrir a conta dela."
+    },
+    {
+     "x": 16.67,
+     "y": 82.94,
+     "w": 44.86,
+     "h": 4.89,
+     "titulo": "Imprimir comanda",
+     "texto": "Uma via para cada pedido da mesa."
+    },
+    {
+     "x": 16.67,
+     "y": 88.72,
+     "w": 22.15,
+     "h": 4.89,
+     "titulo": "Imprimir conta",
+     "texto": "Conferência para o cliente (não é fiscal)."
+    },
+    {
+     "x": 39.38,
+     "y": 88.72,
+     "w": 22.15,
+     "h": 4.89,
+     "titulo": "Fechar conta",
+     "texto": "Recebe o pagamento; com NFC-e configurada, emite o cupom fiscal."
     }
    ],
    "passos": [
     [
-     "Emita a NFC-e (cupom fiscal) no fim da venda",
-     "Com a NFC-e ativada em Notas Fiscais → NFC-e e \"Cupom fiscal\" escolhido no Cupom do cliente, ao concluir uma venda paga (ou fechar a conta de uma mesa, comanda ou balcão) abre a janela \"Emitir NFC-e\": digite o CPF ou CNPJ se o cliente quiser na nota (ou deixe vazio) e toque em \"Emitir e imprimir\". A conta inteira vira um cupom só, com todos os pedidos. Autorizada pela Sefaz, o cupom fiscal com QR Code sai na impressora. Se a Sefaz recusar, aparece o motivo e o botão \"Tentar de novo\". Em Últimas vendas há o botão NFC-e para emitir depois. Enquanto estiver em homologação, o cupom sai com \"SEM VALOR FISCAL\"."
-    ],
-    [
-     "Abra o Caixa no menu Atendimento",
-     "O Caixa é uma tela própria para lanchonete e pizzaria, com o menu Caixa, Pedidos, Mesas, Estoque e Ajustes. Não precisa do módulo PDV. Com \"Imprimir comanda\" marcado, a comanda sai ao enviar o pedido para a cozinha; em \"Cupom do cliente\" escolha Comprovante ou Cupom fiscal para sair ao cobrar."
-    ],
-    [
      "Mesas na frente de caixa",
      "As mesas ficam no topo do caixa: verde está livre, âmbar tem conta aberta. Toque na mesa para ver \"Já na conta\", com Imprimir comanda, Imprimir conta (conferência, não fiscal) e Fechar conta. Com a NFC-e configurada em Notas Fiscais, o botão vira \"Fechar + cupom fiscal\"."
-    ],
-    [
-     "Venda direta",
-     "O jeito de sempre: o cliente paga e a venda é finalizada na hora. Não vai para a cozinha. Ideal para bebidas e itens prontos."
-    ],
-    [
-     "Balcão (comer aqui) e Para viagem",
-     "O cliente paga na hora e o pedido vai direto para a cozinha com uma senha de chamada (ex.: #23). Quando ficar pronto, chame pela senha."
-    ],
-    [
-     "Mesa e Comanda: paga no fim",
-     "Escolha a mesa ou digite o número da comanda e lance os itens quantas vezes precisar. Cada lançamento vai para a cozinha e a mesa passa a aparecer como Ocupada em Mesas & QR. No fim, feche a conta no PDV: o sistema soma tudo, recebe o pagamento e calcula o troco. A mesa volta a Livre quando o último pedido dela é finalizado."
-    ],
-    [
-     "Delivery anotado no caixa (pedido por telefone)",
-     "Na Frente de caixa, escolha Delivery. Digite o telefone e tecle Enter: se o cliente já pediu antes, o nome e o endereço aparecem e dá para \"Repetir último pedido\" (com os preços de hoje). Confira a taxa de entrega (vem da configuração e pode ser mudada no pedido). Depois: \"Cobrar agora e enviar\" (pago na hora) ou \"Enviar para a cozinha · pagar na entrega\". No pagar na entrega em dinheiro, o valor recebido vira \"troco para\" do entregador. Em Pedidos, o pedido anda até \"Saiu para entrega\" sem pagamento; na volta do entregador, toque em \"Receber pagamento\" e depois \"Confirmar entrega\"."
-    ],
-    [
-     "Pizzaria: montador de pizza",
-     "Em Ajustes do PDV → Lanchonete, escolha Tipo de loja \"Pizzaria\". Os produtos com as opções Tamanho e Sabores (modelo \"Pizza\" no cadastro do produto) aparecem no quadro \"Montar pizza\" no topo do caixa: escolha o tamanho, Inteira ou 2/3/4 sabores, os sabores (cada um mostra 1/2, 1/3...) e a borda, e toque em \"Adicionar ao pedido\". O preço segue a regra do cadastro (ex.: cobra pelo sabor mais caro) e é conferido de novo pelo servidor."
     ]
    ],
    "duvidas": [
@@ -1498,10 +1524,63 @@ window.MANUAL = {
    "chaves": "lanchonete restaurante balcao viagem mesa comanda delivery senha cozinha impressora termica modalidade conta fechar conta food pizzaria pizza montar pizza sabores meio a meio borda tamanho taxa de entrega pagar na entrega pedido por telefone repetir pedido tipo de loja"
   },
   {
+   "id": "pdv-opcoes",
+   "grupo": "Atendimento",
+   "nome": "Produto com opções",
+   "rota": "/caixa",
+   "quem": "Caixa",
+   "pontos": [
+    {
+     "x": 6.94,
+     "y": 30.67,
+     "w": 64.31,
+     "h": 40.44,
+     "titulo": "Painel de opções",
+     "texto": "Escolha tamanho, bebida e adicionais na própria tela. Esc fecha."
+    }
+   ],
+   "passos": [
+    [
+     "Emita a NFC-e (cupom fiscal) no fim da venda",
+     "Com a NFC-e ativada em Notas Fiscais → NFC-e e \"Cupom fiscal\" escolhido no Cupom do cliente, ao concluir uma venda paga (ou fechar a conta de uma mesa, comanda ou balcão) abre a janela \"Emitir NFC-e\": digite o CPF ou CNPJ se o cliente quiser na nota (ou deixe vazio) e toque em \"Emitir e imprimir\". A conta inteira vira um cupom só, com todos os pedidos. Autorizada pela Sefaz, o cupom fiscal com QR Code sai na impressora. Se a Sefaz recusar, aparece o motivo e o botão \"Tentar de novo\". Em Últimas vendas há o botão NFC-e para emitir depois. Enquanto estiver em homologação, o cupom sai com \"SEM VALOR FISCAL\"."
+    ],
+    [
+     "Venda direta",
+     "O jeito de sempre: o cliente paga e a venda é finalizada na hora. Não vai para a cozinha. Ideal para bebidas e itens prontos."
+    ],
+    [
+     "Balcão (comer aqui) e Para viagem",
+     "O cliente paga na hora e o pedido vai direto para a cozinha com uma senha de chamada (ex.: #23). Quando ficar pronto, chame pela senha."
+    ],
+    [
+     "Mesa e Comanda: paga no fim",
+     "Escolha a mesa ou digite o número da comanda e lance os itens quantas vezes precisar. Cada lançamento vai para a cozinha e a mesa passa a aparecer como Ocupada em Mesas & QR. No fim, feche a conta no PDV: o sistema soma tudo, recebe o pagamento e calcula o troco. A mesa volta a Livre quando o último pedido dela é finalizado."
+    ],
+    [
+     "Delivery",
+     "Pedidos do catálogo online com entrega seguem o fluxo de Catálogo & Pedidos: aceitar, preparar, saiu para entrega e entregue."
+    ],
+    [
+     "Delivery anotado no caixa (pedido por telefone)",
+     "Na Frente de caixa, escolha Delivery. Digite o telefone e tecle Enter: se o cliente já pediu antes, o nome e o endereço aparecem e dá para \"Repetir último pedido\" (com os preços de hoje). Confira a taxa de entrega (vem da configuração e pode ser mudada no pedido). Depois: \"Cobrar agora e enviar\" (pago na hora) ou \"Enviar para a cozinha · pagar na entrega\". No pagar na entrega em dinheiro, o valor recebido vira \"troco para\" do entregador. Em Pedidos, o pedido anda até \"Saiu para entrega\" sem pagamento; na volta do entregador, toque em \"Receber pagamento\" e depois \"Confirmar entrega\"."
+    ],
+    [
+     "Ligue só o que sua loja usa",
+     "No botão \"Ajustes\" do PDV, o administrador da empresa escolhe o tipo de loja (Lanchonete/restaurante ou Pizzaria), a taxa de entrega padrão, quais jeitos de atender aparecem (ligue Delivery para anotar entrega no caixa), se usa senha de chamada e como a cozinha recebe os pedidos."
+    ],
+    [
+     "Três opções de cozinha",
+     "Tela da cozinha (TV ou tablet em /cozinha), Painel de pedidos (balcão e mesas misturados em Catálogo & Pedidos) e Impressora térmica (cupom de 80 mm ou 58 mm). Use uma, duas ou as três."
+    ]
+   ],
+   "duvidas": [],
+   "chaves": "lanchonete restaurante balcao viagem mesa comanda delivery senha cozinha impressora termica modalidade conta fechar conta food pizzaria pizza montar pizza sabores meio a meio borda tamanho taxa de entrega pagar na entrega pedido por telefone repetir pedido tipo de loja"
+  },
+  {
    "id": "pdv-abrir",
    "grupo": "Atendimento",
    "nome": "Abrir o caixa",
-   "rota": "/pdv",
+   "rota": "/caixa",
    "quem": "Caixa",
    "pontos": [
     {
@@ -1534,7 +1613,7 @@ window.MANUAL = {
    "id": "pdv-turno",
    "grupo": "Atendimento",
    "nome": "Caixa do turno",
-   "rota": "/pdv",
+   "rota": "/caixa",
    "quem": "Caixa",
    "pontos": [
     {
@@ -1575,7 +1654,7 @@ window.MANUAL = {
    "id": "pdv-fechar",
    "grupo": "Atendimento",
    "nome": "Fechar o caixa",
-   "rota": "/pdv",
+   "rota": "/caixa",
    "quem": "Caixa",
    "pontos": [
     {
@@ -1608,7 +1687,7 @@ window.MANUAL = {
    "id": "pizzaria",
    "grupo": "Atendimento",
    "nome": "Montador de pizza",
-   "rota": "/pdv",
+   "rota": "/caixa",
    "quem": "Caixa",
    "pontos": [
     {
@@ -1638,12 +1717,12 @@ window.MANUAL = {
    ],
    "passos": [
     [
-     "Delivery",
-     "Pedidos do catálogo online com entrega seguem o fluxo de Catálogo & Pedidos: aceitar, preparar, saiu para entrega e entregue."
+     "Pizzaria: montador de pizza",
+     "Em Ajustes do PDV → Lanchonete, escolha Tipo de loja \"Pizzaria\". Os produtos com as opções Tamanho e Sabores (modelo \"Pizza\" no cadastro do produto) aparecem no quadro \"Montar pizza\" no topo do caixa: escolha o tamanho, Inteira ou 2/3/4 sabores, os sabores (cada um mostra 1/2, 1/3...) e a borda, e toque em \"Adicionar ao pedido\". O preço segue a regra do cadastro (ex.: cobra pelo sabor mais caro) e é conferido de novo pelo servidor."
     ],
     [
-     "Delivery anotado no caixa (pedido por telefone)",
-     "Na Frente de caixa, escolha Delivery. Digite o telefone e tecle Enter: se o cliente já pediu antes, o nome e o endereço aparecem e dá para \"Repetir último pedido\" (com os preços de hoje). Confira a taxa de entrega (vem da configuração e pode ser mudada no pedido). Depois: \"Cobrar agora e enviar\" (pago na hora) ou \"Enviar para a cozinha · pagar na entrega\". No pagar na entrega em dinheiro, o valor recebido vira \"troco para\" do entregador. Em Pedidos, o pedido anda até \"Saiu para entrega\" sem pagamento; na volta do entregador, toque em \"Receber pagamento\" e depois \"Confirmar entrega\"."
+     "Ligue só o que sua loja usa",
+     "No botão \"Ajustes\" do PDV, o administrador da empresa escolhe o tipo de loja (Lanchonete/restaurante ou Pizzaria), a taxa de entrega padrão, quais jeitos de atender aparecem (ligue Delivery para anotar entrega no caixa), se usa senha de chamada e como a cozinha recebe os pedidos."
     ]
    ],
    "duvidas": [],

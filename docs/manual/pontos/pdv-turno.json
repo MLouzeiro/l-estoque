@@ -2,7 +2,7 @@
  "id": "pdv-turno",
  "grupo": "Atendimento",
  "nome": "Caixa do turno",
- "rota": "/pdv",
+ "rota": "/caixa",
  "guia": "pdv",
  "quem": "Caixa",
  "pontos": [

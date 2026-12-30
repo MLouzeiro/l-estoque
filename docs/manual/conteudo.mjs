@@ -1,7 +1,7 @@
 // Conteúdo editável do manual: POPs, controle de versão e quais passos da Autoajuda cada tela mostra.
 // Depois de editar: node scripts/ajuda/gerar-manual.mjs
 
-export const DOCUMENTO = { nome: 'Manual e POPs do L-Sistema', versao: '2.0', data: '30/12/2026', base: '8efd882', migration: '047', elaborado: 'Claude Code', aprovado: 'Pendente' }
+export const DOCUMENTO = { nome: 'Manual e POPs do L-Sistema', versao: '3.0', data: '30/12/2026', base: '52862e9', migration: '047', elaborado: 'Claude Code', aprovado: 'Pendente' }
 
 // Regra de numeração dos documentos (não é a versão do sistema).
 export const REGRAS = [
@@ -11,12 +11,14 @@ export const REGRAS = [
 ]
 
 export const REVISOES = [
+  { versao: '3.0', data: '30/12/2026', autor: 'Claude Code', itens: ['Caixa como tela própria, sem depender do módulo PDV.', 'Mesas na frente de caixa, com comanda, conta e cupom fiscal.', 'Nova tela "Mesa no caixa" e POPs do caixa revisados.'], aprovado: 'Pendente' },
   { versao: '2.0', data: '30/12/2026', autor: 'Claude Code', itens: ['Equipe: acesso por função e por tela (POP 16).', 'Caixa direto no menu Atendimento.', 'PDV escondido para empresa que não contratou.', 'Abrir o caixa pelo menu (POP 01).', 'Prints refeitos com o menu novo.'], aprovado: 'Pendente' },
   { versao: '1.0', data: '30/12/2026', autor: 'Claude Code', itens: ['Primeira edição: 54 telas percorridas no navegador, com prints de dados fictícios.', '18 POPs no molde de 7 campos.', 'Histórico do sistema de 09/11 a 30/12/2026.', 'Autoajuda: acentos corrigidos no guia de Contratos.'], aprovado: 'Pendente' },
 ]
 
 // Entregas do sistema, conforme git log e PROGRESSO.md. migrations: faixa aplicada na entrega.
 export const ENTREGAS = [
+  { data: '30/12/2026', titulo: 'Caixa próprio com mesas', migrations: '', commits: 'c01bd19, 52862e9', itens: ['Caixa sem depender do módulo PDV', 'Comanda no balcão, viagem e delivery', 'Mesas na frente de caixa com comanda, conta e cupom fiscal'] },
   { data: '30/12/2026', titulo: 'Acesso por função e Caixa no menu', migrations: '', commits: '8efd882', itens: ['Função por usuário: Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente', 'Caixa no grupo Atendimento', 'PDV escondido sem o módulo contratado'] },
   { data: '30/12/2026', titulo: 'Cobrança dos assinantes e vitrine', migrations: '046–047', commits: 'eed0518, 1799aa5, d5eca4e', itens: ['Mensalidades, aviso no topo e bloqueio por atraso', 'Cadastro sozinho com 7 dias grátis', 'Página inicial mostra cada sistema por dentro'] },
   { data: '29/12/2026', titulo: 'Estoque profissional e caixa da lanchonete', migrations: '043–045', commits: '7da2e3c, bd6ef2f, 1e86f27, ec930e5', itens: ['Entrada, saída, perda e ajuste com histórico', 'Inventário, fornecedores e relatórios', 'Saída só com autorização', 'Opções na própria tela e cupom do cliente'] },
@@ -32,6 +34,7 @@ export const ENTREGAS = [
 
 // tela -> passos da Autoajuda ("guia:índices"). Sem entrada: todos os passos do guia da tela.
 export const PASSOS = {
+  'caixa-mesa': 'lanchonete:9',
   apresentacao: 'super-admin:5', 'quero-assinar': 'super-admin:6', perfil: 'perfil-assinatura:0', assinatura: 'perfil-assinatura:1,2,3',
   'pdv-visao': 'pdv:0,12,13', 'pdv-caixa': 'pdv:1,2,3,5,8,4,6', 'pdv-opcoes': 'pdv:7;lanchonete:0,1,2,3,4,6,7', 'pdv-abrir': 'pdv:9', 'pdv-turno': 'pdv:10', 'pdv-fechar': 'pdv:11', pizzaria: 'lanchonete:5,6',
   pedidos: 'pedidos-relatorios:0,1,2,3,4,5,6,7', catalogo: 'pedidos-relatorios:8', 'pedido-cliente': 'pagamentos-pix:3',
@@ -54,7 +57,7 @@ export const POPS = [
   P('01', 'Abrir o caixa', 'Atendimento', 'pdv-abrir', 'Operador de caixa', 'Começo do turno, antes da primeira venda.',
     ['Contar o dinheiro da gaveta.', 'Tocar em "Caixa" no menu, no grupo Atendimento.', 'Tocar em "Abrir caixa".', 'Digitar o valor contado em Fundo de troco.', 'Confirmar em "Abrir caixa".'],
     [['aparece "Já existe um caixa aberto"', 'fechar o caixa do turno anterior (POP 08) antes de abrir.'], ['a gaveta está vazia', 'abrir com 0 e registrar um Reforço quando o troco chegar.']],
-    ['O PDV não abre e já há cliente esperando.', 'Anotar cada venda em papel: itens, valor e forma de pagamento. Quando voltar, abrir o caixa e lançar todas no mesmo dia.'],
+    ['O Caixa não abre e já há cliente esperando.', 'Anotar cada venda em papel: itens, valor e forma de pagamento. Quando voltar, abrir o caixa e lançar todas no mesmo dia.'],
     'O botão do topo está verde e mostra "Caixa aberto desde" com o horário.'),
   P('02', 'Vender no caixa', 'Atendimento', 'pdv-caixa', 'Operador de caixa', 'Cliente no balcão com o pedido definido.',
     ['Escolher como o cliente vai receber.', 'Adicionar os produtos pela busca, categoria ou código de barras.', 'Conferir quantidades e total com o cliente.', 'Escolher a forma de pagamento.', 'Escolher o Cupom do cliente.', 'Tocar em "Finalizar venda" (F5 ou F8) e revisar.', 'Entregar o troco e o cupom.'],
@@ -67,7 +70,7 @@ export const POPS = [
     ['O cliente não aparece para buscar.', 'Avisar o gestor e cancelar o pedido com o motivo. Não fechar a conta sem receber.'],
     'A conta saiu de Contas abertas e o valor entrou no caixa.'),
   P('04', 'Atender mesa ou comanda e fechar a conta', 'Atendimento', 'mesas', 'Garçom e operador de caixa', 'Cliente sentado, ou comanda entregue.',
-    ['Lançar os itens no PDV em Mesa ou Comanda, ou aceitar o pedido feito pelo QR.', 'Repetir o lançamento a cada nova rodada, na mesma mesa.', 'Quando pedirem a conta, abrir Contas abertas e tocar na impressora.', 'Levar a conferência à mesa.', 'Tocar em Fechar conta e receber.', 'Entregar o comprovante.'],
+    ['No Caixa, tocar na mesa (ou escolher Comanda) e lançar os itens, ou aceitar o pedido do QR.', 'Repetir o lançamento a cada nova rodada, na mesma mesa.', 'Quando pedirem a conta, tocar na mesa no Caixa e em "Imprimir conta".', 'Levar a conferência à mesa.', 'Tocar em Fechar conta e receber.', 'Entregar o comprovante.'],
     [['querem dividir', 'usar "Dividir por" antes de imprimir.'], ['o cliente pagou pelo Pix no celular', 'conferir no banco e usar "Confirmar Pix recebido".'], ['a cozinha ainda está preparando', 'fechar assim mesmo; o pedido mostra "Conta paga" e segue até ser servido.']],
     ['A mesa saiu sem pagar.', 'Avisar o gestor na hora. Não fechar como paga; cancelar com o motivo depois da decisão dele.'],
     'A mesa voltou para Livre e não há conta com o nome dela em Contas abertas.'),
@@ -128,7 +131,7 @@ export const POPS = [
     'A nota do mês está autorizada e o cliente recebeu o PDF.'),
   P('16', 'Incluir ou desligar um funcionário', 'Gestão', 'equipe', 'Administrador', 'Contratação, mudança de função ou saída.',
     ['Abrir Equipe & Permissões e tocar em "+ Adicionar Membro".', 'Informar nome, e-mail e senha inicial.', 'Escolher a Função: Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente.', 'Se precisar, tocar em "ajustar" e marcar tela por tela.', 'Pedir que ela entre e troque a senha em Meu Perfil.', 'Conferir com ela quais telas aparecem no menu.'],
-    [['ela vai operar o caixa', 'escolher a função Caixa; se não aparecer, a empresa não contratou o PDV.'], ['a função mudou e o menu não', 'pedir que ela saia e entre de novo.'], ['ela está saindo da empresa', 'tocar em "Remover" no mesmo dia.']],
+    [['ela vai operar o caixa', 'escolher a função Caixa; ela entra direto na tela do Caixa.'], ['a função mudou e o menu não', 'pedir que ela saia e entre de novo.'], ['ela está saindo da empresa', 'tocar em "Remover" no mesmo dia.']],
     ['Saída em conflito ou suspeita de uso indevido.', 'Remover o acesso antes da conversa. Depois conferir Movimentações e Últimos fechamentos.'],
     'A pessoa entra e vê só o que precisa; quem saiu não entra mais.'),
   P('17', 'Cobrar os assinantes', 'Plataforma', 'admin-cobranca', 'Dono da plataforma (Super Admin)', 'Começo do mês, ou número vermelho na aba Cobrança.',
@@ -146,3 +149,4 @@ export const POPS = [
 // POPs revisados depois da primeira edição
 Object.assign(POPS.find((p) => p.cod === '16'), { versao: '2.0' })
 Object.assign(POPS.find((p) => p.cod === '01'), { versao: '1.1' })
+for (const c of ['02', '04', '16']) { const p = POPS.find((x) => x.cod === c); if (p) p.versao = c === '16' ? '2.1' : '2.0' }

@@ -1,0 +1,42 @@
+{
+ "id": "caixa-mesa",
+ "grupo": "Atendimento",
+ "nome": "Mesa no caixa",
+ "rota": "/caixa",
+ "guia": "lanchonete",
+ "quem": "Caixa",
+ "pontos": [
+  {
+   "x": 6.94,
+   "y": 24,
+   "w": 64.31,
+   "h": 6,
+   "titulo": "Faixa de mesas",
+   "texto": "Toque na mesa para abrir a conta dela."
+  },
+  {
+   "x": 16.67,
+   "y": 82.94,
+   "w": 44.86,
+   "h": 4.89,
+   "titulo": "Imprimir comanda",
+   "texto": "Uma via para cada pedido da mesa."
+  },
+  {
+   "x": 16.67,
+   "y": 88.72,
+   "w": 22.15,
+   "h": 4.89,
+   "titulo": "Imprimir conta",
+   "texto": "Conferência para o cliente (não é fiscal)."
+  },
+  {
+   "x": 39.38,
+   "y": 88.72,
+   "w": 22.15,
+   "h": 4.89,
+   "titulo": "Fechar conta",
+   "texto": "Recebe o pagamento; com NFC-e configurada, emite o cupom fiscal."
+  }
+ ]
+}

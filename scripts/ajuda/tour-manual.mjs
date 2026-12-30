@@ -33,22 +33,25 @@ export const TELAS = [
   // ---- Atendimento ----
   { id: 'pdv-visao', grupo: 'Atendimento', nome: 'PDV: visão geral', rota: '/pdv', espera: 9000, guia: 'pdv', quem: 'Caixa e gestor',
     pontos: [['b:Sistema', 'Voltar ao sistema', 'O PDV abre em tela cheia; este botão volta ao menu.'], ['t:Indicadores do gestor', 'Indicadores do gestor', 'Só administradores veem: faturamento, ticket médio, tempo da cozinha.'], ['t:Últimas Vendas', 'Últimas vendas', 'Cada venda com o status real.'], ['b:^Caixa$', 'Caixa', 'Abre a frente de caixa.']] },
-  { id: 'pdv-caixa', grupo: 'Atendimento', nome: 'Frente de caixa', rota: '/pdv', guia: 'pdv', quem: 'Caixa',
+  { id: 'pdv-caixa', grupo: 'Atendimento', nome: 'Frente de caixa', rota: '/caixa', guia: 'pdv', quem: 'Caixa', contaMesa: true,
     acao: async (p) => { await cardapio(p); await p.waitForTimeout(1500); for (const n of ['X-Salada', 'Refrigerante 2 L']) await p.getByText(n, { exact: true }).first().click(); await p.waitForTimeout(700) },
-    pontos: [['[aria-label="Buscar por nome, código ou código de barras"]', 'Buscar produto (F2)', 'Nome, código ou leitor de código de barras.'], ['[aria-label="Filtrar por categoria"]', 'Categorias', 'Mostra só os itens da categoria.'], ['b:^Abrir caixa|^Caixa aberto', 'Abrir ou fechar o caixa', 'Fundo de troco, sangria, reforço e fechamento.'], ['b:Balcão', 'Como o cliente vai receber', 'Venda direta, balcão, viagem, mesa, comanda ou delivery.'], ['t:Cupom do cliente', 'Cupom do cliente', 'Sem cupom, comprovante ou NFC-e.'], ['[aria-label="Ajustes do PDV"]', 'Ajustes', 'O administrador liga aqui os jeitos de atender.']] },
-  { id: 'pdv-opcoes', grupo: 'Atendimento', nome: 'Produto com opções', rota: '/pdv', guia: 'lanchonete', quem: 'Caixa',
+    pontos: [['[aria-label="Buscar por nome, código ou código de barras"]', 'Buscar produto (F2)', 'Nome, código ou leitor de código de barras.'], ['[aria-label="Filtrar por categoria"]', 'Categorias', 'Mostra só os itens da categoria.'], ['b:^Abrir caixa|^Caixa aberto', 'Abrir ou fechar o caixa', 'Fundo de troco, sangria, reforço e fechamento.'], ['[aria-label="Escolha a mesa"]', 'Mesas', 'Verde está livre; âmbar tem conta aberta. Toque para ver a conta.'], ['b:Balcão', 'Como o cliente vai receber', 'Venda direta, balcão, viagem, mesa, comanda ou delivery.'], ['t:Cupom do cliente', 'Cupom do cliente', 'Sem cupom, comprovante ou NFC-e.'], ['[aria-label="Ajustes do caixa"]', 'Ajustes', 'O administrador liga aqui os jeitos de atender.']] },
+  { id: 'caixa-mesa', grupo: 'Atendimento', nome: 'Mesa no caixa', rota: '/caixa', guia: 'lanchonete', quem: 'Caixa', contaMesa: true,
+    acao: async (p) => { await p.locator('[aria-label="Escolha a mesa"] button', { hasText: 'Mesa 2' }).click(); await p.getByText('Calabresa', { exact: false }).first().waitFor() },
+    pontos: [['[aria-label="Escolha a mesa"]', 'Faixa de mesas', 'Toque na mesa para abrir a conta dela.'], ['b:^Imprimir comanda$', 'Imprimir comanda', 'Uma via para cada pedido da mesa.'], ['b:^Imprimir conta$', 'Imprimir conta', 'Conferência para o cliente (não é fiscal).'], ['b:Fechar conta|cupom fiscal', 'Fechar conta', 'Recebe o pagamento; com NFC-e configurada, emite o cupom fiscal.']] },
+  { id: 'pdv-opcoes', grupo: 'Atendimento', nome: 'Produto com opções', rota: '/caixa', guia: 'lanchonete', quem: 'Caixa',
     acao: async (p) => { await cardapio(p); await b(p, 'Adicionar Combo X-Burguer').click(); const o = p.locator('#pdv-opcoes-inline'); await o.waitFor(); await o.getByRole('button', { name: 'M', exact: true }).click(); await o.getByRole('button', { name: 'Coca lata' }).click(); await p.waitForTimeout(500) },
     pontos: [['#pdv-opcoes-inline', 'Painel de opções', 'Escolha tamanho, bebida e adicionais na própria tela. Esc fecha.']] },
-  { id: 'pdv-abrir', grupo: 'Atendimento', nome: 'Abrir o caixa', rota: '/pdv', guia: 'pdv', quem: 'Caixa', sessao: null,
+  { id: 'pdv-abrir', grupo: 'Atendimento', nome: 'Abrir o caixa', rota: '/caixa', guia: 'pdv', quem: 'Caixa', sessao: null,
     acao: async (p) => { await b(p, /^Caixa$/).click(); await b(p, /^Abrir caixa/).click(); await p.waitForTimeout(700) },
     pontos: [['[role=dialog] input', 'Fundo de troco', 'O dinheiro que já está na gaveta. Pode ser zero.'], ['[role=dialog] button.w-full', 'Abrir', 'Só existe um caixa aberto por empresa.']] },
-  { id: 'pdv-turno', grupo: 'Atendimento', nome: 'Caixa do turno', rota: '/pdv', guia: 'pdv', quem: 'Caixa', sessao: true,
+  { id: 'pdv-turno', grupo: 'Atendimento', nome: 'Caixa do turno', rota: '/caixa', guia: 'pdv', quem: 'Caixa', sessao: true,
     acao: async (p) => { await b(p, /^Caixa$/).click(); await b(p, /^Caixa aberto/).click(); await p.waitForTimeout(700) },
     pontos: [['b:Sangria', 'Sangria', 'Dinheiro que sai da gaveta. Não passa do valor esperado.'], ['b:Reforço', 'Reforço', 'Troco que entra na gaveta.'], ['b:Fechar caixa', 'Fechar caixa', 'Leva à conferência por forma de pagamento.']] },
-  { id: 'pdv-fechar', grupo: 'Atendimento', nome: 'Fechar o caixa', rota: '/pdv', guia: 'pdv', quem: 'Caixa', sessao: true,
+  { id: 'pdv-fechar', grupo: 'Atendimento', nome: 'Fechar o caixa', rota: '/caixa', guia: 'pdv', quem: 'Caixa', sessao: true,
     acao: async (p) => { await b(p, /^Caixa$/).click(); await b(p, /^Caixa aberto/).click(); await p.waitForTimeout(500); await b(p, /Fechar caixa/).click(); await p.locator('[aria-label^="Valor contado em"]').first().fill('412,00'); await p.waitForTimeout(500) },
     pontos: [['[aria-label^="Valor contado em"]', 'Valor contado', 'Digite o que você contou; a diferença aparece na hora.'], ['[role=dialog] textarea,[role=dialog] input:not([inputmode])', 'Observação', 'Explique qualquer diferença antes de fechar.']] },
-  { id: 'pizzaria', grupo: 'Atendimento', nome: 'Montador de pizza', rota: '/pdv', guia: 'lanchonete', quem: 'Caixa', modo: 'pizzaria',
+  { id: 'pizzaria', grupo: 'Atendimento', nome: 'Montador de pizza', rota: '/caixa', guia: 'lanchonete', quem: 'Caixa', modo: 'pizzaria',
     acao: async (p) => { await cardapio(p); const m = p.locator('#montador-pizza'); await m.waitFor(); await m.getByRole('radio', { name: /Grande/ }).click(); await m.getByRole('radio', { name: '2 sabores' }).click(); await m.getByRole('button', { name: /Calabresa/ }).click(); await m.getByRole('button', { name: /Quatro queijos/ }).click(); await p.waitForTimeout(500) },
     pontos: [['#montador-pizza [role=radio]', 'Tamanho', 'Define o preço base.'], ['b:Quatro queijos', 'Sabores', 'De 1 a 4 sabores; cada um mostra a fração.'], ['b:Adicionar ao pedido', 'Adicionar ao pedido', 'O preço é conferido de novo pelo servidor.']] },
   { id: 'pedidos', grupo: 'Atendimento', nome: 'Catálogo & Pedidos', rota: '/pedidos', guia: 'pedidos-relatorios', quem: 'Atendimento',
@@ -161,6 +164,12 @@ export default async function tour({ page, ir, base, modoLoja, ORG }) {
   await page.route(/\/rest\/v1\//, async (route) => {
     const u = new URL(route.request().url()); const r = u.pathname.replace(/^.*\/rest\/v1\//, '')
     const get = ['GET', 'HEAD'].includes(route.request().method())
+    if (tela?.contaMesa) {
+      const mesas = [['Mesa 1', 'livre'], ['Mesa 2', 'ocupada'], ['Mesa 3', 'livre']].map(([nome, status], i) => ({ id: orgId(i), organizacao_id: ORG, nome, status, ativa: true, token: 'demo' + i }))
+      if (r === 'mesas' && get) return umOuLista(route, mesas)
+      if (r === 'rpc/listar_contas_abertas') return route.fulfill({ json: [{ tipo: 'mesa', ref: 'Mesa 2', pedidos: 1, total: 74, aberta_desde: new Date(agora - 40 * 6e4).toISOString(), venda_ids: [orgId(6)] }] })
+      if (r === 'vendas' && get && u.search.includes(orgId(6))) return route.fulfill({ json: [{ id: orgId(6), organizacao_id: ORG, total: 74, created_at: new Date(agora - 40 * 6e4).toISOString(), venda_itens: [{ nome_produto: 'Pizza Calabresa grande', qtd: 1, subtotal: 62 }, { nome_produto: 'Refrigerante 2 L', qtd: 1, subtotal: 12 }] }] })
+    }
     if (r === 'rpc/caixa_sessao_atual' && tela && 'sessao' in tela) {
       return route.fulfill({ json: tela.sessao ? { sessao: { id: orgId(9), organizacao_id: ORG, status: 'aberto', valor_abertura: 150, aberto_em: new Date(agora - 5 * 36e5).toISOString() }, movimentos: [{ id: orgId(8), tipo: 'sangria', valor: 100, motivo: 'Depósito', created_at: new Date(agora - 36e5).toISOString() }], resumo: { abertura: 150, vendas_dinheiro: 362, pix: 540.5, cartao: 418, outros: 0, sangrias: 100, reforcos: 0, dinheiro: 412, total_vendas: 1320.5, qtd_vendas: 41 } } : null })
     }

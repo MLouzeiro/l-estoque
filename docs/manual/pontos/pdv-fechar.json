@@ -2,7 +2,7 @@
  "id": "pdv-fechar",
  "grupo": "Atendimento",
  "nome": "Fechar o caixa",
- "rota": "/pdv",
+ "rota": "/caixa",
  "guia": "pdv",
  "quem": "Caixa",
  "pontos": [
