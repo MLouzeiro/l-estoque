@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T17:44:05.673Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T18:14:18.093Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -1708,7 +1708,7 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Controle a disponibilidade do QR",
-          "detalhe": "Use \"Desativar QR\" para impedir novos pedidos por uma mesa sem excluí-la. \"Novo QR\" invalida o código anterior e gera outro token."
+          "detalhe": "Use \"Desativar QR\" para impedir novos pedidos por uma mesa sem excluí-la. \"Novo QR\" invalida o código anterior e gera outro token. Cadastrar, editar, desativar, gerar novo QR e excluir mesas aparece só para o dono/gestor; o garçom vê as mesas, mostra o QR e imprime a conta."
         }
       ],
       "duvidas": [

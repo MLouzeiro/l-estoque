@@ -87,7 +87,9 @@ function linkDaMesa(empresaId, mesa) {
 }
 
 export default function MesasV2() {
-  const { empresa } = useAuth()
+  const { empresa, isOrgAdmin, isSuperAdmin } = useAuth()
+  // Garçom/equipe só vê, mostra o QR e imprime a conta; cadastrar, editar, desativar e excluir é do gestor.
+  const podeGerenciar = Boolean(isOrgAdmin || isSuperAdmin)
   const navigate = useNavigate()
   const [mesas, setMesas] = useState([])
   const [loading, setLoading] = useState(true)
@@ -368,9 +370,9 @@ export default function MesasV2() {
     >
       <TriangleAlert size={20} className="shrink-0" />
       <p className="flex-1 text-sm font-semibold">{AVISO_CATALOGO}</p>
-      <button type="button" className="btn btn-primary shrink-0" onClick={() => navigate('/pdv?config=1')}>
+      {podeGerenciar && (<button type="button" className="btn btn-primary shrink-0" onClick={() => navigate('/pdv?config=1')}>
         Ativar catálogo
-      </button>
+      </button>)}
     </div>
   )
 
@@ -400,9 +402,11 @@ export default function MesasV2() {
             >
               <Printer size={16} /> Imprimir todos os QR
             </button>
-            <button type="button" className="btn btn-primary" onClick={abrirNova}>
-              <Plus size={16} /> Nova mesa
-            </button>
+            {podeGerenciar && (
+              <button type="button" className="btn btn-primary" onClick={abrirNova}>
+                <Plus size={16} /> Nova mesa
+              </button>
+            )}
           </>
         )}
       />
@@ -478,7 +482,7 @@ export default function MesasV2() {
               ? 'Cadastre a primeira mesa para gerar o QR Code e receber pedidos direto do catálogo.'
               : 'Tente outro filtro ou termo de busca.'}
           </p>
-          {mesas.length === 0 && (
+          {mesas.length === 0 && podeGerenciar && (
             <button type="button" className="btn btn-primary mx-auto mt-4" onClick={abrirNova}>
               <Plus size={16} /> Nova mesa
             </button>
@@ -539,6 +543,7 @@ export default function MesasV2() {
                   >
                     <QrCode size={15} /> Ver QR
                   </button>
+                  {podeGerenciar && (<>
                   <button
                     type="button"
                     className="btn btn-ghost"
@@ -573,6 +578,7 @@ export default function MesasV2() {
                   >
                     <Trash2 size={15} />
                   </button>
+                  </>)}
                 </div>
               </Card>
             )
