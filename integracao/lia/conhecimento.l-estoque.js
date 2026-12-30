@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T20:05:41.857Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T20:20:29.177Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -1379,6 +1379,10 @@ window.LIA_CONHECIMENTO = {
         {
           "titulo": "Abra o Caixa no menu Atendimento",
           "detalhe": "O Caixa é uma tela própria para lanchonete e pizzaria, com o menu Caixa, Pedidos, Mesas, Estoque e Ajustes. Não precisa do módulo PDV. Com \"Imprimir comanda\" marcado, a comanda sai ao enviar o pedido para a cozinha; em \"Cupom do cliente\" escolha Comprovante ou Cupom fiscal para sair ao cobrar."
+        },
+        {
+          "titulo": "Mesas na frente de caixa",
+          "detalhe": "As mesas ficam no topo do caixa: verde está livre, âmbar tem conta aberta. Toque na mesa para ver \"Já na conta\", com Imprimir comanda, Imprimir conta (conferência, não fiscal) e Fechar conta. Com a NFC-e configurada em Notas Fiscais, o botão vira \"Fechar + cupom fiscal\"."
         },
         {
           "titulo": "Venda direta",

@@ -355,10 +355,10 @@ export default function Sistema({ telaInicial } = {}) {
   const modalidadesPdv = useMemo(() => {
     if (!foodDisponivel) return ["pdv"];
     // Sem formas configuradas: venda direta e balcão (pedido que vai para a cozinha com senha).
-    if (!foodConfigurado) return ["pdv", "consumo_local"];
+    if (!foodConfigurado) return mesas.length ? ["pdv", "consumo_local", "mesa"] : ["pdv", "consumo_local"];
     const ligadas = (foodConfig.modalidades || []).filter((m) => MODALIDADES_CAIXA.includes(m));
     return ligadas.length ? ligadas : ["pdv"];
-  }, [foodDisponivel, foodConfigurado, foodConfig]);
+  }, [foodDisponivel, foodConfigurado, foodConfig, mesas.length]);
   const contasHabilitadas = foodDisponivel && (modalidadesPdv.includes("mesa") || modalidadesPdv.includes("comanda") || contas.length > 0);
   const lancaNaConta = modalidadeLancaNaConta(modalidade);
   const pedidoDeCliente = modalidade !== "pdv";
@@ -455,8 +455,10 @@ export default function Sistema({ telaInicial } = {}) {
       : "Último pedido adicionado. Confira antes de enviar.");
   }
 
+  // As mesas ficam sempre à vista no caixa; recarrega ao entrar em "Mesa" para atualizar a situação.
+  const naMesa = modalidade === "mesa";
   useEffect(() => {
-    if (modalidade !== "mesa" || !empresa?.id) return;
+    if (!foodDisponivel || !empresa?.id) return;
     let ativo = true;
     setCarregandoMesas(true);
     listarMesas(empresa.id)
@@ -464,7 +466,18 @@ export default function Sistema({ telaInicial } = {}) {
       .catch((err) => { if (ativo) { setMesas([]); notificar("erro", err?.message || "Não foi possível carregar as mesas."); } })
       .finally(() => { if (ativo) setCarregandoMesas(false); });
     return () => { ativo = false; };
-  }, [modalidade, empresa?.id]);
+  }, [foodDisponivel, naMesa, empresa?.id]);
+
+  // Toque na mesa da faixa: passa para "Mesa" e mostra o que já foi lançado nela.
+  function escolherMesa(nome) {
+    setModalidade("mesa");
+    setMesaRef(nome);
+  }
+
+  // Comanda da mesa inteira: uma via para cada pedido já lançado.
+  async function imprimirComandasConta(conta) {
+    for (const id of conta?.venda_ids || []) await imprimirComandaPedido(id);
+  }
 
   async function salvarConfigLanchonete(config) {
     if (!podeConfigurar) throw new Error("Você não tem permissão para alterar as configurações.");
@@ -1175,8 +1188,8 @@ export default function Sistema({ telaInicial } = {}) {
 
                      <TipoPedidoBar modalidades={modalidadesPdv} valor={modalidade} onChange={setModalidade} disabled={processando} />
 
-                     {foodDisponivel && modalidade === "mesa" && (
-                         <MesasFaixa mesas={mesas} contas={contas} valor={mesaRef} onChange={setMesaRef} disabled={processando} carregando={carregandoMesas} />
+                     {foodDisponivel && modalidadesPdv.includes("mesa") && (
+                         <MesasFaixa mesas={mesas} contas={contas} valor={naMesa ? mesaRef : ""} onChange={escolherMesa} disabled={processando} carregando={carregandoMesas} />
                      )}
 
                      {foodDisponivel && (
@@ -1307,6 +1320,8 @@ export default function Sistema({ telaInicial } = {}) {
                                  carregando={carregandoVendasConta}
                                  erro={erroVendasConta}
                                  onImprimirComanda={imprimirComandaPedido}
+                                 onImprimirComandas={imprimirComandasConta}
+                                 nfceAtivo={!!nfceEmitente}
                                  onImprimirConta={(c) => setContaImprimirCaixa(c)}
                                  onFecharConta={(c) => setContaFechar(c)}
                              />
@@ -1409,6 +1424,8 @@ export default function Sistema({ telaInicial } = {}) {
                          carregando={carregandoVendasConta}
                          erro={erroVendasConta}
                          onImprimirComanda={imprimirComandaPedido}
+                         onImprimirComandas={imprimirComandasConta}
+                         nfceAtivo={!!nfceEmitente}
                          onImprimirConta={(c) => setContaImprimirCaixa(c)}
                          onFecharConta={(c) => setContaFechar(c)}
                      />

@@ -1003,6 +1003,10 @@ export const GUIAS_AUTOAJUDA = [
         detalhe: 'O Caixa é uma tela própria para lanchonete e pizzaria, com o menu Caixa, Pedidos, Mesas, Estoque e Ajustes. Não precisa do módulo PDV. Com "Imprimir comanda" marcado, a comanda sai ao enviar o pedido para a cozinha; em "Cupom do cliente" escolha Comprovante ou Cupom fiscal para sair ao cobrar.',
       },
       {
+        titulo: 'Mesas na frente de caixa',
+        detalhe: 'As mesas ficam no topo do caixa: verde está livre, âmbar tem conta aberta. Toque na mesa para ver "Já na conta", com Imprimir comanda, Imprimir conta (conferência, não fiscal) e Fechar conta. Com a NFC-e configurada em Notas Fiscais, o botão vira "Fechar + cupom fiscal".',
+      },
+      {
         titulo: 'Venda direta',
         detalhe: 'O jeito de sempre: o cliente paga e a venda é finalizada na hora. Não vai para a cozinha. Ideal para bebidas e itens prontos.',
       },

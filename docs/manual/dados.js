@@ -1445,6 +1445,10 @@ window.MANUAL = {
      "O Caixa é uma tela própria para lanchonete e pizzaria, com o menu Caixa, Pedidos, Mesas, Estoque e Ajustes. Não precisa do módulo PDV. Com \"Imprimir comanda\" marcado, a comanda sai ao enviar o pedido para a cozinha; em \"Cupom do cliente\" escolha Comprovante ou Cupom fiscal para sair ao cobrar."
     ],
     [
+     "Mesas na frente de caixa",
+     "As mesas ficam no topo do caixa: verde está livre, âmbar tem conta aberta. Toque na mesa para ver \"Já na conta\", com Imprimir comanda, Imprimir conta (conferência, não fiscal) e Fechar conta. Com a NFC-e configurada em Notas Fiscais, o botão vira \"Fechar + cupom fiscal\"."
+    ],
+    [
      "Venda direta",
      "O jeito de sempre: o cliente paga e a venda é finalizada na hora. Não vai para a cozinha. Ideal para bebidas e itens prontos."
     ],
@@ -1457,16 +1461,12 @@ window.MANUAL = {
      "Escolha a mesa ou digite o número da comanda e lance os itens quantas vezes precisar. Cada lançamento vai para a cozinha e a mesa passa a aparecer como Ocupada em Mesas & QR. No fim, feche a conta no PDV: o sistema soma tudo, recebe o pagamento e calcula o troco. A mesa volta a Livre quando o último pedido dela é finalizado."
     ],
     [
-     "Delivery",
-     "Pedidos do catálogo online com entrega seguem o fluxo de Catálogo & Pedidos: aceitar, preparar, saiu para entrega e entregue."
+     "Delivery anotado no caixa (pedido por telefone)",
+     "Na Frente de caixa, escolha Delivery. Digite o telefone e tecle Enter: se o cliente já pediu antes, o nome e o endereço aparecem e dá para \"Repetir último pedido\" (com os preços de hoje). Confira a taxa de entrega (vem da configuração e pode ser mudada no pedido). Depois: \"Cobrar agora e enviar\" (pago na hora) ou \"Enviar para a cozinha · pagar na entrega\". No pagar na entrega em dinheiro, o valor recebido vira \"troco para\" do entregador. Em Pedidos, o pedido anda até \"Saiu para entrega\" sem pagamento; na volta do entregador, toque em \"Receber pagamento\" e depois \"Confirmar entrega\"."
     ],
     [
      "Pizzaria: montador de pizza",
      "Em Ajustes do PDV → Lanchonete, escolha Tipo de loja \"Pizzaria\". Os produtos com as opções Tamanho e Sabores (modelo \"Pizza\" no cadastro do produto) aparecem no quadro \"Montar pizza\" no topo do caixa: escolha o tamanho, Inteira ou 2/3/4 sabores, os sabores (cada um mostra 1/2, 1/3...) e a borda, e toque em \"Adicionar ao pedido\". O preço segue a regra do cadastro (ex.: cobra pelo sabor mais caro) e é conferido de novo pelo servidor."
-    ],
-    [
-     "Ligue só o que sua loja usa",
-     "No botão \"Ajustes\" do PDV, o administrador da empresa escolhe o tipo de loja (Lanchonete/restaurante ou Pizzaria), a taxa de entrega padrão, quais jeitos de atender aparecem (ligue Delivery para anotar entrega no caixa), se usa senha de chamada e como a cozinha recebe os pedidos."
     ]
    ],
    "duvidas": [
@@ -1638,12 +1638,12 @@ window.MANUAL = {
    ],
    "passos": [
     [
-     "Delivery anotado no caixa (pedido por telefone)",
-     "Na Frente de caixa, escolha Delivery. Digite o telefone e tecle Enter: se o cliente já pediu antes, o nome e o endereço aparecem e dá para \"Repetir último pedido\" (com os preços de hoje). Confira a taxa de entrega (vem da configuração e pode ser mudada no pedido). Depois: \"Cobrar agora e enviar\" (pago na hora) ou \"Enviar para a cozinha · pagar na entrega\". No pagar na entrega em dinheiro, o valor recebido vira \"troco para\" do entregador. Em Pedidos, o pedido anda até \"Saiu para entrega\" sem pagamento; na volta do entregador, toque em \"Receber pagamento\" e depois \"Confirmar entrega\"."
+     "Delivery",
+     "Pedidos do catálogo online com entrega seguem o fluxo de Catálogo & Pedidos: aceitar, preparar, saiu para entrega e entregue."
     ],
     [
-     "Pizzaria: montador de pizza",
-     "Em Ajustes do PDV → Lanchonete, escolha Tipo de loja \"Pizzaria\". Os produtos com as opções Tamanho e Sabores (modelo \"Pizza\" no cadastro do produto) aparecem no quadro \"Montar pizza\" no topo do caixa: escolha o tamanho, Inteira ou 2/3/4 sabores, os sabores (cada um mostra 1/2, 1/3...) e a borda, e toque em \"Adicionar ao pedido\". O preço segue a regra do cadastro (ex.: cobra pelo sabor mais caro) e é conferido de novo pelo servidor."
+     "Delivery anotado no caixa (pedido por telefone)",
+     "Na Frente de caixa, escolha Delivery. Digite o telefone e tecle Enter: se o cliente já pediu antes, o nome e o endereço aparecem e dá para \"Repetir último pedido\" (com os preços de hoje). Confira a taxa de entrega (vem da configuração e pode ser mudada no pedido). Depois: \"Cobrar agora e enviar\" (pago na hora) ou \"Enviar para a cozinha · pagar na entrega\". No pagar na entrega em dinheiro, o valor recebido vira \"troco para\" do entregador. Em Pedidos, o pedido anda até \"Saiu para entrega\" sem pagamento; na volta do entregador, toque em \"Receber pagamento\" e depois \"Confirmar entrega\"."
     ]
    ],
    "duvidas": [],

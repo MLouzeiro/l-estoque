@@ -9,7 +9,7 @@ const fmtBRL = (valor) => Number(valor || 0).toLocaleString("pt-BR", { style: "c
  * "Já na conta": pedidos já lançados na mesa/comanda escolhida no caixa, ao lado do novo lançamento.
  * Imprime a comanda de cada pedido, a conferência da conta e abre o fechamento.
  */
-export default function ContaAbertaPainel({ conta, vendas = [], carregando = false, erro = "", onImprimirComanda, onImprimirConta, onFecharConta, className = "" }) {
+export default function ContaAbertaPainel({ conta, vendas = [], carregando = false, erro = "", onImprimirComanda, onImprimirComandas, onImprimirConta, onFecharConta, nfceAtivo = false, className = "" }) {
   const pedidos = useMemo(() => agruparPedidosConta(vendas), [vendas]);
   if (!conta) return null;
   const qtd = Number(conta.pedidos || pedidos.length || 0);
@@ -64,6 +64,15 @@ export default function ContaAbertaPainel({ conta, vendas = [], carregando = fal
       </div>
 
       <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-slate-200 p-3 dark:border-slate-800">
+        {onImprimirComandas && (
+          <button
+            type="button"
+            onClick={() => onImprimirComandas(conta)}
+            className="col-span-2 flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-300 text-xs font-black text-slate-800 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-50 dark:hover:bg-slate-800"
+          >
+            <Printer size={15} aria-hidden="true" /> Imprimir comanda
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onImprimirConta?.(conta)}
@@ -77,8 +86,11 @@ export default function ContaAbertaPainel({ conta, vendas = [], carregando = fal
           onClick={() => onFecharConta?.(conta)}
           className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-500/60 text-xs font-black text-amber-800 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-500/10"
         >
-          <CheckCircle size={15} aria-hidden="true" /> Fechar conta
+          <CheckCircle size={15} aria-hidden="true" /> {nfceAtivo ? "Fechar + cupom fiscal" : "Fechar conta"}
         </button>
+        {!nfceAtivo && (
+          <p className="col-span-2 text-center text-[11px] text-slate-500 dark:text-slate-400">Cupom fiscal: configure em Notas Fiscais → NFC-e.</p>
+        )}
       </div>
     </section>
   );
