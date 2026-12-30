@@ -96,7 +96,7 @@ export function adaptarFinanceiroParaSaude(fin, { de, ate } = {}) {
     espaco: {
       id: `empresa:${fin?.resumo?.organizacao_id || 'financeiro'}`,
       tipo: 'empresarial',
-      nome: 'Empresa (Louzeiro TI)',
+      nome: 'Empresa',
       renda_referencia: entradaMes,
     },
   }

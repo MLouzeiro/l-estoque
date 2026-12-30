@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MODULOS_ADMIN, listarPlanosAdmin, listarPrecosModulos } from '../adminService'
+import { MODULOS_ADMIN, listarPrecosModulos } from '../adminService'
+import { PLANOS_VENDA } from '../cobranca'
+import { listarPlanosVenda } from '../cobrancaService'
+import VitrineSistemas from './VitrineSistemas'
 import { calcularMensalidade } from '../precificacao'
 import MarcaDesenvolvedor from '../../../components/marca/MarcaDesenvolvedor'
 import FluxoLoja from '../../../components/v2/FluxoLoja'
@@ -20,16 +23,15 @@ const DESCRICOES = {
 
 // Página pública da raiz "/" para quem não está logado.
 export default function Apresentacao() {
-  const [planos, setPlanos] = useState([])
+  const [planos, setPlanos] = useState(PLANOS_VENDA)
   const [precos, setPrecos] = useState([])
   const [escolhidos, setEscolhidos] = useState(['pdv', 'estoque'])
 
   useEffect(() => {
-    listarPlanosAdmin().then((l) => setPlanos(l.filter((p) => p.ativo !== false))).catch(() => {})
+    listarPlanosVenda().then(setPlanos).catch(() => {})
     listarPrecosModulos().then((l) => setPrecos(l.some((p) => p.semTabela) ? [] : l)).catch(() => {})
   }, [])
 
-  const pacotes = planos.filter((p) => p.slug !== 'personalizado' && p.valor_mensal > 0)
   const temPersonalizado = precos.length > 0
   const simulado = calcularMensalidade({ plano: null, modulos: escolhidos, precos })
   const alternar = (id) => setEscolhidos((l) => (l.includes(id) ? l.filter((m) => m !== id) : [...l, id]))
@@ -43,6 +45,7 @@ export default function Apresentacao() {
           <div className="brand-name">L-ESTOQUE <span>PRO</span></div>
         </div>
         <nav style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <a className="btn btn-ghost" href="#sistemas">Sistemas</a>
           <a className="btn btn-ghost" href="#como-funciona">Como funciona</a>
           <a className="btn btn-ghost" href="#modulos">Módulos</a>
           <a className="btn btn-ghost" href="#planos">Planos</a>
@@ -58,7 +61,8 @@ export default function Apresentacao() {
             Para lojas, lanchonetes, prestadores de serviço e oficinas. Você contrata só os módulos que usa e a equipe acessa de qualquer lugar.
           </p>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <Link className="btn btn-primary" to="/quero-assinar" style={{ padding: '14px 20px' }}>Quero assinar</Link>
+            <Link className="btn btn-primary" to="/quero-assinar" style={{ padding: '14px 20px' }}>Testar 7 dias grátis</Link>
+            <a className="btn btn-ghost" href="#sistemas" style={{ padding: '14px 20px' }}>Ver as telas</a>
             <Link className="btn btn-ghost" to="/login" style={{ padding: '14px 20px' }}>Já sou cliente</Link>
           </div>
         </div>
@@ -79,6 +83,8 @@ export default function Apresentacao() {
           <small style={{ color: 'var(--muted)' }}>Ilustração com dados de exemplo</small>
         </div>
       </section>
+
+      <VitrineSistemas planos={planos} />
 
       <section id="como-funciona" style={{ padding: '24px max(4vw,16px) 8px', maxWidth: 1240, margin: '0 auto' }}>
         <FluxoLoja
@@ -104,15 +110,17 @@ export default function Apresentacao() {
       <section id="planos" style={{ padding: '40px max(4vw,16px) 56px', maxWidth: 1240, margin: '0 auto' }}>
         <h2 style={{ fontSize: 32, margin: '0 0 20px' }}>Planos</h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 14 }}>
-          {pacotes.map((p) => (
-            <div key={p.id} className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {planos.map((p) => (
+            <div key={p.slug} className="card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10, border: p.destaque ? '2px solid #8b5cf6' : undefined }}>
+              {p.destaque && <span className="chip" style={{ alignSelf: 'flex-start', fontSize: 11, fontWeight: 800 }}>MAIS ESCOLHIDO</span>}
               <b style={{ fontSize: 20 }}>{p.nome}</b>
-              {p.descricao && <span style={{ color: 'var(--muted)' }}>{p.descricao}</span>}
-              <div style={{ fontSize: 28, fontWeight: 800 }}>{brl(p.valor_mensal)}<small style={{ fontSize: 14, color: 'var(--muted)' }}>/mês</small></div>
+              <span style={{ color: 'var(--muted)' }}>{p.publico}</span>
+              <div style={{ fontSize: 28, fontWeight: 800 }}>{brl(p.valor)}<small style={{ fontSize: 14, color: 'var(--muted)' }}>/mês</small></div>
+              <small style={{ color: 'var(--muted)' }}>ou {brl(p.valorAnual ?? p.valor * 10)}/ano (2 meses grátis)</small>
               <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--muted)' }}>
-                {p.modulos.filter((m) => m !== 'dashboard').map((m) => <li key={m}>{MODULOS_ADMIN.find((x) => x.id === m)?.label || m}</li>)}
+                {p.itens.map((i) => <li key={i}>{i}</li>)}
               </ul>
-              <Link className="btn btn-primary" to="/quero-assinar" style={{ marginTop: 'auto', justifyContent: 'center' }}>Quero este</Link>
+              <Link className="btn btn-primary" to={'/quero-assinar?plano=' + p.slug} style={{ marginTop: 'auto', justifyContent: 'center' }}>Testar 7 dias grátis</Link>
             </div>
           ))}
           {temPersonalizado && (
@@ -131,9 +139,6 @@ export default function Apresentacao() {
               <div style={{ fontSize: 28, fontWeight: 800 }}>{brl(simulado.total)}<small style={{ fontSize: 14, color: 'var(--muted)' }}>/mês</small></div>
               <Link className="btn btn-primary" to="/quero-assinar" style={{ marginTop: 'auto', justifyContent: 'center' }}>Quero assim</Link>
             </div>
-          )}
-          {pacotes.length === 0 && !temPersonalizado && (
-            <div className="card" style={{ padding: 18 }}>Fale com a gente para montar o plano ideal. <Link to="/quero-assinar">Quero assinar</Link></div>
           )}
         </div>
       </section>

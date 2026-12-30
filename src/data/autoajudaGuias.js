@@ -1352,7 +1352,7 @@ export const GUIAS_AUTOAJUDA = [
     subtitulo: 'Empresas, uso e alertas, cobrança das mensalidades, teste grátis de 7 dias, módulos contratados, usuários e cadastro de novos clientes',
     resumo:
       'Só o usuário Super Admin vê esta tela. Nela você cria e edita empresas, escolhe os módulos contratados, cria usuários com cargo e permissões e acompanha quem pediu para assinar pela página pública Quero assinar.',
-    palavrasChave: ['admin', 'super admin', 'empresa', 'cliente', 'modulos', 'usuario', 'permissao', 'adesao', 'assinar', 'lead', 'plano', 'personalizado', 'preco', 'mensalidade', 'apresentacao', 'uso', 'usabilidade', 'engajamento', 'churn', 'cancelamento', 'parou de usar', 'alertas', 'retencao', 'teste', 'trial', 'periodo de teste', 'gratis', '7 dias', 'visitas', 'analytics', 'cobranca', 'pagamento', 'pagou', 'adimplencia', 'inadimplencia', 'atraso', 'em dia', 'boleto', 'pix', 'lembrete', 'ranking', 'assinantes', 'bloqueio'],
+    palavrasChave: ['admin', 'super admin', 'empresa', 'cliente', 'modulos', 'usuario', 'permissao', 'adesao', 'assinar', 'lead', 'plano', 'personalizado', 'preco', 'mensalidade', 'apresentacao', 'uso', 'usabilidade', 'engajamento', 'churn', 'cancelamento', 'parou de usar', 'alertas', 'retencao', 'teste', 'trial', 'periodo de teste', 'gratis', '7 dias', 'visitas', 'analytics', 'cobranca', 'pagamento', 'pagou', 'vitrine', 'pagina inicial', 'divulgar', 'telas', 'link do sistema', 'adimplencia', 'inadimplencia', 'atraso', 'em dia', 'boleto', 'pix', 'lembrete', 'ranking', 'assinantes', 'bloqueio'],
     prints: [
       {
         src: '/ajuda/prints/quero-assinar.png',
@@ -1362,7 +1362,7 @@ export const GUIAS_AUTOAJUDA = [
       {
         src: '/ajuda/prints/apresentacao.png',
         titulo: 'Página de apresentação',
-        legenda: 'Quem abre o endereço do sistema sem estar logado vê os módulos, os planos e o botão Quero assinar.',
+        legenda: 'Quem abre o endereço sem estar logado vê a vitrine "Veja cada sistema por dentro" (Pizzaria, Lanchonete, Confeitaria, Mercado e loja, Estoque, Financeiro, Serviços), como a loja funciona e os 5 planos.',
       },
     ],
     passos: [
@@ -1385,6 +1385,10 @@ export const GUIAS_AUTOAJUDA = [
       {
         titulo: 'Liberar teste grátis de 7 dias',
         detalhe: 'Na empresa (lápis → Dados e plano), use "Liberar teste de 7 dias" no bloco Período de teste: todos os módulos ficam liberados até o fim do sétimo dia, contando hoje. Ao criar uma empresa você também pode marcar "Começar com teste grátis de 7 dias" (já vem marcado quando a empresa vem de uma solicitação de adesão). Quando o prazo acaba, a empresa volta sozinha para os módulos marcados na aba Módulos. Use "Renovar por 7 dias" ou "Encerrar teste" quando precisar. O cartão Em teste mostra quantas empresas estão testando, e Uso e alertas avisa 2 dias antes do fim e quando o teste termina.',
+      },
+      {
+        titulo: 'Divulgar a página inicial e cada sistema',
+        detalhe: 'O endereço principal do sistema (sem login) é a página de vendas. Em "Veja cada sistema por dentro" o visitante escolhe Pizzaria, Lanchonete e restaurante, Confeitaria e encomendas, Mercado e loja, Estoque, Financeiro ou Serviços (OS, CRM e contratos) e vê o que o sistema faz, o preço do plano e as telas reais com dados de exemplo: use as setas, toque nas miniaturas ou em "ampliar" para ver em tela cheia. O botão "Testar 7 dias grátis" já abre o cadastro com o plano certo. Para mandar um sistema direto, use o link com #sistema- e o nome: por exemplo /#sistema-pizzaria, /#sistema-financeiro, /#sistema-varejo, /#sistema-servicos.',
       },
       {
         titulo: 'Cliente se cadastra sozinho em /quero-assinar',

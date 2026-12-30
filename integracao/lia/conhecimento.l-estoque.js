@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-29T18:22:06.770Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T12:07:28.529Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -1759,7 +1759,16 @@ window.LIA_CONHECIMENTO = {
         "assinatura",
         "plano",
         "senha",
-        "configuracao"
+        "configuracao",
+        "mensalidade",
+        "pagar",
+        "pix",
+        "boleto",
+        "atraso",
+        "bloqueado",
+        "bloqueio",
+        "vencimento",
+        "comprovante"
       ],
       "prints": [
         {
@@ -1776,6 +1785,14 @@ window.LIA_CONHECIMENTO = {
         {
           "titulo": "Gerencie seu plano em Assinatura",
           "detalhe": "Confira os recursos ativos, faturas e opções de upgrade."
+        },
+        {
+          "titulo": "Pague a mensalidade pelo aviso no topo",
+          "detalhe": "O dono (Administrador) vê um aviso no topo das telas: azul alguns dias antes do vencimento, amarelo no dia e vermelho quando atrasa (o vermelho não some). Toque em \"Pagar agora\" para ver o valor, o QR Code Pix e o Pix copia e cola. Depois de pagar, use \"Já paguei · enviar comprovante\" para mandar o comprovante pelo WhatsApp; o aviso some quando o pagamento é confirmado. Funcionários não veem o aviso."
+        },
+        {
+          "titulo": "Se o acesso foi pausado por atraso",
+          "detalhe": "Depois do prazo de atraso (padrão 10 dias) o sistema mostra a tela de acesso pausado. O dono vê os dias de atraso, o total em aberto e o botão \"Pagar com Pix\"; os dados não são apagados e o acesso volta assim que o pagamento é confirmado."
         }
       ],
       "duvidas": [
@@ -1786,6 +1803,10 @@ window.LIA_CONHECIMENTO = {
         {
           "pergunta": "Como sei quais módulos cada cliente contratou?",
           "resposta": "No Super Admin, cada empresa mostra o plano atual e a lista completa de módulos adquiridos. O status da assinatura (Ativo, Atrasado ou Suspenso) aparece na mesma linha."
+        },
+        {
+          "pergunta": "Paguei a mensalidade e o aviso continua. O que faço?",
+          "resposta": "O pagamento por Pix é conferido pelo atendimento. Envie o comprovante pelo botão \"Já paguei · enviar comprovante\"; quando o pagamento é lançado, o aviso some no próximo acesso (saia e entre de novo ou recarregue a página)."
         }
       ]
     },
@@ -1800,7 +1821,7 @@ window.LIA_CONHECIMENTO = {
         "/admin/empresas"
       ],
       "titulo": "Super Admin & novos clientes",
-      "subtitulo": "Empresas, uso e alertas, teste grátis de 7 dias, módulos contratados, usuários e solicitações de adesão",
+      "subtitulo": "Empresas, uso e alertas, cobrança das mensalidades, teste grátis de 7 dias, módulos contratados, usuários e cadastro de novos clientes",
       "resumo": "Só o usuário Super Admin vê esta tela. Nela você cria e edita empresas, escolhe os módulos contratados, cria usuários com cargo e permissões e acompanha quem pediu para assinar pela página pública Quero assinar.",
       "palavrasChave": [
         "admin",
@@ -1832,18 +1853,36 @@ window.LIA_CONHECIMENTO = {
         "gratis",
         "7 dias",
         "visitas",
-        "analytics"
+        "analytics",
+        "cobranca",
+        "pagamento",
+        "pagou",
+        "vitrine",
+        "pagina inicial",
+        "divulgar",
+        "telas",
+        "link do sistema",
+        "adimplencia",
+        "inadimplencia",
+        "atraso",
+        "em dia",
+        "boleto",
+        "pix",
+        "lembrete",
+        "ranking",
+        "assinantes",
+        "bloqueio"
       ],
       "prints": [
         {
           "src": "/ajuda/prints/quero-assinar.png",
           "titulo": "Página pública Quero assinar",
-          "legenda": "O interessado preenche os dados e os módulos desejados; o pedido aparece em Super Admin → Solicitações de adesão."
+          "legenda": "O cliente escolhe um dos 5 planos, cria a conta e entra na hora com 7 dias grátis; a primeira mensalidade vence no fim do teste."
         },
         {
           "src": "/ajuda/prints/apresentacao.png",
           "titulo": "Página de apresentação",
-          "legenda": "Quem abre o endereço do sistema sem estar logado vê os módulos, os planos e o botão Quero assinar."
+          "legenda": "Quem abre o endereço sem estar logado vê a vitrine \"Veja cada sistema por dentro\" (Pizzaria, Lanchonete, Confeitaria, Mercado e loja, Estoque, Financeiro, Serviços), como a loja funciona e os 5 planos."
         }
       ],
       "passos": [
@@ -1861,15 +1900,27 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Acompanhar o uso das empresas",
-          "detalhe": "O Super Admin abre na aba Uso e alertas (a primeira das abas no topo: Uso e alertas, Empresas, Solicitações de adesão, Planos e preços; o número vermelho ao lado é a quantidade de alertas que pedem ação). A barra colorida \"Saúde da base de clientes\" mostra a distribuição das empresas; toque numa cor, na legenda ou num cartão para filtrar a tabela, e escolha a ordem (precisam de atenção primeiro, maior engajamento, atividade mais recente, mais registros ou nome). Com \"Atualizar sozinho a cada minuto\" ligado, os números se renovam enquanto a tela está aberta. Veja quantas empresas estão Ativas (uso nos últimos 7 dias), Esfriando (8 a 14 dias), Em risco (até 30), Paradas (mais de 30) ou que Nunca usaram. O quadro \"O que está sendo usado\" mostra quantas empresas usaram cada módulo em 30 dias sobre as que contratam. Em \"Alertas e o que fazer\", cada alerta traz as estratégias de ação e os botões Chamar no WhatsApp e Abrir empresa. Na tabela Uso por empresa, clique numa linha para ver a atividade por área, o último login e as estratégias. Precisa da migration 038."
+          "detalhe": "O Super Admin abre na aba Uso e alertas (a primeira das abas no topo: Uso e alertas, Empresas, Solicitações de adesão, Planos e preços, Cobrança; o número vermelho ao lado é a quantidade de alertas que pedem ação). A barra colorida \"Saúde da base de clientes\" mostra a distribuição das empresas; toque numa cor, na legenda ou num cartão para filtrar a tabela, e escolha a ordem (precisam de atenção primeiro, maior engajamento, atividade mais recente, mais registros ou nome). Com \"Atualizar sozinho a cada minuto\" ligado, os números se renovam enquanto a tela está aberta. Veja quantas empresas estão Ativas (uso nos últimos 7 dias), Esfriando (8 a 14 dias), Em risco (até 30), Paradas (mais de 30) ou que Nunca usaram. O quadro \"O que está sendo usado\" mostra quantas empresas usaram cada módulo em 30 dias sobre as que contratam. Em \"Alertas e o que fazer\", cada alerta traz as estratégias de ação e os botões Chamar no WhatsApp e Abrir empresa. Na tabela Uso por empresa, clique numa linha para ver a atividade por área, o último login e as estratégias. Precisa da migration 038."
         },
         {
           "titulo": "Liberar teste grátis de 7 dias",
           "detalhe": "Na empresa (lápis → Dados e plano), use \"Liberar teste de 7 dias\" no bloco Período de teste: todos os módulos ficam liberados até o fim do sétimo dia, contando hoje. Ao criar uma empresa você também pode marcar \"Começar com teste grátis de 7 dias\" (já vem marcado quando a empresa vem de uma solicitação de adesão). Quando o prazo acaba, a empresa volta sozinha para os módulos marcados na aba Módulos. Use \"Renovar por 7 dias\" ou \"Encerrar teste\" quando precisar. O cartão Em teste mostra quantas empresas estão testando, e Uso e alertas avisa 2 dias antes do fim e quando o teste termina."
         },
         {
-          "titulo": "Ver quem quer assinar",
-          "detalhe": "Divulgue o link /quero-assinar (também aparece no login como \"Ainda não é cliente? Quero assinar\"). Cada pedido entra em Solicitações de adesão; mude o status para Em contato e, quando fechar, clique em Criar empresa: o e-mail vira convite de Administrador."
+          "titulo": "Divulgar a página inicial e cada sistema",
+          "detalhe": "O endereço principal do sistema (sem login) é a página de vendas. Em \"Veja cada sistema por dentro\" o visitante escolhe Pizzaria, Lanchonete e restaurante, Confeitaria e encomendas, Mercado e loja, Estoque, Financeiro ou Serviços (OS, CRM e contratos) e vê o que o sistema faz, o preço do plano e as telas reais com dados de exemplo: use as setas, toque nas miniaturas ou em \"ampliar\" para ver em tela cheia. O botão \"Testar 7 dias grátis\" já abre o cadastro com o plano certo. Para mandar um sistema direto, use o link com #sistema- e o nome: por exemplo /#sistema-pizzaria, /#sistema-financeiro, /#sistema-varejo, /#sistema-servicos."
+        },
+        {
+          "titulo": "Cliente se cadastra sozinho em /quero-assinar",
+          "detalhe": "Divulgue o link /quero-assinar (também aparece no login como \"Ainda não é cliente? Quero assinar\"). O cliente escolhe o plano (Estoque R$ 49,90, Financeiro R$ 59,90, Varejo R$ 89,90, Food R$ 149,90 ou Completo R$ 229,90 por mês; anual = 10 mensalidades), informa nome, WhatsApp, e-mail, empresa, CPF/CNPJ opcional e senha, e entra na hora como Administrador da nova empresa, com 7 dias grátis e todos os módulos liberados. A primeira mensalidade já fica criada com vencimento no último dia do teste. Se o Supabase pedir confirmação de e-mail, a empresa é criada no primeiro login. Quem já tem conta e ainda não tem empresa vê só os campos da empresa. Pedidos antigos continuam em Solicitações de adesão. Precisa da migration 046."
+        },
+        {
+          "titulo": "Cobrar as mensalidades (aba Cobrança)",
+          "detalhe": "Na aba Cobrança (o número vermelho é a quantidade de assinantes em atraso) os cartões mostram a receita do mês (recebido e o que falta), assinantes, empresas em teste grátis (e quantas acabam em 7 dias), em dia, vence em breve e em atraso (com valor e bloqueadas). Use as setas para trocar o mês e os filtros Todas, Em atraso, Vence em breve, Em aberto, Pagas e Em teste. Em cada mensalidade: \"Lembrar\" abre o WhatsApp do cliente com a mensagem pronta, \"Pagou\" lança o pagamento (valor, data, forma e observação: a empresa sai do teste ou da suspensão) e \"Cancelar\" pede o motivo. \"Gerar mensalidades\" mostra as empresas ativas fora do teste ainda sem mensalidade no mês, com o valor do plano + módulos avulsos (ou o valor fixo negociado); desmarque quem não deve ser cobrado e confirme. Ao lado ficam o ranking de quem mais pagou em 12 meses, os mais pontuais e a régua de lembretes."
+        },
+        {
+          "titulo": "Configurar Pix, prazos e WhatsApp da cobrança",
+          "detalhe": "Em Cobrança → \"Configurar cobrança\" defina quantos dias antes avisar (padrão 5), depois de quantos dias de atraso bloquear (padrão 10), o dia do vencimento (1 a 28), a chave Pix da plataforma com tipo, titular e cidade (vira o QR Code e o copia e cola no aviso do cliente) e o WhatsApp de atendimento. O boleto automático pela Asaas entra quando a conta for conectada; até lá o cliente paga pelo Pix e você confirma em \"Pagou\"."
         }
       ],
       "duvidas": [
@@ -1892,6 +1943,18 @@ window.LIA_CONHECIMENTO = {
         {
           "pergunta": "Como vejo quantas pessoas visitaram a página?",
           "resposta": "As visitas ficam no Vercel Web Analytics (painel da Vercel → projeto l-sistema → Analytics): visitantes, páginas mais vistas, origem e os parâmetros utm_ da landing. É preciso ligar o Web Analytics uma vez no painel da Vercel. O sistema não envia ids de pedido, tokens de mesa ou de assinatura. As visitas não são identificadas: para saber quem é, use as Solicitações de adesão."
+        },
+        {
+          "pergunta": "Quem está em dia e quem está atrasado?",
+          "resposta": "Em Super Admin → Cobrança. Cada mensalidade aparece como Vence em X dias, Vence hoje, Atrasada (com os dias), Bloqueada (passou do prazo de bloqueio), Paga (com data e forma) ou Cancelada; empresas no teste grátis aparecem como Em teste. O filtro Em atraso lista só quem deve, e o botão Lembrar manda a cobrança pelo WhatsApp."
+        },
+        {
+          "pergunta": "O cliente atrasou. Quando o sistema bloqueia?",
+          "resposta": "O dono vê o aviso vermelho desde o primeiro dia de atraso, com quantos dias faltam para pausar. Ao chegar no prazo de bloqueio (padrão 10 dias), a empresa vê a tela de acesso pausado com o Pix para pagar. Lance o pagamento em \"Pagou\" e o acesso volta no próximo login. O Super Admin nunca é bloqueado."
+        },
+        {
+          "pergunta": "Dá para emitir boleto?",
+          "resposta": "Ainda não automaticamente: a integração com a Asaas (boleto e Pix com baixa sozinha) entra quando a conta Asaas for criada e a chave ficar guardada no servidor (variável na Vercel, nunca no navegador). Hoje o cliente paga pelo Pix do aviso e você registra em \"Pagou\", podendo escolher a forma Boleto se receber assim."
         },
         {
           "pergunta": "O Super Admin vê todos os módulos?",

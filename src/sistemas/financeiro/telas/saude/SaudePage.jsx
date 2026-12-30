@@ -34,7 +34,7 @@ const ABAS = [
 const AMBIENTES = [
   { id: 'pessoal', label: 'Pessoal' },
   { id: 'familiar', label: 'Familiar' },
-  { id: 'empresarial', label: 'Empresa (Louzeiro TI)' },
+  { id: 'empresarial', label: 'Empresa' },
 ]
 const LS_KEY = 'saude_espaco_ativo'
 
@@ -161,7 +161,7 @@ export default function SaudePage() {
       <div className="tabs" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
         {AMBIENTES.map((a) => (
           <button key={a.id} className={`btn btn-sm ${ambiente === a.id ? 'btn-primary' : 'btn-ghost'}`}
-            onClick={() => setAmb(a.id)}>{a.label}</button>
+            onClick={() => setAmb(a.id)}>{a.id === 'empresarial' && organizacao?.nome ? `Empresa (${organizacao.nome})` : a.label}</button>
         ))}
       </div>
 
