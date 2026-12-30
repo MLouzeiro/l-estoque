@@ -10,7 +10,7 @@ import {
   CheckCircle, AlertTriangle, DollarSign, Settings,
   Store, BarChart2, ShoppingCart, Send, Bell, Clock,
   Banknote, CreditCard, Wallet, ReceiptText, Minus, ScanLine,
-  Tag, Loader2, ShoppingBag, ChevronRight, Printer
+  Tag, Loader2, ShoppingBag, ChevronRight, Printer, PanelLeftClose, PanelLeftOpen, UtensilsCrossed
 } from "lucide-react";
 import { ModalEmitirNfse, EmitirNfceModal } from "../../financeiro";
 import { emitenteNfceAtivo } from "../../financeiro/regras";
@@ -52,8 +52,9 @@ import {
   listarContasAbertas,
   fecharConta,
   obterPedidosConta,
+  obterPedidoCozinha,
 } from "../../../services/pedidoService";
-import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, montarResumoConta, imprimirConta, SenhaChamadaModal, ContasAbertasDrawer, ImprimirContaModal, ConfigLanchonete, numeroPedido, MontadorPizza, ClienteDelivery, ehProdutoPizza, normalizarTaxaEntrega, totalComTaxa, validarClienteDelivery, itensParaRepetir, PainelOpcoesInline, CupomClienteSeletor, cupomEfetivo, lerCupomSalvo, salvarCupom, montarComprovanteVenda } from "../../lanchonete";
+import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, montarResumoConta, imprimirConta, SenhaChamadaModal, ContasAbertasDrawer, ImprimirContaModal, FecharContaModal, MesasFaixa, ContaAbertaPainel, imprimirPedido, ConfigLanchonete, numeroPedido, MontadorPizza, ClienteDelivery, ehProdutoPizza, normalizarTaxaEntrega, totalComTaxa, validarClienteDelivery, itensParaRepetir, PainelOpcoesInline, CupomClienteSeletor, cupomEfetivo, lerCupomSalvo, salvarCupom, montarComprovanteVenda } from "../../lanchonete";
 import { obterFoodConfig, salvarFoodConfig } from "../../../services/empresaService";
 import CalculadoraTroco from "../../../components/pagamento/CalculadoraTroco";
 import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../../../utils/pix";
@@ -176,6 +177,23 @@ export default function Sistema() {
   const [contas, setContas] = useState([]);
   const [contasOpen, setContasOpen] = useState(false);
   const [contaImprimirCaixa, setContaImprimirCaixa] = useState(null);
+  // Caixa novo: menu lateral escondível, cardápio que abre/fecha e itens já lançados na conta ao lado.
+  const [menuOculto, setMenuOculto] = useState(() => { try { return localStorage.getItem("pdv_menu_oculto") === "1"; } catch { return false; } });
+  const [catalogoAberto, setCatalogoAberto] = useState(false);
+  const [imprimirComanda, setImprimirComanda] = useState(() => { try { return localStorage.getItem("pdv_imprimir_comanda") !== "0"; } catch { return true; } });
+  const [vendasConta, setVendasConta] = useState([]);
+  const [carregandoVendasConta, setCarregandoVendasConta] = useState(false);
+  const [erroVendasConta, setErroVendasConta] = useState("");
+  const [contaFechar, setContaFechar] = useState(null);
+  const [fechandoConta, setFechandoConta] = useState(false);
+
+  function alternarMenu() {
+    setMenuOculto((v) => { const novo = !v; try { localStorage.setItem("pdv_menu_oculto", novo ? "1" : "0"); } catch { /* sem localStorage */ } return novo; });
+  }
+  function alternarImprimirComanda(valor) {
+    setImprimirComanda(valor);
+    try { localStorage.setItem("pdv_imprimir_comanda", valor ? "1" : "0"); } catch { /* sem localStorage */ }
+  }
   const [carregandoContas, setCarregandoContas] = useState(false);
   const [erroContas, setErroContas] = useState("");
   const [senhaInfo, setSenhaInfo] = useState(null);
@@ -341,6 +359,20 @@ export default function Sistema() {
     if (!ref) return null;
     return contas.find((c) => c.tipo === modalidade && String(c.ref).trim().toLowerCase() === ref.toLowerCase()) || null;
   }, [contas, modalidade, mesaRef, comandaRef]);
+  const catalogoVisivel = !foodDisponivel || catalogoAberto;
+  const chaveContaCaixa = contaDaRefCaixa ? `${contaDaRefCaixa.tipo}:${contaDaRefCaixa.ref}:${(contaDaRefCaixa.venda_ids || []).join(",")}` : "";
+  useEffect(() => {
+    if (!chaveContaCaixa || !empresa?.id) { setVendasConta([]); setErroVendasConta(""); return undefined; }
+    let ativo = true;
+    setCarregandoVendasConta(true);
+    setErroVendasConta("");
+    obterPedidosConta(empresa.id, contaDaRefCaixa.venda_ids)
+      .then((v) => { if (ativo) setVendasConta(v); })
+      .catch((e) => { if (ativo) setErroVendasConta(e?.message || "Não foi possível carregar os itens da conta."); })
+      .finally(() => { if (ativo) setCarregandoVendasConta(false); });
+    return () => { ativo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveContaCaixa, empresa?.id]);
   useEffect(() => {
     if ((modalidade === "mesa" || modalidade === "comanda") && empresa?.id) carregarContas(empresa.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -448,6 +480,27 @@ export default function Sistema() {
     emitenteNfceAtivo(empresa.id).then((e) => { if (ativo) setNfceEmitente(e); });
     return () => { ativo = false; };
   }, [empresa?.id]);
+
+  async function imprimirComandaPedido(vendaId) {
+    try {
+      const pedido = await obterPedidoCozinha(vendaId);
+      if (!pedido) throw new Error("Pedido não encontrado.");
+      await imprimirPedido(pedido, { empresa: empresa?.nome || "" });
+    } catch (e) {
+      notificar("erro", e?.message || "Não foi possível imprimir a comanda.");
+    }
+  }
+
+  async function confirmarFecharContaCaixa(pagamento) {
+    if (!contaFechar) return;
+    setFechandoConta(true);
+    try {
+      const ok = await fecharContaAberta(contaFechar, pagamento);
+      if (ok !== false) setContaFechar(null);
+    } finally {
+      setFechandoConta(false);
+    }
+  }
 
   async function fecharContaAberta(conta, { formaPagamento, valorRecebido: recebido, imprimirComprovante = false }) {
     try {
@@ -665,8 +718,8 @@ export default function Sistema() {
       if (tela !== 'pdv') return;
       if (e.key === 'F2') {
         e.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
+        setCatalogoAberto(true);
+        setTimeout(() => { searchInputRef.current?.focus(); searchInputRef.current?.select(); }, 0);
       }
       if (e.key === 'F3') {
         e.preventDefault();
@@ -862,6 +915,8 @@ export default function Sistema() {
         await carregarDados();
         carregarContas();
       } else if (lancaNaConta) {
+        if (imprimirComanda) imprimirComandaPedido(vendaId);
+        carregarContas();
         const ref = modalidade === "mesa" ? mesaRef : String(comandaRef).trim();
         setComandaRef("");
         setSenhaInfo({
@@ -917,6 +972,7 @@ export default function Sistema() {
       <BarraTelaCheia titulo="Ponto de venda" />
 
       {/* MENU LATERAL COMPACTO */}
+      {!menuOculto && (
       <aside className="fixed left-0 top-12 bottom-0 z-40 max-md:hidden w-[76px] flex-col items-center gap-2 border-r border-slate-200 bg-white py-4 dark:border-slate-800/80 dark:bg-[#0b111b] md:flex">
         {NAV_ITENS.map((itemNav) => {
           const { id, label, Icone } = itemNav;
@@ -957,8 +1013,10 @@ export default function Sistema() {
           </button>
         )}
       </aside>
+      )}
 
       {/* NAVEGAÇÃO INFERIOR (MOBILE) */}
+      {!menuOculto && (
       <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-slate-800/80 dark:bg-[#0b111b]/95">
         {NAV_ITENS.map((itemNav) => {
           const { id, label, Icone } = itemNav;
@@ -992,8 +1050,9 @@ export default function Sistema() {
           Ajustes
         </button>
       </nav>
+      )}
 
-      <div className="pb-20 pt-12 md:pb-0 md:pl-[76px]">
+      <div className={menuOculto ? "pt-12" : "pb-20 pt-12 md:pb-0 md:pl-[76px]"}>
 
       {/* --- TELA 1: DASHBOARD --- */}
       {tela === 'dashboard' && (
@@ -1061,13 +1120,24 @@ export default function Sistema() {
 
       {/* --- TELA 2: PDV (FRENTE DE CAIXA) --- */}
       {tela === 'pdv' && (
-         <div className="flex h-auto flex-col lg:h-[calc(100vh-3rem)] lg:flex-row lg:overflow-hidden">
-             <section className="flex min-w-0 flex-1 flex-col">
+         <div className={`flex flex-col overflow-hidden lg:flex-row ${menuOculto ? "h-[calc(100dvh-3rem)]" : "h-[calc(100dvh-8rem)] md:h-[calc(100dvh-3rem)]"}`}>
+             <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto lg:overflow-hidden">
                  <div className="border-b border-slate-200 bg-white px-4 py-4 dark:border-slate-800/80 dark:bg-[#0b111b] md:px-6">
-                     <div className="flex items-center justify-between gap-4">
-                         <div>
-                             <p className="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">Ponto de venda</p>
-                             <h1 className="mt-0.5 text-2xl font-black tracking-tight text-slate-900 dark:text-white">Frente de caixa</h1>
+                     <div className="flex flex-wrap items-center justify-between gap-3">
+                         <div className="flex items-center gap-3">
+                             <button
+                                 type="button"
+                                 onClick={alternarMenu}
+                                 aria-label={menuOculto ? "Mostrar menu" : "Esconder menu"}
+                                 title={menuOculto ? "Mostrar menu" : "Esconder menu"}
+                                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                             >
+                                 {menuOculto ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+                             </button>
+                             <div>
+                                 <p className="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">Ponto de venda</p>
+                                 <h1 className="mt-0.5 text-2xl font-black tracking-tight text-slate-900 dark:text-white">Frente de caixa</h1>
+                             </div>
                          </div>
                          <div className="flex flex-wrap items-center gap-2">
                              <ControleCaixa organizacaoId={empresa?.id} />
@@ -1092,7 +1162,25 @@ export default function Sistema() {
 
                      <TipoPedidoBar modalidades={modalidadesPdv} valor={modalidade} onChange={setModalidade} disabled={processando} />
 
-                     {produtosPizza.length > 0 && (
+                     {foodDisponivel && modalidade === "mesa" && (
+                         <MesasFaixa mesas={mesas} contas={contas} valor={mesaRef} onChange={setMesaRef} disabled={processando} carregando={carregandoMesas} />
+                     )}
+
+                     {foodDisponivel && (
+                         <button
+                             type="button"
+                             onClick={() => setCatalogoAberto((v) => !v)}
+                             aria-expanded={catalogoVisivel}
+                             className={`mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl text-sm font-black transition-colors ${catalogoAberto
+                                 ? "border border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                                 : "border border-dashed border-emerald-500/60 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/15"}`}
+                         >
+                             <UtensilsCrossed size={17} aria-hidden="true" />
+                             {catalogoAberto ? "Esconder cardápio" : "Abrir cardápio para adicionar itens"}
+                         </button>
+                     )}
+
+                     {catalogoVisivel && produtosPizza.length > 0 && (
                          <MontadorPizza produtos={produtosPizza} disabled={processando} onAdicionar={(payload) => adicionarAoCarrinho(payload.produto, 1, payload)} />
                      )}
 
@@ -1106,6 +1194,7 @@ export default function Sistema() {
                          />
                      )}
 
+                     {catalogoVisivel && (<>
                      <div className="mt-4 flex gap-2.5">
                          <div className="w-[84px] shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-slate-800 dark:bg-slate-900/70">
                              <label className="flex items-center justify-between text-[9px] font-black uppercase tracking-widest text-slate-400">
@@ -1191,9 +1280,37 @@ export default function Sistema() {
                              </select>
                          </div>
                      )}
+                     </>)}
                  </div>
 
-                 <div className="flex-1 overflow-y-auto p-3 md:p-5">
+                 <div className="flex flex-1 lg:min-h-0 lg:overflow-hidden">
+                 {!catalogoVisivel && (
+                     <div className="flex flex-1 justify-center p-3 pb-24 md:p-5 lg:min-h-0 lg:pb-5">
+                         {contaDaRefCaixa ? (
+                             <ContaAbertaPainel
+                                 className="w-full max-w-2xl"
+                                 conta={contaDaRefCaixa}
+                                 vendas={vendasConta}
+                                 carregando={carregandoVendasConta}
+                                 erro={erroVendasConta}
+                                 onImprimirComanda={imprimirComandaPedido}
+                                 onImprimirConta={(c) => setContaImprimirCaixa(c)}
+                                 onFecharConta={(c) => setContaFechar(c)}
+                             />
+                         ) : (
+                             <div className="flex w-full max-w-2xl flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center dark:border-slate-800">
+                                 <UtensilsCrossed size={30} className="text-slate-400" aria-hidden="true" />
+                                 <p className="mt-3 font-bold text-slate-700 dark:text-slate-200">{lancaNaConta ? "Escolha a mesa ou a comanda e abra o cardápio" : "Abra o cardápio para adicionar itens"}</p>
+                                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Os itens escolhidos aparecem no pedido. Atalho: F2.</p>
+                                 <button type="button" onClick={() => setCatalogoAberto(true)} className="mt-4 flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-black text-white hover:bg-emerald-500">
+                                     <UtensilsCrossed size={16} aria-hidden="true" /> Abrir cardápio
+                                 </button>
+                             </div>
+                         )}
+                     </div>
+                 )}
+                 {catalogoVisivel && (<>
+                 <div className="flex-1 p-3 pb-24 md:p-5 lg:min-h-0 lg:overflow-y-auto lg:pb-5">
                      {loading ? (
                          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
                              {Array.from({ length: 8 }).map((_, i) => (
@@ -1270,6 +1387,20 @@ export default function Sistema() {
                              })}
                          </div>
                      )}
+                 </div>
+                 {contaDaRefCaixa && (
+                     <ContaAbertaPainel
+                         className="my-3 mr-3 hidden w-[300px] shrink-0 xl:flex"
+                         conta={contaDaRefCaixa}
+                         vendas={vendasConta}
+                         carregando={carregandoVendasConta}
+                         erro={erroVendasConta}
+                         onImprimirComanda={imprimirComandaPedido}
+                         onImprimirConta={(c) => setContaImprimirCaixa(c)}
+                         onFecharConta={(c) => setContaFechar(c)}
+                     />
+                 )}
+                 </>)}
                  </div>
              </section>
 
@@ -1550,6 +1681,13 @@ export default function Sistema() {
 
                      <CupomClienteSeletor valor={cupom} onChange={escolherCupom} nfceAtivo={!!nfceEmitente} podeConfigurar={podeConfigurar} disabled={processando} />
                      </>)}
+
+                     {lancaNaConta && (
+                         <label className="mt-3 flex min-h-[40px] cursor-pointer items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+                             <input type="checkbox" className="h-4 w-4 accent-emerald-500" checked={imprimirComanda} onChange={(e) => alternarImprimirComanda(e.target.checked)} disabled={processando} />
+                             Imprimir comanda ao lançar
+                         </label>
+                     )}
 
                      <button
                          type="button"
@@ -1900,6 +2038,9 @@ export default function Sistema() {
       )}
 
       <SenhaChamadaModal dados={senhaInfo} onFechar={() => setSenhaInfo(null)} />
+      {contaFechar && (
+        <FecharContaModal conta={contaFechar} processando={fechandoConta} onCancelar={() => setContaFechar(null)} onConfirmar={confirmarFecharContaCaixa} />
+      )}
       {contaImprimirCaixa && (
         <ImprimirContaModal conta={contaImprimirCaixa} onCancelar={() => setContaImprimirCaixa(null)} onImprimir={imprimirContaAberta} />
       )}

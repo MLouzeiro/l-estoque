@@ -104,6 +104,7 @@ try {
   await page.goto(BASE + '/pdv', { waitUntil: 'domcontentloaded' })
   await esperarTela()
   await page.getByRole('button', { name: /^Caixa$/ }).first().click().catch(() => {})
+  await page.getByRole('button', { name: /Abrir cardápio para adicionar itens/ }).first().click({ timeout: 8000 }).catch(() => {})
   await esperarTela()
   await salvar('pdv.png')
   await irESalvar('/produtos', 'produtos.png')
@@ -201,6 +202,7 @@ try {
     try {
       await pz.goto(BASE + '/pdv', { waitUntil: 'domcontentloaded' })
       await pz.getByRole('button', { name: /^Caixa$/ }).first().click({ timeout: 30000 })
+      await pz.getByRole('button', { name: /Abrir cardápio para adicionar itens/ }).first().click({ timeout: 8000 }).catch(() => {})
       const m = pz.locator('#montador-pizza')
       await m.waitFor({ timeout: 30000 })
       await m.getByRole('radio', { name: /Grande/ }).click()
@@ -261,6 +263,7 @@ try {
     try {
       await la.goto(BASE + '/pdv', { waitUntil: 'domcontentloaded' })
       await la.getByRole('button', { name: /^Caixa$/ }).first().click({ timeout: 30000 })
+      await la.getByRole('button', { name: /Abrir cardápio para adicionar itens/ }).first().click({ timeout: 8000 }).catch(() => {})
       await la.getByRole('button', { name: 'Adicionar Combo X-Burguer' }).first().click({ timeout: 30000 })
       const painel = la.locator('#pdv-opcoes-inline')
       await painel.waitFor({ timeout: 15000 })

@@ -217,6 +217,7 @@ try {
   await tentar('pizzaria-montador.png', async () => {
     await ir('/pdv')
     await page.getByRole('button', { name: /^Caixa$/ }).first().click({ timeout: 20000 })
+    await page.getByRole('button', { name: /Abrir cardápio para adicionar itens/ }).first().click({ timeout: 8000 }).catch(() => {})
     const m = page.locator('#montador-pizza')
     await m.waitFor({ timeout: 20000 })
     await m.getByRole('radio', { name: /Grande/ }).click()
@@ -247,6 +248,7 @@ try {
     await page.addInitScript((org) => { try { localStorage.setItem('lsys_cupom_cliente:' + org, 'comprovante') } catch { /* */ } }, ORG)
     await ir('/pdv')
     await page.getByRole('button', { name: /^Caixa$/ }).first().click({ timeout: 20000 })
+    await page.getByRole('button', { name: /Abrir cardápio para adicionar itens/ }).first().click({ timeout: 8000 }).catch(() => {})
     await page.getByRole('button', { name: 'Adicionar Combo X-Burguer' }).first().click({ timeout: 20000 })
     const painel = page.locator('#pdv-opcoes-inline')
     await painel.waitFor({ timeout: 15000 })

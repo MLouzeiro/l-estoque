@@ -74,7 +74,7 @@ export function ImprimirContaModal({ conta, onCancelar, onImprimir }) {
   );
 }
 
-function FecharContaModal({ conta, onCancelar, onConfirmar, processando }) {
+export function FecharContaModal({ conta, onCancelar, onConfirmar, processando }) {
   const [forma, setForma] = useState("dinheiro");
   const [imprimirComprovante, setImprimirComprovante] = useState(true);
   const [recebido, setRecebido] = useState(Number(conta.total || 0).toFixed(2));

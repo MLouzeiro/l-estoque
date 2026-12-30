@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T18:14:18.093Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T18:37:31.633Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -262,6 +262,10 @@ window.LIA_CONHECIMENTO = {
         {
           "titulo": "Deixe o cliente pagar na retirada",
           "detalhe": "Em Balcão ou Para viagem, informe o nome do cliente e toque em \"Enviar para a cozinha · pagar na retirada\". O pedido continua Balcão ou Para viagem, recebe a senha, vai para a cozinha sem cobrar e fica em Contas abertas como \"Balcão · nome · senha\"; na retirada, abra Contas abertas → essa conta → Fechar conta (com troco). Não precisa ligar a Comanda. O valor só entra no caixa quando a conta é fechada. Se já houver conta aberta com o mesmo nome, o pedido entra nela (o caixa avisa)."
+        },
+        {
+          "titulo": "Caixa da lanchonete: cardápio, mesas e itens da conta",
+          "detalhe": "Na lanchonete o cardápio começa fechado para a tela ficar limpa: toque em \"Abrir cardápio para adicionar itens\" (ou F2) para ver os produtos e em \"Esconder cardápio\" para fechar. O botão no canto do título esconde ou mostra o menu lateral (a escolha fica salva no aparelho). Em Mesa aparece a faixa de mesas: verde é livre e âmbar tem conta aberta, com o total; um toque escolhe a mesa. Com a mesa ou comanda escolhida, o painel \"Já na conta\" mostra, ao lado, todos os pedidos que o cliente já fez, cada um com o botão \"Comanda\" para reimprimir, e os botões \"Imprimir conta\" e \"Fechar conta\". Deixe marcado \"Imprimir comanda ao lançar\" para sair a comanda do pedido no caixa assim que lançar. A tela se ajusta ao computador, tablet e celular."
         },
         {
           "titulo": "Imprima a conta para o garçom levar à mesa",
