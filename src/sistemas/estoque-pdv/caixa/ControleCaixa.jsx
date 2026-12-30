@@ -183,7 +183,7 @@ export default function ControleCaixa({ organizacaoId }) {
                   <button type="button" className={`${BTN} border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`} onClick={() => { setMov({ valor: "", motivo: "" }); setModo("sangria"); }}><ArrowUpCircle size={18} /> Sangria</button>
                   <button type="button" className={`${BTN} border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`} onClick={() => { setMov({ valor: "", motivo: "" }); setModo("reforco"); }}><ArrowDownCircle size={18} /> Reforço</button>
                   <button type="button" className={`${BTN} border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800`} onClick={carregar} disabled={carregando}><RefreshCw size={16} /> Atualizar</button>
-                  <button type="button" className={`${BTN} bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900`} onClick={() => { setContado({}); setObs(""); carregar(); setModo("fechar"); }}><Lock size={16} /> Fechar caixa</button>
+                  <button type="button" className={`${BTN} bg-slate-900 text-white hover:bg-slate-800 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500`} onClick={() => { setContado({}); setObs(""); carregar(); setModo("fechar"); }}><Lock size={16} /> Fechar caixa</button>
                 </div>
               </div>
             )}
@@ -239,7 +239,7 @@ export default function ControleCaixa({ organizacaoId }) {
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" className={`${BTN} border border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200`} onClick={() => setModo("painel")}>Voltar</button>
-                  <button type="button" disabled={salvando || !conferencia.validas} className={`${BTN} bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900`}
+                  <button type="button" disabled={salvando || !conferencia.validas} className={`${BTN} bg-slate-900 text-white hover:bg-slate-800 dark:bg-emerald-600 dark:text-white dark:hover:bg-emerald-500`}
                     onClick={() => executar(async () => {
                       const r = await fecharCaixa(organizacaoId, { contado, observacao: obs });
                       setResultado(r);

@@ -64,7 +64,7 @@ export function ImprimirContaModal({ conta, onCancelar, onImprimir }) {
         </div>
         <div className="flex gap-2 px-5 pb-5">
           <button type="button" onClick={onCancelar} disabled={imprimindo} className="min-h-[44px] flex-1 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Voltar</button>
-          <button type="button" onClick={imprimir} disabled={imprimindo} className="flex min-h-[44px] flex-[1.4] items-center justify-center gap-2 rounded-xl bg-slate-800 text-sm font-black uppercase tracking-wide text-white hover:bg-slate-700 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white">
+          <button type="button" onClick={imprimir} disabled={imprimindo} className="flex min-h-[44px] flex-[1.4] items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-black uppercase tracking-wide text-white hover:bg-emerald-500 disabled:opacity-60">
             {imprimindo ? <Loader2 size={16} className="animate-spin" /> : <Printer size={16} />}
             {imprimindo ? "Preparando..." : "Imprimir"}
           </button>

@@ -118,7 +118,7 @@ export default function MontadorPizza({ produtos = [], onAdicionar, disabled = f
                     {qtds.map((n) => (
                       <button key={n} type="button" role="radio" aria-checked={escolhas.qtdSabores === n} disabled={disabled}
                         onClick={() => mudar({ qtdSabores: n, sabores: escolhas.sabores.slice(0, n) })}
-                        className={`rounded-full border px-3 py-1 text-xs font-bold ${escolhas.qtdSabores === n ? "border-slate-800 bg-slate-800 text-white dark:border-white dark:bg-white dark:text-slate-900" : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"}`}>
+                        className={`rounded-full border px-3 py-1 text-xs font-bold ${escolhas.qtdSabores === n ? "border-slate-800 bg-slate-800 text-white dark:border-emerald-500 dark:bg-emerald-600 dark:text-white" : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"}`}>
                         {rotuloQtdSabores(n)}
                       </button>
                     ))}
