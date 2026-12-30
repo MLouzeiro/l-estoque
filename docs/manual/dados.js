@@ -2,7 +2,7 @@
 window.MANUAL = {
  "doc": {
   "nome": "Manual e POPs do L-Sistema",
-  "versao": "1.0",
+  "versao": "2.0",
   "data": "30/12/2026",
   "base": "93d8dbd",
   "migration": "047",
@@ -27,6 +27,17 @@ window.MANUAL = {
   ]
  ],
  "revisoes": [
+  {
+   "versao": "2.0",
+   "data": "30/12/2026",
+   "autor": "Claude Code",
+   "itens": [
+    "Equipe: acesso por função e por tela (POP 16).",
+    "Caixa direto no menu Atendimento.",
+    "PDV escondido para empresa que não contratou."
+   ],
+   "aprovado": "Pendente"
+  },
   {
    "versao": "1.0",
    "data": "30/12/2026",
@@ -705,19 +716,19 @@ window.MANUAL = {
    "passos": [
     "Abrir Equipe & Permissões e tocar em \"+ Adicionar Membro\".",
     "Informar nome, e-mail e senha inicial.",
-    "Abrir \"gerenciar\" na linha da pessoa.",
-    "Marcar só o que ela usa.",
+    "Escolher a Função: Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente.",
+    "Se precisar, tocar em \"ajustar\" e marcar tela por tela.",
     "Pedir que ela entre e troque a senha em Meu Perfil.",
     "Conferir com ela quais telas aparecem no menu."
    ],
    "decisao": [
     [
      "ela vai operar o caixa",
-     "pedir ao Super Admin para marcar o módulo PDV: hoje \"Vendas (PDV)\" nesta tela não abre o PDV."
+     "escolher a função Caixa; se não aparecer, a empresa não contratou o PDV."
     ],
     [
-     "nada for marcado",
-     "ela verá todos os módulos do plano; marque ao menos um."
+     "a função mudou e o menu não",
+     "pedir que ela saia e entre de novo."
     ],
     [
      "ela está saindo da empresa",
@@ -729,7 +740,7 @@ window.MANUAL = {
     "Remover o acesso antes da conversa. Depois conferir Movimentações e Últimos fechamentos."
    ],
    "pronto": "A pessoa entra e vê só o que precisa; quem saiu não entra mais.",
-   "versao": "1.0",
+   "versao": "2.0",
    "data": "30/12/2026"
   },
   {
@@ -1230,18 +1241,18 @@ window.MANUAL = {
      "Em qualquer tela principal, clique em \"Abrir PDV\" ou aperte F2 no teclado."
     ],
     [
-     "Acompanhe os indicadores do gestor no Dashboard",
-     "Administradores veem, no Dashboard do PDV, o bloco \"Indicadores do gestor\": faturamento de hoje comparado com o mesmo dia da semana passada, pedidos e ticket médio, últimos 7 dias contra os 7 anteriores, mês atual, tempo médio da cozinha (e quantos passaram de 20 min), pedidos em aberto, mais vendidos, horário de pico, canais (Balcão/PDV, Catálogo online, QR da mesa), jeitos de atender, formas de pagamento, cancelados e os últimos fechamentos de caixa com a diferença. Use \"Atualizar\" para recalcular."
+     "Feche o caixa conferindo cada forma de pagamento",
+     "Toque em \"Fechar caixa\" e digite quanto você contou em Dinheiro, Pix, Cartão (débito e crédito) e Outros. Ao lado aparece o esperado pelo sistema (vendas pagas no período, sem canceladas) e a diferença em tempo real: \"Bateu\", \"Sobrou R$ ...\" ou \"Faltou R$ ...\". Escreva uma observação se houver diferença. O fechamento fica gravado com o nome de quem abriu e de quem fechou."
     ],
     [
-     "Volte ao menu principal quando precisar",
-     "O PDV abre em tela cheia. Para voltar ao sistema, toque em \"← Sistema\" no canto superior esquerdo. Na mesma barra ficam Ajuda, tema claro/escuro e Sair. O item Dashboard do menu interno do PDV mostra a visão geral do caixa: o Faturamento hoje soma só vendas pagas (canceladas não entram) e cada venda mostra o status real (Concluída, Paga · Em preparo, Aguardando aceite, Conta aberta ou Cancelada)."
+     "Acompanhe os indicadores do gestor no Dashboard",
+     "Administradores veem, no Dashboard do PDV, o bloco \"Indicadores do gestor\": faturamento de hoje comparado com o mesmo dia da semana passada, pedidos e ticket médio, últimos 7 dias contra os 7 anteriores, mês atual, tempo médio da cozinha (e quantos passaram de 20 min), pedidos em aberto, mais vendidos, horário de pico, canais (Balcão/PDV, Catálogo online, QR da mesa), jeitos de atender, formas de pagamento, cancelados e os últimos fechamentos de caixa com a diferença. Use \"Atualizar\" para recalcular."
     ]
    ],
    "duvidas": [
     [
      "Como volto ao menu principal depois de entrar no PDV?",
-     "Toque em \"← Sistema\", no canto superior esquerdo, em qualquer tamanho de tela. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV."
+     "Toque em \"← Sistema\", no canto superior esquerdo, em qualquer tamanho de tela. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV. Para ir direto à frente de caixa, use \"Caixa\" no grupo Atendimento do menu principal."
     ],
     [
      "Onde vejo as mesas e comandas com conta aberta no caixa?",
@@ -1253,7 +1264,7 @@ window.MANUAL = {
     ],
     [
      "O cliente pediu a conta. Como imprimo para o garçom?",
-     "Frente de caixa → Contas abertas → ícone da impressora na mesa ou comanda → (opcional) Dividir por N pessoas → Imprimir. Sai a Conferência de conta com os itens, o total e o valor por pessoa. Depois de receber, use \"Fechar conta\" com \"Imprimir comprovante para o cliente\" marcado. São cupons não fiscais; o cupom fiscal (NFC-e) é emitido ao fechar a conta quando a NFC-e está configurada em Notas Fiscais → NFC-e."
+     "No caixa: escolha Mesa e a mesa → botão \"Imprimir conta\". Ou Frente de caixa → Contas abertas → \"Imprimir conta\" na mesa ou comanda. O garçom pode usar Mesas & QR → \"Imprimir conta\" na mesa ocupada. Depois → (opcional) Dividir por N pessoas → Imprimir. Sai a Conferência de conta com os itens, o total e o valor por pessoa. Depois de receber, use \"Fechar conta\" com \"Imprimir comprovante para o cliente\" marcado. São cupons não fiscais; o cupom fiscal (NFC-e) é emitido ao fechar a conta quando a NFC-e está configurada em Notas Fiscais → NFC-e."
     ],
     [
      "Como imprimo o cupom para o cliente no caixa da lanchonete?",
@@ -1368,20 +1379,20 @@ window.MANUAL = {
      "Em Balcão ou Para viagem, informe o nome do cliente e toque em \"Enviar para a cozinha · pagar na retirada\". O pedido continua Balcão ou Para viagem, recebe a senha, vai para a cozinha sem cobrar e fica em Contas abertas como \"Balcão · nome · senha\"; na retirada, abra Contas abertas → essa conta → Fechar conta (com troco). Não precisa ligar a Comanda. O valor só entra no caixa quando a conta é fechada. Se já houver conta aberta com o mesmo nome, o pedido entra nela (o caixa avisa)."
     ],
     [
+     "Imprima a conta para o garçom levar à mesa",
+     "O cliente pode pedir várias vezes enquanto estiver na mesa: todos os pedidos somam na mesma conta. Quando ele pedir a conta, use um destes caminhos: no caixa, escolha Mesa (ou Comanda) e a mesa; aparece o botão \"Imprimir conta · Mesa X · valor\". Ou abra Contas abertas e toque em \"Imprimir conta\" ao lado da mesa, comanda ou balcão. O garçom também imprime pela tela Mesas & QR, no botão \"Imprimir conta\" da mesa ocupada. Escolha \"Dividir por\" (quantas pessoas, opcional) e toque em Imprimir: sai a Conferência de conta com todos os itens de todos os pedidos, o total e o valor por pessoa. Ao fechar a conta, deixe marcado \"Imprimir comprovante para o cliente\" para sair o comprovante com a forma de pagamento, o valor recebido e o troco. A largura do papel (80 mm ou 58 mm) é a mesma escolhida na Cozinha. Esses cupons não são documento fiscal."
+    ],
+    [
+     "Confira variações e observações no carrinho",
+     "Cada combinação de opções fica separada no carrinho com o resumo e a observação do item. Produtos marcados como sem controle de estoque continuam disponíveis mesmo com saldo zero."
+    ],
+    [
+     "Caixa da lanchonete: cardápio, mesas e itens da conta",
+     "Na lanchonete o cardápio começa fechado para a tela ficar limpa: toque em \"Abrir cardápio para adicionar itens\" (ou F2) para ver os produtos e em \"Esconder cardápio\" para fechar. O botão no canto do título esconde ou mostra o menu lateral (a escolha fica salva no aparelho). Em Mesa aparece a faixa de mesas: verde é livre e âmbar tem conta aberta, com o total; um toque escolhe a mesa. Com a mesa ou comanda escolhida, o painel \"Já na conta\" mostra, ao lado, todos os pedidos que o cliente já fez, cada um com o botão \"Comanda\" para reimprimir, e os botões \"Imprimir conta\" e \"Fechar conta\". Deixe marcado \"Imprimir comanda ao lançar\" para sair a comanda do pedido no caixa assim que lançar. A tela se ajusta ao computador, tablet e celular."
+    ],
+    [
      "Escolha o cupom do cliente antes de cobrar",
      "Abaixo da forma de pagamento fica \"Cupom do cliente\": Sem cupom, Comprovante ou Cupom fiscal. Comprovante imprime na térmica, logo após cobrar, os itens com as opções, o total, a forma de pagamento, o valor recebido e o troco, com a senha quando for Balcão ou Para viagem (não é documento fiscal). Cupom fiscal abre a emissão da NFC-e e só fica disponível com a NFC-e configurada em Notas Fiscais → NFC-e (precisa de CNPJ, certificado A1 e CSC). O caixa lembra a última escolha neste computador. Pedidos lançados em mesa, comanda ou \"pagar na retirada\" não imprimem aqui: o comprovante sai ao fechar a conta. Atalho: F5 ou F8 cobra."
-    ],
-    [
-     "Finalize o pagamento e emita nota se desejar",
-     "Escolha a forma de pagamento (Pix, dinheiro, cartão) e revise a venda. No Dinheiro, digite o valor recebido ou toque num valor rápido (Exato, R$ 50, R$ 100...): o troco aparece em destaque e, se o valor não cobrir, aparece \"Falta R$ ...\". No Pix, o QR Code sai com o valor da venda e mostra o recebedor, a instituição e a chave cadastrados em Pagamentos e Pix; toque em \"Mostrar ao cliente\" para ampliar. Sem chave cadastrada, o caixa avisa e o administrador vê o link \"Configurar Pix\". Se houver unidades cadastradas, selecione opcionalmente a unidade/loja que terá o estoque baixado. Ao confirmar, a venda fica paga e finalizada; na lista de vendas você pode clicar no ícone de NFS-e."
-    ],
-    [
-     "Imprima a conta para o garçom levar à mesa",
-     "Quando o cliente pedir a conta, abra Contas abertas e toque no ícone da impressora ao lado da mesa, comanda ou balcão. Escolha \"Dividir por\" (quantas pessoas, opcional) e toque em Imprimir: sai a Conferência de conta com todos os itens de todos os pedidos, o total e o valor por pessoa. Ao fechar a conta, deixe marcado \"Imprimir comprovante para o cliente\" para sair o comprovante com a forma de pagamento, o valor recebido e o troco. A largura do papel (80 mm ou 58 mm) é a mesma escolhida na Cozinha. Esses cupons não são documento fiscal."
-    ],
-    [
-     "Emita a NFC-e (cupom fiscal) no fim da venda",
-     "Com a NFC-e ativada em Notas Fiscais → NFC-e e \"Cupom fiscal\" escolhido no Cupom do cliente, ao concluir uma venda paga (ou fechar a conta de uma mesa, comanda ou balcão) abre a janela \"Emitir NFC-e\": digite o CPF ou CNPJ se o cliente quiser na nota (ou deixe vazio) e toque em \"Emitir e imprimir\". A conta inteira vira um cupom só, com todos os pedidos. Autorizada pela Sefaz, o cupom fiscal com QR Code sai na impressora. Se a Sefaz recusar, aparece o motivo e o botão \"Tentar de novo\". Em Últimas vendas há o botão NFC-e para emitir depois. Enquanto estiver em homologação, o cupom sai com \"SEM VALOR FISCAL\"."
     ]
    ],
    "duvidas": [],
@@ -1405,8 +1416,8 @@ window.MANUAL = {
    ],
    "passos": [
     [
-     "Confira variações e observações no carrinho",
-     "Cada combinação de opções fica separada no carrinho com o resumo e a observação do item. Produtos marcados como sem controle de estoque continuam disponíveis mesmo com saldo zero."
+     "Emita a NFC-e (cupom fiscal) no fim da venda",
+     "Com a NFC-e ativada em Notas Fiscais → NFC-e e \"Cupom fiscal\" escolhido no Cupom do cliente, ao concluir uma venda paga (ou fechar a conta de uma mesa, comanda ou balcão) abre a janela \"Emitir NFC-e\": digite o CPF ou CNPJ se o cliente quiser na nota (ou deixe vazio) e toque em \"Emitir e imprimir\". A conta inteira vira um cupom só, com todos os pedidos. Autorizada pela Sefaz, o cupom fiscal com QR Code sai na impressora. Se a Sefaz recusar, aparece o motivo e o botão \"Tentar de novo\". Em Últimas vendas há o botão NFC-e para emitir depois. Enquanto estiver em homologação, o cupom sai com \"SEM VALOR FISCAL\"."
     ],
     [
      "Venda direta",
@@ -1491,8 +1502,8 @@ window.MANUAL = {
    ],
    "passos": [
     [
-     "Abra o caixa no começo do turno",
-     "No topo da Frente de caixa, toque em \"Abrir caixa\" e informe o fundo de troco (o dinheiro que já está na gaveta). O botão fica verde com \"Caixa aberto desde HH:MM\". Só pode haver um caixa aberto por empresa. Vender continua funcionando com o caixa fechado; abrir o caixa serve para conferir o turno."
+     "Finalize o pagamento e emita nota se desejar",
+     "Escolha a forma de pagamento (Pix, dinheiro, cartão) e revise a venda. No Dinheiro, digite o valor recebido ou toque num valor rápido (Exato, R$ 50, R$ 100...): o troco aparece em destaque e, se o valor não cobrir, aparece \"Falta R$ ...\". No Pix, o QR Code sai com o valor da venda e mostra o recebedor, a instituição e a chave cadastrados em Pagamentos e Pix; toque em \"Mostrar ao cliente\" para ampliar. Sem chave cadastrada, o caixa avisa e o administrador vê o link \"Configurar Pix\". Se houver unidades cadastradas, selecione opcionalmente a unidade/loja que terá o estoque baixado. Ao confirmar, a venda fica paga e finalizada; na lista de vendas você pode clicar no ícone de NFS-e."
     ]
    ],
    "duvidas": [],
@@ -1532,8 +1543,8 @@ window.MANUAL = {
    ],
    "passos": [
     [
-     "Registre sangria e reforço",
-     "Com o caixa aberto, toque no botão verde e use \"Sangria\" quando tirar dinheiro da gaveta (depósito, pagamento de motoboy) ou \"Reforço\" quando colocar mais troco. Informe o valor e o motivo. A sangria não pode passar do dinheiro esperado na gaveta. O painel mostra a conta: fundo de troco + vendas em dinheiro + reforços − sangrias."
+     "Abra o caixa no começo do turno",
+     "No topo da Frente de caixa, toque em \"Abrir caixa\" e informe o fundo de troco (o dinheiro que já está na gaveta). O botão fica verde com \"Caixa aberto desde HH:MM\". Só pode haver um caixa aberto por empresa. Vender continua funcionando com o caixa fechado; abrir o caixa serve para conferir o turno."
     ]
    ],
    "duvidas": [],
@@ -1565,8 +1576,8 @@ window.MANUAL = {
    ],
    "passos": [
     [
-     "Feche o caixa conferindo cada forma de pagamento",
-     "Toque em \"Fechar caixa\" e digite quanto você contou em Dinheiro, Pix, Cartão (débito e crédito) e Outros. Ao lado aparece o esperado pelo sistema (vendas pagas no período, sem canceladas) e a diferença em tempo real: \"Bateu\", \"Sobrou R$ ...\" ou \"Faltou R$ ...\". Escreva uma observação se houver diferença. O fechamento fica gravado com o nome de quem abriu e de quem fechou."
+     "Registre sangria e reforço",
+     "Com o caixa aberto, toque no botão verde e use \"Sangria\" quando tirar dinheiro da gaveta (depósito, pagamento de motoboy) ou \"Reforço\" quando colocar mais troco. Informe o valor e o motivo. A sangria não pode passar do dinheiro esperado na gaveta. O painel mostra a conta: fundo de troco + vendas em dinheiro + reforços − sangrias."
     ]
    ],
    "duvidas": [],
@@ -1904,11 +1915,11 @@ window.MANUAL = {
     ],
     [
      "Feche a conta da mesa ou comanda",
-     "No PDV, a equipe também lança pedidos na mesa ou numa comanda (número do cartão do cliente). As contas abertas somam todos os pedidos; ao fechar, o sistema recebe o pagamento de tudo de uma vez, calcula o troco e libera a mesa."
+     "No PDV, a equipe também lança pedidos na mesa ou numa comanda (número do cartão do cliente). As contas abertas somam todos os pedidos que o cliente fez durante a permanência. Quando ele pedir a conta, o garçom toca em \"Imprimir conta\" no cartão da mesa (mostra quantos pedidos e o total), escolhe se quer dividir por pessoas e imprime a conferência para levar à mesa. Ao fechar, o sistema recebe o pagamento de tudo de uma vez, calcula o troco e libera a mesa."
     ],
     [
      "Controle a disponibilidade do QR",
-     "Use \"Desativar QR\" para impedir novos pedidos por uma mesa sem excluí-la. \"Novo QR\" invalida o código anterior e gera outro token."
+     "Use \"Desativar QR\" para impedir novos pedidos por uma mesa sem excluí-la. \"Novo QR\" invalida o código anterior e gera outro token. Cadastrar, editar, desativar, gerar novo QR e excluir mesas aparece só para o dono/gestor; o garçom vê as mesas, mostra o QR e imprime a conta."
     ]
    ],
    "duvidas": [
@@ -3247,14 +3258,18 @@ window.MANUAL = {
      "Veja os usuários vinculados à organização ativa."
     ],
     [
-     "Defina as permissões de módulos",
-     "Marque exatamente quais áreas (PDV, Estoque, Financeiro, Contratos, etc.) cada colaborador pode acessar."
+     "Escolha a função",
+     "Garçom: Mesas e Pedidos. Cozinha: só a Cozinha. Caixa: Caixa (PDV), Pedidos e Mesas. Estoquista: Produtos e Estoque. Financeiro: Financeiro, Notas Fiscais e Relatórios. Gerente: tudo que a empresa contratou. Para ajustar tela por tela, toque em \"ajustar\". Só aparecem telas que a empresa contratou."
+    ],
+    [
+     "Peça para a pessoa entrar de novo",
+     "A mudança vale no próximo acesso. Quem não tem Dashboard entra direto na própria tela (Caixa, Cozinha, Mesas...)."
     ]
    ],
    "duvidas": [
     [
      "Quem vê cada módulo no menu?",
-     "Donos, administradores e gestores veem todos os módulos contratados pela empresa. Os demais membros veem só os módulos marcados nas permissões deles. Se alguém tentar abrir pelo endereço uma tela sem permissão, aparece o aviso \"Sem permissão para esta tela\"."
+     "Donos, administradores e gestores veem todos os módulos contratados pela empresa. Os demais membros veem só as telas liberadas para eles. O que a empresa não contratou (o PDV, por exemplo) fica escondido para todos. Se alguém tentar abrir pelo endereço uma tela sem permissão, aparece o aviso \"Sem permissão para esta tela\"."
     ],
     [
      "Um vendedor precisa ter acesso ao Financeiro?",

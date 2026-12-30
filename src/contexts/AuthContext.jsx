@@ -6,6 +6,7 @@ import {
   PERMISSOES_SUPER_ADMIN,
   permissoesParaArray,
 } from "../utils/permissoes";
+import { expandirPermissoes, moduloDaTela, permiteTela, temPermissoesDefinidas } from "../utils/telas";
 import { minhaCobranca } from "../sistemas/portal/regras";
 
 const AuthContext = createContext();
@@ -191,7 +192,8 @@ export function AuthProvider({ children }) {
          setPermissoes([...PERMISSOES_SUPER_ADMIN]);
       } else {
          const normalizadas = permissoesParaArray(data.permissoes);
-         setPermissoes(normalizadas.length > 0 ? normalizadas : [...PERMISSOES_PADRAO]);
+         // Sem nada definido mantém o acesso total; definido (mesmo tudo desmarcado) vale o que está marcado.
+         setPermissoes(temPermissoesDefinidas(data.permissoes) ? expandirPermissoes(normalizadas) : [...PERMISSOES_PADRAO]);
       }
 
     } catch (err) {
@@ -211,14 +213,15 @@ export function AuthProvider({ children }) {
     // Super admin sempre tem acesso
     if (permissoes.includes('admin')) return true;
     
-    // Admin da organização acessa todo módulo contratado pela empresa
-    if (isOrgAdmin) return temModulo(empresa, moduloId);
+    // A tela pode depender de um módulo contratado (mesas/cozinha/pedidos = catálogo) ou de nenhum.
+    const modulo = moduloDaTela(moduloId);
+    const contratado = modulo ? temModulo(empresa, modulo) : true;
+
+    // Admin da organização acessa tudo o que a empresa contratou
+    if (isOrgAdmin) return contratado;
 
     // Verificar permissão do usuário
-    if (!permissoes.includes(moduloId)) return false;
-    
-    // Verificar se módulo está ativo na assinatura
-    return temModulo(empresa, moduloId);
+    return permiteTela(permissoes, moduloId) && contratado;
   };
 
   /**

@@ -370,7 +370,7 @@ export default function MesasV2() {
     >
       <TriangleAlert size={20} className="shrink-0" />
       <p className="flex-1 text-sm font-semibold">{AVISO_CATALOGO}</p>
-      {podeGerenciar && (<button type="button" className="btn btn-primary shrink-0" onClick={() => navigate('/pdv?config=1')}>
+      {podeGerenciar && verificarAcessoModulo('pdv') && (<button type="button" className="btn btn-primary shrink-0" onClick={() => navigate('/pdv?config=1')}>
         Ativar catálogo
       </button>)}
     </div>

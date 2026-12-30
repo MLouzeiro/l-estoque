@@ -1,7 +1,7 @@
 // Conteúdo editável do manual: POPs, controle de versão e quais passos da Autoajuda cada tela mostra.
 // Depois de editar: node scripts/ajuda/gerar-manual.mjs
 
-export const DOCUMENTO = { nome: 'Manual e POPs do L-Sistema', versao: '1.0', data: '30/12/2026', base: '93d8dbd', migration: '047', elaborado: 'Claude Code', aprovado: 'Pendente' }
+export const DOCUMENTO = { nome: 'Manual e POPs do L-Sistema', versao: '2.0', data: '30/12/2026', base: '93d8dbd', migration: '047', elaborado: 'Claude Code', aprovado: 'Pendente' }
 
 // Regra de numeração dos documentos (não é a versão do sistema).
 export const REGRAS = [
@@ -11,6 +11,7 @@ export const REGRAS = [
 ]
 
 export const REVISOES = [
+  { versao: '2.0', data: '30/12/2026', autor: 'Claude Code', itens: ['Equipe: acesso por função e por tela (POP 16).', 'Caixa direto no menu Atendimento.', 'PDV escondido para empresa que não contratou.'], aprovado: 'Pendente' },
   { versao: '1.0', data: '30/12/2026', autor: 'Claude Code', itens: ['Primeira edição: 54 telas percorridas no navegador, com prints de dados fictícios.', '18 POPs no molde de 7 campos.', 'Histórico do sistema de 09/11 a 30/12/2026.', 'Autoajuda: acentos corrigidos no guia de Contratos.'], aprovado: 'Pendente' },
 ]
 
@@ -125,8 +126,8 @@ export const POPS = [
     ['A nota foi emitida com dado errado.', 'Cancelar e emitir outra. Falar com o contador se o prazo de cancelamento da prefeitura já passou.'],
     'A nota do mês está autorizada e o cliente recebeu o PDF.'),
   P('16', 'Incluir ou desligar um funcionário', 'Gestão', 'equipe', 'Administrador', 'Contratação, mudança de função ou saída.',
-    ['Abrir Equipe & Permissões e tocar em "+ Adicionar Membro".', 'Informar nome, e-mail e senha inicial.', 'Abrir "gerenciar" na linha da pessoa.', 'Marcar só o que ela usa.', 'Pedir que ela entre e troque a senha em Meu Perfil.', 'Conferir com ela quais telas aparecem no menu.'],
-    [['ela vai operar o caixa', 'pedir ao Super Admin para marcar o módulo PDV: hoje "Vendas (PDV)" nesta tela não abre o PDV.'], ['nada for marcado', 'ela verá todos os módulos do plano; marque ao menos um.'], ['ela está saindo da empresa', 'tocar em "Remover" no mesmo dia.']],
+    ['Abrir Equipe & Permissões e tocar em "+ Adicionar Membro".', 'Informar nome, e-mail e senha inicial.', 'Escolher a Função: Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente.', 'Se precisar, tocar em "ajustar" e marcar tela por tela.', 'Pedir que ela entre e troque a senha em Meu Perfil.', 'Conferir com ela quais telas aparecem no menu.'],
+    [['ela vai operar o caixa', 'escolher a função Caixa; se não aparecer, a empresa não contratou o PDV.'], ['a função mudou e o menu não', 'pedir que ela saia e entre de novo.'], ['ela está saindo da empresa', 'tocar em "Remover" no mesmo dia.']],
     ['Saída em conflito ou suspeita de uso indevido.', 'Remover o acesso antes da conversa. Depois conferir Movimentações e Últimos fechamentos.'],
     'A pessoa entra e vê só o que precisa; quem saiu não entra mais.'),
   P('17', 'Cobrar os assinantes', 'Plataforma', 'admin-cobranca', 'Dono da plataforma (Super Admin)', 'Começo do mês, ou número vermelho na aba Cobrança.',
@@ -140,3 +141,6 @@ export const POPS = [
     ['A versão nova quebrou a loja.', 'Voltar para a publicação anterior no painel da Vercel e avisar os clientes. Corrigir depois, com calma.'],
     'A versão está no ar, testada, e a tabela de entregas tem a linha nova.'),
 ]
+
+// POPs revisados depois da primeira edição
+Object.assign(POPS.find((p) => p.cod === '16'), { versao: '2.0' })

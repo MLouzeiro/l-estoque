@@ -1,7 +1,7 @@
 <!-- Gerado por scripts/ajuda/gerar-manual.mjs a partir de docs/manual/conteudo.mjs. Não edite aqui. -->
 # Controle de versão
 
-**Documento:** Manual e POPs do L-Sistema · **Versão:** 1.0 · **Data:** 30/12/2026
+**Documento:** Manual e POPs do L-Sistema · **Versão:** 2.0 · **Data:** 30/12/2026
 **Base do sistema:** commit `93d8dbd`, migrations até 047 · **Aprovação:** Pendente
 
 ## Quando subir a versão
@@ -16,6 +16,7 @@
 
 | Versão | Data | Autor | O que mudou | Aprovado por |
 |---|---|---|---|---|
+| 2.0 | 30/12/2026 | Claude Code | Equipe: acesso por função e por tela (POP 16). Caixa direto no menu Atendimento. PDV escondido para empresa que não contratou. | Pendente |
 | 1.0 | 30/12/2026 | Claude Code | Primeira edição: 54 telas percorridas no navegador, com prints de dados fictícios. 18 POPs no molde de 7 campos. Histórico do sistema de 09/11 a 30/12/2026. Autoajuda: acentos corrigidos no guia de Contratos. | Pendente |
 
 ## Versão de cada POP
@@ -37,7 +38,7 @@
 | 13 | Conciliar o banco | 1.0 | 30/12/2026 |
 | 14 | Ordem de serviço, da abertura à assinatura | 1.0 | 30/12/2026 |
 | 15 | Emitir a NFS-e do contrato | 1.0 | 30/12/2026 |
-| 16 | Incluir ou desligar um funcionário | 1.0 | 30/12/2026 |
+| 16 | Incluir ou desligar um funcionário | 2.0 | 30/12/2026 |
 | 17 | Cobrar os assinantes | 1.0 | 30/12/2026 |
 | 18 | Publicar uma nova versão do sistema | 1.0 | 30/12/2026 |
 

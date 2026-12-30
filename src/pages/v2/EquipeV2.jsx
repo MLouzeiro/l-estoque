@@ -2,17 +2,9 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { supabase } from '../../lib/supabaseClient'
 import { listarUsuariosDaEmpresa, vincularUsuarioEmpresa, desvincularUsuarioEmpresa, criarConvite, removerConvite } from '../../services/usuarioEmpresaService'
-import { permissoesParaMapa } from '../../utils/permissoes'
+import { TELAS, FUNCOES, mapaDaFuncao, telasMarcadas, funcaoDoUsuario, moduloDaTela } from '../../utils/telas'
+import { temModulo } from '../../core/featureFlags'
 import { Modal, PageHead, Badge, Field, toast } from '../../components/v2/ui'
-
-const PERMISSOES = [
-  { key: 'vendas', label: 'Vendas (PDV)' },
-  { key: 'estoque', label: 'Estoque' },
-  { key: 'estoque_saida', label: 'Lançar saídas do estoque' },
-  { key: 'financeiro', label: 'Financeiro' },
-  { key: 'ordens_servico', label: 'Ordens de Serviço' },
-  { key: 'ver_precos', label: 'Ver preços/custos' },
-]
 
 export default function EquipeV2() {
   const { empresa, user } = useAuth()
@@ -21,9 +13,14 @@ export default function EquipeV2() {
   const [loading, setLoading] = useState(true)
   const [meuCargo, setMeuCargo] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
-  const [form, setForm] = useState({ nome: '', email: '', senha: '', is_admin: false })
+  const [form, setForm] = useState({ nome: '', email: '', senha: '', funcao: 'garcom' })
   const [saving, setSaving] = useState(false)
   const [expandido, setExpandido] = useState(null)
+
+  // Cada empresa só enxerga as telas do que contratou.
+  const telasEmpresa = TELAS.filter((t) => !moduloDaTela(t.key) || temModulo(empresa, moduloDaTela(t.key)))
+  const funcoesEmpresa = FUNCOES.filter((f) => f.id === 'gerente' || f.telas.some((k) => telasEmpresa.some((t) => t.key === k)))
+  const nomesTelas = (chaves) => telasEmpresa.filter((t) => chaves.includes(t.key)).map((t) => t.label).join(', ')
 
   async function carregar() {
     if (!oid || !user) return
@@ -39,37 +36,35 @@ export default function EquipeV2() {
 
   const possoGerenciar = meuCargo?.cargo === 'super_admin' || meuCargo?.cargo === 'admin' || meuCargo?.cargo === 'dono' || meuCargo?.is_admin
 
-  async function toggleAdmin(u) {
-    if (!possoGerenciar) return toast('Sem permissão para gerenciar cargos.')
+  async function salvarAcesso(id, { permissoes, gerente }) {
+    const cargo = gerente ? 'admin' : 'vendedor'
+    const { data, error } = await supabase
+      .from('perfis')
+      .update({ permissoes, is_admin: gerente, cargo })
+      .eq('id', id)
+      .select('id')
+    if (error) throw error
+    if (!data?.length) throw new Error('Sem permissão para alterar este usuário.')
+    setUsuarios((prev) => prev.map((x) => (x.id === id ? { ...x, permissoes, is_admin: gerente, cargo } : x)))
+  }
+
+  async function mudarFuncao(u, funcaoId) {
+    if (!possoGerenciar) return toast('Sem permissão para gerenciar permissões.')
     try {
-      const novo = !u.is_admin
-      const { data: atualizados, error } = await supabase
-        .from('perfis')
-        .update({ is_admin: novo, cargo: novo ? 'admin' : 'vendedor' })
-        .eq('id', u.id)
-        .select('id')
-      if (error) throw error
-      if (!atualizados?.length) throw new Error('Sem permissão para alterar o cargo.')
-      setUsuarios((prev) => prev.map((x) => (x.id === u.id ? { ...x, is_admin: novo, cargo: novo ? 'admin' : 'vendedor' } : x)))
-      toast('Cargo atualizado ✓')
+      await salvarAcesso(u.id, { permissoes: mapaDaFuncao(funcaoId, u.permissoes), gerente: funcaoId === 'gerente' })
+      toast('Função salva ✓ — vale no próximo acesso do usuário')
     } catch (e) { toast('Erro: ' + e.message) }
   }
 
   async function togglePermissao(u, key) {
     if (!possoGerenciar) return toast('Sem permissão para gerenciar permissões.')
-    const novas = permissoesParaMapa(u.permissoes)
-    if (novas[key]) delete novas[key]
-    else novas[key] = true
+    // Parte do que o usuário tem hoje (nomes antigos já convertidos) e grava todas as telas explícitas.
+    const marcadas = funcaoDoUsuario(u) === 'total' ? TELAS.map((t) => t.key).filter((k) => k !== 'ver_precos' && k !== 'estoque_saida') : telasMarcadas(u.permissoes)
+    const mapa = mapaDaFuncao(null, u.permissoes)
+    marcadas.forEach((k) => { mapa[k] = true })
+    mapa[key] = !marcadas.includes(key)
     try {
-      const { data: atualizadas, error } = await supabase
-        .from('perfis')
-        .update({ permissoes: novas })
-        .eq('id', u.id)
-        .select('id')
-      if (error) throw error
-      if (!atualizadas?.length) throw new Error('Sem permissão para alterar permissões.')
-      setUsuarios((prev) => prev.map((x) => (x.id === u.id ? { ...x, permissoes: novas } : x)))
-      toast('Permissões salvas ✓')
+      await salvarAcesso(u.id, { permissoes: mapa, gerente: false })
     } catch (e) { toast('Erro: ' + e.message) }
   }
 
@@ -85,7 +80,8 @@ export default function EquipeV2() {
       const token = session?.access_token
       const refresh = session?.refresh_token
       const emailNormalizado = form.email.trim().toLowerCase()
-      const cargoConvite = form.is_admin ? 'admin' : 'vendedor'
+      const gerente = form.funcao === 'gerente'
+      const cargoConvite = gerente ? 'admin' : 'vendedor'
 
       await criarConvite({
         email: emailNormalizado,
@@ -117,9 +113,14 @@ export default function EquipeV2() {
       convitePendente = null
       if (authData?.user) {
         await vincularUsuarioEmpresa(authData.user.id, oid)
-        toast('Usuário criado e vinculado à empresa ✓')
+        try {
+          await salvarAcesso(authData.user.id, { permissoes: mapaDaFuncao(form.funcao), gerente })
+          toast('Usuário criado e vinculado à empresa ✓')
+        } catch {
+          toast('Usuário criado, mas a função não foi salva. Escolha a função na lista.')
+        }
         setModalOpen(false)
-        setForm({ nome: '', email: '', senha: '', is_admin: false })
+        setForm({ nome: '', email: '', senha: '', funcao: 'garcom' })
         carregar()
       }
     } catch (e) {
@@ -151,15 +152,14 @@ export default function EquipeV2() {
           <thead>
             <tr>
               <th>Membro</th>
-              <th>Cargo</th>
-              <th>Permissões</th>
-              <th>Status admin</th>
+              <th>Função</th>
+              <th>Telas liberadas</th>
               {possoGerenciar && <th style={{ textAlign: 'right' }}>Ações</th>}
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={5} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Carregando equipe…</td></tr>}
-            {!loading && usuarios.length === 0 && <tr><td colSpan={5} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Nenhum membro encontrado.</td></tr>}
+            {loading && <tr><td colSpan={4} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Carregando equipe…</td></tr>}
+            {!loading && usuarios.length === 0 && <tr><td colSpan={4} style={{ padding: 24, color: 'var(--muted)', fontSize: '.8rem' }}>Nenhum membro encontrado.</td></tr>}
             {usuarios.map((u, i) => (
               <tr key={u.id}>
                 <td>
@@ -172,26 +172,40 @@ export default function EquipeV2() {
                   </div>
                 </td>
                 <td>
-                  <Badge color={u.cargo === 'super_admin' ? 'v2' : u.is_admin ? 'violet' : 'gray'}>
-                    {u.cargo === 'super_admin' ? 'SUPER ADMIN' : u.is_admin ? 'ADMIN' : 'VENDEDOR'}
-                  </Badge>
+                  {u.cargo === 'super_admin' ? <Badge color="v2">SUPER ADMIN</Badge>
+                    : !possoGerenciar || u.id === user?.id ? (
+                      <Badge color={funcaoDoUsuario(u) === 'gerente' ? 'violet' : 'gray'}>
+                        {FUNCOES.find((f) => f.id === funcaoDoUsuario(u))?.label || (funcaoDoUsuario(u) === 'total' ? 'Acesso total' : 'Personalizado')}
+                      </Badge>
+                    ) : (
+                      <select className="select-mini" aria-label={`Função de ${u.nome || u.email}`} value={funcaoDoUsuario(u)} onChange={(e) => mudarFuncao(u, e.target.value)}>
+                        {funcaoDoUsuario(u) === 'total' && <option value="total" disabled>Acesso total (não definido)</option>}
+                        {funcaoDoUsuario(u) === 'personalizado' && <option value="personalizado" disabled>Personalizado</option>}
+                        {funcoesEmpresa.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+                      </select>
+                    )}
                 </td>
                 <td>
-                  {possoGerenciar ? (
+                  {u.cargo === 'super_admin' || funcaoDoUsuario(u) === 'gerente' ? (
+                    <span style={{ fontSize: '.75rem', color: 'var(--muted)' }}>Tudo que a empresa contratou</span>
+                  ) : !possoGerenciar || u.id === user?.id ? (
+                    <span style={{ fontSize: '.75rem', color: 'var(--muted)' }}>{nomesTelas(telasMarcadas(u.permissoes)) || '—'}</span>
+                  ) : (
                     <>
-                      <button className="btn btn-ghost btn-sm" onClick={() => setExpandido(expandido === u.id ? null : u.id)}>
-                        {Object.values(permissoesParaMapa(u.permissoes)).filter(Boolean).length} concedidas · gerenciar
+                      <button className="btn btn-ghost btn-sm" aria-expanded={expandido === u.id} onClick={() => setExpandido(expandido === u.id ? null : u.id)}>
+                        {funcaoDoUsuario(u) === 'total' ? 'todas · ajustar' : `${telasEmpresa.filter((t) => telasMarcadas(u.permissoes).includes(t.key)).length} liberadas · ajustar`}
                       </button>
                       {expandido === u.id && (
                         <div style={{ marginTop: 8, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                          {PERMISSOES.map((p) => {
-                            const ativo = permissoesParaMapa(u.permissoes)[p.key] === true
+                          {telasEmpresa.map((p) => {
+                            const ativo = funcaoDoUsuario(u) === 'total' ? !['ver_precos', 'estoque_saida'].includes(p.key) : telasMarcadas(u.permissoes).includes(p.key)
                             return (
                               <button
                                 key={p.key}
                                 className={`chip${ativo ? ' chip-on' : ''}`}
+                                aria-pressed={ativo}
                                 onClick={() => togglePermissao(u, p.key)}
-                                title={ativo ? 'Clique para remover' : 'Clique para conceder'}
+                                title={ativo ? 'Clique para remover' : 'Clique para liberar'}
                               >
                                 {ativo ? '✓' : '○'} {p.label}
                               </button>
@@ -200,21 +214,6 @@ export default function EquipeV2() {
                         </div>
                       )}
                     </>
-                  ) : (
-                    <span className="badge b-gray">{Object.values(permissoesParaMapa(u.permissoes)).filter(Boolean).length} concedidas</span>
-                  )}
-                </td>
-                <td>
-                  {possoGerenciar && u.cargo !== 'super_admin' && u.id !== user?.id ? (
-                    <button
-                      onClick={() => toggleAdmin(u)}
-                      className={`switch${u.is_admin ? ' on' : ''}`}
-                      title={u.is_admin ? 'Remover admin' : 'Tornar admin'}
-                    >
-                      <span />
-                    </button>
-                  ) : (
-                    <span style={{ fontSize: '.72rem', color: 'var(--muted)' }}>{u.id === user?.id ? 'você' : u.is_admin ? '—' : '—'}</span>
                   )}
                 </td>
                 {possoGerenciar && (
@@ -252,10 +251,16 @@ export default function EquipeV2() {
             <Field label="Senha provisória (mín. 6)">
               <input type="password" value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} placeholder="••••••••" />
             </Field>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: '.78rem', color: 'var(--text-dim)', cursor: 'pointer' }}>
-              <input type="checkbox" checked={form.is_admin} onChange={(e) => setForm({ ...form, is_admin: e.target.checked })} style={{ accentColor: 'var(--accent)' }} />
-              Criar como administrador
-            </label>
+            <Field label="Função">
+              <select value={form.funcao} onChange={(e) => setForm({ ...form, funcao: e.target.value })}>
+                {funcoesEmpresa.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+              </select>
+            </Field>
+            <p style={{ fontSize: '.76rem', color: 'var(--muted)', margin: 0 }}>
+              {form.funcao === 'gerente'
+                ? 'Vê tudo que a empresa contratou e gerencia a equipe.'
+                : `Telas: ${nomesTelas(FUNCOES.find((f) => f.id === form.funcao)?.telas || []) || '—'}. Dá para ajustar tela por tela depois de criar.`}
+            </p>
           </div>
         </Modal>
       )}

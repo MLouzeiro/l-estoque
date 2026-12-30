@@ -121,7 +121,7 @@ export default function AppShell() {
   const nav = [
     {
       group: 'Operação', items: [
-        { to: '/', label: 'Dashboard', ic: IC.dashboard, mod: null },
+        { to: '/', label: 'Dashboard', ic: IC.dashboard, mod: 'dashboard' },
         { to: '/pdv', label: 'PDV', ic: IC.pdv, mod: 'pdv', live: true },
         { to: '/produtos', label: 'Produtos & Estoque', ic: IC.estoque, mod: 'estoque', count: counts.alertaEstoque, countCls: 'count alert', countIf: true },
         { to: '/ordens-servico', label: 'Ordens de Serviço', ic: IC.os, mod: 'ordens_servico', count: counts.osAbertas, countCls: 'count', countIf: true },
@@ -130,24 +130,25 @@ export default function AppShell() {
     {
       group: 'Financeiro & CRM', items: [
         { to: '/financeiro', label: 'Financeiro', ic: IC.financeiro, mod: 'financeiro' },
-        { to: '/saude', label: 'Saúde Financeira', ic: IC.saude, mod: null },
+        { to: '/saude', label: 'Saúde Financeira', ic: IC.saude, mod: 'saude' },
         { to: '/crm/clientes', label: 'CRM', ic: IC.crm, mod: 'crm' },
         { to: '/contratos', label: 'Contratos', ic: IC.contratos, mod: 'contratos' },
-        { to: '/notas-fiscais', label: 'Notas Fiscais', ic: IC.notas, mod: null },
+        { to: '/notas-fiscais', label: 'Notas Fiscais', ic: IC.notas, mod: 'notas' },
       ],
     },
     {
       group: 'Gestão', items: [
-        { to: '/equipe', label: 'Equipe & Permissões', ic: IC.equipe, mod: null },
-        { to: '/configuracoes/pagamentos', label: 'Pagamentos e Pix', ic: IC.financeiro, mod: null },
+        { to: '/equipe', label: 'Equipe & Permissões', ic: IC.equipe, mod: 'equipe' },
+        { to: '/configuracoes/pagamentos', label: 'Pagamentos e Pix', ic: IC.financeiro, mod: 'pagamentos' },
         { to: '/admin', label: 'Super Admin', ic: IC.admin, mod: null, onlySA: true, badgeSA: true },
       ],
     },
     {
       group: 'Atendimento', items: [
-        { to: '/pedidos', label: 'Catálogo & Pedidos', ic: IC.catalogo, mod: 'catalogo' },
-        { to: '/mesas', label: 'Mesas & QR', ic: IC.mesa, mod: 'catalogo' },
-        { to: '/cozinha', label: 'Cozinha', ic: IC.cozinha, mod: 'catalogo' },
+        { to: '/caixa', label: 'Caixa', ic: IC.cart, mod: 'pdv' },
+        { to: '/pedidos', label: 'Catálogo & Pedidos', ic: IC.catalogo, mod: 'pedidos' },
+        { to: '/mesas', label: 'Mesas & QR', ic: IC.mesa, mod: 'mesas' },
+        { to: '/cozinha', label: 'Cozinha', ic: IC.cozinha, mod: 'cozinha' },
       ],
     },
     {
@@ -159,7 +160,7 @@ export default function AppShell() {
   ]
 
   const paletteItems = useMemo(() => {
-    const navItems = nav.flatMap((g) => g.items.filter((i) => !i.onlySA || isSuperAdmin).map((i) => ({ type: 'nav', to: i.to, label: i.label, sub: g.group, ic: i.ic })))
+    const navItems = nav.flatMap((g) => g.items.filter((i) => (!i.onlySA || isSuperAdmin) && (!i.mod || podeModulo(i.mod))).map((i) => ({ type: 'nav', to: i.to, label: i.label, sub: g.group, ic: i.ic })))
     const acoes = [
       { type: 'nav', to: '/pdv', label: 'Abrir PDV', sub: 'Ação · F2', ic: IC.cart },
       { type: 'nav', to: '/perfil', label: 'Meu perfil', sub: 'Ação', ic: IC.check },
@@ -168,10 +169,10 @@ export default function AppShell() {
     ]
     const prods = produtos.map((p) => ({ type: 'produto', to: '/produtos', label: p.nome, sub: `Produto · ${p.codigo || 's/ código'} · ${p.estoque} un.`, ic: IC.estoque }))
     const q = paletteQuery.trim().toLowerCase()
-    const all = [...navItems, ...acoes, ...prods]
+    const all = [...navItems, ...acoes.filter((i) => i.to !== '/pdv' || podeModulo('pdv')), ...(podeModulo('estoque') ? prods : [])]
     if (!q) return all.slice(0, 14)
     return all.filter((i) => (i.label + ' ' + (i.sub || '')).toLowerCase().includes(q)).slice(0, 14)
-  }, [paletteQuery, produtos, isSuperAdmin])
+  }, [paletteQuery, produtos, isSuperAdmin, podeModulo])
 
   function goItem(item) {
     setPaletteOpen(false)

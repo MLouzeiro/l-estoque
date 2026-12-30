@@ -20,7 +20,7 @@ const fmt = (centavos) =>
 const fmtFullC = (centavos) => centsToBRL(Number(centavos) || 0)
 
 export default function DashboardV2() {
-  const { user, empresa } = useAuth()
+  const { user, empresa, verificarAcessoModulo } = useAuth()
   const navigate = useNavigate()
   const [fluxoOculto, setFluxoOculto] = useState(fluxoOcultoSalvo)
   const alternarFluxo = (oculto) => {
@@ -127,11 +127,11 @@ export default function DashboardV2() {
   const totalEstq = Math.max(mEstoque.criticos + mEstoque.zerados + (mEstoque.totalItens - mEstoque.criticos - mEstoque.zerados), 1)
 
   const quickActions = [
-    { label: 'Nova venda no PDV', sub: 'Abre o caixa com scanner', to: '/pdv', color: 'var(--green)' },
-    { label: 'Cadastrar produto', sub: 'Produtos & Estoque', to: '/produtos', color: 'var(--accent-2)' },
-    { label: 'Nova despesa', sub: 'Financeiro', to: '/financeiro', color: 'var(--amber)' },
-    { label: 'Nova ordem de serviço', sub: 'Ordens de Serviço', to: '/ordens-servico', color: 'var(--blue)' },
-  ]
+    { label: 'Nova venda no PDV', sub: 'Abre o caixa com scanner', to: '/pdv', color: 'var(--green)', tela: 'pdv' },
+    { label: 'Cadastrar produto', sub: 'Produtos & Estoque', to: '/produtos', color: 'var(--accent-2)', tela: 'estoque' },
+    { label: 'Nova despesa', sub: 'Financeiro', to: '/financeiro', color: 'var(--amber)', tela: 'financeiro' },
+    { label: 'Nova ordem de serviço', sub: 'Ordens de Serviço', to: '/ordens-servico', color: 'var(--blue)', tela: 'ordens_servico' },
+  ].filter((a) => verificarAcessoModulo(a.tela))
 
   return (
     <>
@@ -141,7 +141,9 @@ export default function DashboardV2() {
         actions={
           <>
             <button className="btn btn-ghost" onClick={() => window.location.reload()}>↻ Atualizar</button>
-            <button className="btn btn-primary" onClick={() => navigate('/pdv')}>▲ Abrir PDV</button>
+            {verificarAcessoModulo('pdv') && (
+              <button className="btn btn-primary" onClick={() => navigate('/pdv')}>▲ Abrir PDV</button>
+            )}
           </>
         }
       />

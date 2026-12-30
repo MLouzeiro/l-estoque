@@ -64,7 +64,7 @@ export default function AssistenteLia() {
   }, [])
 
   // PDV e Cozinha (TV/tablet) ficam sem a Lia para não cobrir botões e cards
-  if (location.pathname.startsWith('/pdv') || location.pathname.startsWith('/cozinha')) return null
+  if (location.pathname.startsWith('/pdv') || location.pathname.startsWith('/caixa') || location.pathname.startsWith('/cozinha')) return null
 
   function irPara(rota) {
     setAberto(false)

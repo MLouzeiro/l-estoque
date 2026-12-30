@@ -8,6 +8,11 @@ export const PERMISSOES_PADRAO = [
   "ordens_servico",
   "crm",
   "catalogo",
+  "mesas",
+  "pedidos",
+  "cozinha",
+  "notas",
+  "saude",
 ];
 
 export const PERMISSOES_SUPER_ADMIN = [

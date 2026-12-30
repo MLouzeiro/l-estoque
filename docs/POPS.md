@@ -1,7 +1,7 @@
 <!-- Gerado por scripts/ajuda/gerar-manual.mjs a partir de docs/manual/conteudo.mjs. Não edite aqui. -->
 # POPs do L-Sistema
 
-Versão 1.0 · 30/12/2026
+Versão 2.0 · 30/12/2026
 
 ## POP 01: Abrir o caixa
 
@@ -425,7 +425,7 @@ Versão 1.0 · 30/12/2026
 
 ## POP 16: Incluir ou desligar um funcionário
 
-**Versão:** 1.0 (30/12/2026) · **Área:** Gestão · **Dono:** ____________________
+**Versão:** 2.0 (30/12/2026) · **Área:** Gestão · **Dono:** ____________________
 
 - **Entrada:** Contratação, mudança de função ou saída.
 - **Responsável:** Administrador
@@ -434,15 +434,15 @@ Versão 1.0 · 30/12/2026
 
 1. Abrir Equipe & Permissões e tocar em "+ Adicionar Membro".
 2. Informar nome, e-mail e senha inicial.
-3. Abrir "gerenciar" na linha da pessoa.
-4. Marcar só o que ela usa.
+3. Escolher a Função: Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente.
+4. Se precisar, tocar em "ajustar" e marcar tela por tela.
 5. Pedir que ela entre e troque a senha em Meu Perfil.
 6. Conferir com ela quais telas aparecem no menu.
 
 **Decisão**
 
-- Se ela vai operar o caixa: pedir ao Super Admin para marcar o módulo PDV: hoje "Vendas (PDV)" nesta tela não abre o PDV.
-- Se nada for marcado: ela verá todos os módulos do plano; marque ao menos um.
+- Se ela vai operar o caixa: escolher a função Caixa; se não aparecer, a empresa não contratou o PDV.
+- Se a função mudou e o menu não: pedir que ela saia e entre de novo.
 - Se ela está saindo da empresa: tocar em "Remover" no mesmo dia.
 
 **Emergência:** Saída em conflito ou suspeita de uso indevido. Remover o acesso antes da conversa. Depois conferir Movimentações e Últimos fechamentos.

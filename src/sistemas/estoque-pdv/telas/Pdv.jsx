@@ -107,15 +107,18 @@ const PAGAMENTOS = [
   { id: "credito", label: "Crédito", Icone: CreditCard },
 ];
 
-export default function Sistema() {
-  const { user } = useAuth();
+export default function Sistema({ telaInicial } = {}) {
+  const { user, verificarAcessoModulo } = useAuth();
+  const podeTela = (id) => verificarAcessoModulo(id);
+  // Menu do PDV: só as partes que o usuário pode abrir (o Caixa sempre, pois a rota já exige "pdv").
+  const navItens = NAV_ITENS.filter((n) => n.id === "pdv" || podeTela(n.id === "gestao" ? "estoque" : n.id));
   const searchInputRef = useRef(null);
   const qtdInputRef = useRef(null);
   const vendaEmAndamentoRef = useRef(false);
   const vendaIdempotenciaRef = useRef({ assinatura: "", chave: "" });
 
   // --- NAVEGAÇÃO ---
-  const [tela, setTela] = useState('dashboard');
+  const [tela, setTela] = useState(() => telaInicial || (verificarAcessoModulo("dashboard") ? 'dashboard' : 'pdv'));
 
   // --- DADOS ---
   const [produtos, setProdutos] = useState([]);
@@ -974,7 +977,7 @@ export default function Sistema() {
       {/* MENU LATERAL COMPACTO */}
       {!menuOculto && (
       <aside className="fixed left-0 top-12 bottom-0 z-40 max-md:hidden w-[76px] flex-col items-center gap-2 border-r border-slate-200 bg-white py-4 dark:border-slate-800/80 dark:bg-[#0b111b] md:flex">
-        {NAV_ITENS.map((itemNav) => {
+        {navItens.map((itemNav) => {
           const { id, label, Icone } = itemNav;
           const ativo = tela === id;
           return (
@@ -1017,8 +1020,8 @@ export default function Sistema() {
 
       {/* NAVEGAÇÃO INFERIOR (MOBILE) */}
       {!menuOculto && (
-      <nav className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-slate-800/80 dark:bg-[#0b111b]/95">
-        {NAV_ITENS.map((itemNav) => {
+      <nav className="fixed bottom-0 left-0 right-0 z-40 grid border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-slate-800/80 dark:bg-[#0b111b]/95" style={{ gridTemplateColumns: `repeat(${navItens.length + (podeConfigurar ? 1 : 0)}, minmax(0, 1fr))` }}>
+        {navItens.map((itemNav) => {
           const { id, label, Icone } = itemNav;
           const ativo = tela === id;
           return (
@@ -1041,6 +1044,7 @@ export default function Sistema() {
             </button>
           );
         })}
+        {podeConfigurar && (
         <button
           type="button"
           onClick={() => setModalConfigOpen(true)}
@@ -1049,6 +1053,7 @@ export default function Sistema() {
           <Settings size={19} />
           Ajustes
         </button>
+        )}
       </nav>
       )}
 

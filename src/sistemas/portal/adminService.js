@@ -1,4 +1,5 @@
 import { supabase } from "../../lib/supabaseClient";
+import { TELAS } from "../../utils/telas";
 import { DIAS_TESTE, datasNovoTeste } from "../../core/periodoTeste";
 
 // Serviços do Super Admin: empresas, módulos, usuários e solicitações de adesão.
@@ -229,7 +230,9 @@ export async function atualizarUsuarioAdmin(usuarioId, { cargo, permissoes }) {
   }
   if (permissoes !== undefined) {
     const mapa = {};
-    normalizarModulos(Object.keys(permissoes).filter((k) => permissoes[k] === true)).forEach((m) => { mapa[m] = true; });
+    // Aceita módulos e também as telas liberadas pela empresa (mesas, cozinha...), para não apagá-las.
+    const telas = new Set(TELAS.map((t) => t.key));
+    Object.keys(permissoes).filter((k) => permissoes[k] === true && (telas.has(k) || normalizarModulos([k]).length)).forEach((m) => { mapa[m] = true; });
     mapa.editar = permissoes.editar !== false;
     mapa.excluir = permissoes.excluir === true;
     payload.permissoes = mapa;

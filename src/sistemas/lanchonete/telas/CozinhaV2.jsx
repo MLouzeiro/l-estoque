@@ -108,7 +108,7 @@ function corDoTempo(minutos) {
 }
 
 export default function CozinhaV2() {
-  const { empresa } = useAuth();
+  const { empresa, verificarAcessoModulo, signOut } = useAuth();
   const orgId = empresa?.id || null;
   const nomeEmpresa = empresa?.nome || "";
 
@@ -322,9 +322,11 @@ export default function CozinhaV2() {
             Ligue a opção "Tela da cozinha" nas configurações do PDV para acompanhar os pedidos aqui.
           </p>
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Link to="/pdv?config=1" className="rounded-lg bg-amber-400 px-4 py-3 font-black text-black hover:bg-amber-300">
-              Ativar nas configurações
-            </Link>
+            {verificarAcessoModulo('pdv') && (
+              <Link to="/pdv?config=1" className="rounded-lg bg-amber-400 px-4 py-3 font-black text-black hover:bg-amber-300">
+                Ativar nas configurações
+              </Link>
+            )}
             <Link to="/pedidos" className="rounded-lg border border-slate-600 px-4 py-3 font-bold text-slate-100 hover:bg-slate-800">
               Voltar aos pedidos
             </Link>
@@ -368,9 +370,16 @@ export default function CozinhaV2() {
           <button type="button" onClick={alternarTelaCheia} className={botaoTopo}>
             {telaCheia ? <Minimize size={18} /> : <Maximize size={18} />} {telaCheia ? "Sair da tela cheia" : "Tela cheia"}
           </button>
-          <Link to="/pedidos" className={`${botaoTopo} text-slate-300`}>
-            <ArrowLeft size={18} /> Sair
-          </Link>
+          {verificarAcessoModulo("pedidos") ? (
+            <Link to="/pedidos" className={`${botaoTopo} text-slate-300`}>
+              <ArrowLeft size={18} /> Sair
+            </Link>
+          ) : (
+            // Quem só tem a Cozinha não tem outra tela: o "Sair" encerra a sessão.
+            <button type="button" onClick={() => signOut()} className={`${botaoTopo} text-slate-300`}>
+              <ArrowLeft size={18} /> Sair da conta
+            </button>
+          )}
         </div>
       </header>
 

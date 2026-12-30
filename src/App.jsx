@@ -1,6 +1,7 @@
 import React, { useState, useEffect, lazy, Suspense } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./contexts/AuthContext";
+import { moduloDaTela, telaInicial } from "./utils/telas";
 import { supabase } from "./lib/supabaseClient";
 import { temModulo, moduloDisponivelNaEdicao } from "./core/featureFlags";
 import { EDITION, getEditionName } from "./core/editions";
@@ -127,14 +128,17 @@ const ModuloRoute = ({ modulo, children }) => {
     );
   }
 
+  // Telas como mesas/cozinha dependem do módulo "catalogo"; notas/equipe não dependem de módulo.
+  const contratado = moduloDaTela(modulo);
+
   // Verificar se o módulo está disponível na edição atual
-  if (!moduloDisponivelNaEdicao(modulo)) {
-    return <ModuloBloqueado modulo={modulo} />;
+  if (contratado && !moduloDisponivelNaEdicao(contratado)) {
+    return <ModuloBloqueado modulo={contratado} />;
   }
 
   // Verificar se a empresa tem acesso ao módulo
-  if (!isSuperAdmin && !temModulo(empresa, modulo)) {
-    return <ModuloBloqueado modulo={modulo} />;
+  if (contratado && !isSuperAdmin && !temModulo(empresa, contratado)) {
+    return <ModuloBloqueado modulo={contratado} />;
   }
 
   // Verificar a permissão do usuário (mesma regra do menu)
@@ -143,6 +147,15 @@ const ModuloRoute = ({ modulo, children }) => {
   }
 
   return children || <Outlet />;
+};
+
+/** "/": quem não tem o Dashboard cai na primeira tela liberada (cozinha, mesas, caixa...). */
+const Inicio = () => {
+  const { permissoesProntas, verificarAcessoModulo } = useAuth();
+  if (!permissoesProntas) return null;
+  if (verificarAcessoModulo("dashboard")) return <DashboardV2 />;
+  const destino = telaInicial(verificarAcessoModulo);
+  return destino ? <Navigate to={destino} replace /> : <SemPermissaoModulo />;
 };
 
 /**
@@ -245,11 +258,11 @@ export default function App() {
 
             {/* Rotas Com Shell v2 (telas refeitas do mockup) */}
             <Route element={<LayoutV2 />}>
-              <Route path="/" element={<DashboardV2 />} />
-              <Route path="/equipe" element={<EquipeV2 />} />
-              <Route path="/configuracoes/pagamentos" element={<PagamentosEmpresaV2 />} />
-              <Route path="/notas-fiscais" element={<NotasV2 />} />
-              <Route path="/saude" element={<SaudePage />} />
+              <Route path="/" element={<Inicio />} />
+              <Route path="/equipe" element={<ModuloRoute modulo="equipe"><EquipeV2 /></ModuloRoute>} />
+              <Route path="/configuracoes/pagamentos" element={<ModuloRoute modulo="pagamentos"><PagamentosEmpresaV2 /></ModuloRoute>} />
+              <Route path="/notas-fiscais" element={<ModuloRoute modulo="notas"><NotasV2 /></ModuloRoute>} />
+              <Route path="/saude" element={<ModuloRoute modulo="saude"><SaudePage /></ModuloRoute>} />
               <Route path="/ajuda" element={<AjudaV2 />} />
 
               {/* === MÓDULO: ESTOQUE === */}
@@ -279,10 +292,8 @@ export default function App() {
               </Route>
 
               {/* === MÓDULO: CATÁLOGO/PEDIDOS === */}
-              <Route element={<ModuloRoute modulo="catalogo" />}>
-                <Route path="/mesas" element={<MesasV2 />} />
-                <Route path="/pedidos" element={<GerenciarPedidos />} />
-              </Route>
+              <Route path="/mesas" element={<ModuloRoute modulo="mesas"><MesasV2 /></ModuloRoute>} />
+              <Route path="/pedidos" element={<ModuloRoute modulo="pedidos"><GerenciarPedidos /></ModuloRoute>} />
 
               {/* Rotas de Admin (Master) */}
               <Route element={<AdminRoute />}>
@@ -328,11 +339,12 @@ export default function App() {
 
             {/* === MÓDULO: PDV (Tela Cheia) === */}
             <Route element={<ModuloRoute modulo="pdv" />}>
-              <Route path="/pdv" element={<Pdv />} />
+              <Route path="/pdv" element={<Pdv key="pdv" />} />
+              <Route path="/caixa" element={<Pdv key="caixa" telaInicial="pdv" />} />
             </Route>
 
             {/* === COZINHA (Tela Cheia, sem menu, para TV/tablet) === */}
-            <Route element={<ModuloRoute modulo="catalogo" />}>
+            <Route element={<ModuloRoute modulo="cozinha" />}>
               <Route path="/cozinha" element={<CozinhaV2 />} />
             </Route>
 

@@ -11,17 +11,21 @@ const btn =
 // Barra fina (48px) das telas em tela cheia (PDV), no visual do tema v2.
 export default function BarraTelaCheia({ titulo }) {
   const navigate = useNavigate();
-  const { user, empresa, signOut } = useAuth();
+  const { user, empresa, signOut, verificarAcessoModulo } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [ajudaAberta, setAjudaAberta] = useState(false);
+  // Sem Dashboard (ex.: funcionário do caixa), "Sistema" leva à tela liberada que tem o menu.
+  const voltarPara = [["dashboard", "/"], ["mesas", "/mesas"], ["pedidos", "/pedidos"]].find(([tela]) => verificarAcessoModulo(tela))?.[1];
   const nome = user?.user_metadata?.name || user?.email?.split("@")[0] || "";
 
   return (
     <>
       <header className="fixed left-0 right-0 top-0 z-50 flex h-12 items-center gap-3 border-b border-white/10 bg-[#070b12] px-3 text-white">
-        <button type="button" className={btn} onClick={() => navigate("/")} title="Voltar ao sistema">
-          <ArrowLeft size={15} /> <span className="max-sm:hidden">Sistema</span>
-        </button>
+        {voltarPara && (
+          <button type="button" className={btn} onClick={() => navigate(voltarPara)} title="Voltar ao sistema">
+            <ArrowLeft size={15} /> <span className="max-sm:hidden">Sistema</span>
+          </button>
+        )}
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-600 text-sm font-black">
           {(empresa?.nome || "L").slice(0, 1).toUpperCase()}
         </div>

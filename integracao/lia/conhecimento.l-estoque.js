@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T18:37:31.633Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T19:01:46.613Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -311,7 +311,7 @@ window.LIA_CONHECIMENTO = {
       "duvidas": [
         {
           "pergunta": "Como volto ao menu principal depois de entrar no PDV?",
-          "resposta": "Toque em \"← Sistema\", no canto superior esquerdo, em qualquer tamanho de tela. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV."
+          "resposta": "Toque em \"← Sistema\", no canto superior esquerdo, em qualquer tamanho de tela. O menu interno do PDV (Dashboard, Caixa, Pedidos, Estoque) alterna apenas entre as telas do próprio PDV. Para ir direto à frente de caixa, use \"Caixa\" no grupo Atendimento do menu principal."
         },
         {
           "pergunta": "Onde vejo as mesas e comandas com conta aberta no caixa?",
@@ -1213,7 +1213,7 @@ window.LIA_CONHECIMENTO = {
       ],
       "titulo": "Equipe & Permissões",
       "subtitulo": "Convite de colaboradores e controle do que cada usuário pode acessar",
-      "resumo": "Gerencie quem faz parte da sua empresa no sistema e libere apenas os módulos necessários para cada função.",
+      "resumo": "Cadastre os usuários da empresa e escolha a função de cada um (Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente). Cada pessoa vê e abre só as telas liberadas.",
       "palavrasChave": [
         "equipe",
         "usuario",
@@ -1229,7 +1229,7 @@ window.LIA_CONHECIMENTO = {
         {
           "src": "/ajuda/prints/equipe.png",
           "titulo": "Gestão de Equipe e Permissões",
-          "legenda": "Lista de membros da organização com opções de permissão por módulo."
+          "legenda": "Lista de membros com a função e as telas liberadas de cada um."
         }
       ],
       "passos": [
@@ -1238,14 +1238,18 @@ window.LIA_CONHECIMENTO = {
           "detalhe": "Veja os usuários vinculados à organização ativa."
         },
         {
-          "titulo": "Defina as permissões de módulos",
-          "detalhe": "Marque exatamente quais áreas (PDV, Estoque, Financeiro, Contratos, etc.) cada colaborador pode acessar."
+          "titulo": "Escolha a função",
+          "detalhe": "Garçom: Mesas e Pedidos. Cozinha: só a Cozinha. Caixa: Caixa (PDV), Pedidos e Mesas. Estoquista: Produtos e Estoque. Financeiro: Financeiro, Notas Fiscais e Relatórios. Gerente: tudo que a empresa contratou. Para ajustar tela por tela, toque em \"ajustar\". Só aparecem telas que a empresa contratou."
+        },
+        {
+          "titulo": "Peça para a pessoa entrar de novo",
+          "detalhe": "A mudança vale no próximo acesso. Quem não tem Dashboard entra direto na própria tela (Caixa, Cozinha, Mesas...)."
         }
       ],
       "duvidas": [
         {
           "pergunta": "Quem vê cada módulo no menu?",
-          "resposta": "Donos, administradores e gestores veem todos os módulos contratados pela empresa. Os demais membros veem só os módulos marcados nas permissões deles. Se alguém tentar abrir pelo endereço uma tela sem permissão, aparece o aviso \"Sem permissão para esta tela\"."
+          "resposta": "Donos, administradores e gestores veem todos os módulos contratados pela empresa. Os demais membros veem só as telas liberadas para eles. O que a empresa não contratou (o PDV, por exemplo) fica escondido para todos. Se alguém tentar abrir pelo endereço uma tela sem permissão, aparece o aviso \"Sem permissão para esta tela\"."
         },
         {
           "pergunta": "Um vendedor precisa ter acesso ao Financeiro?",
