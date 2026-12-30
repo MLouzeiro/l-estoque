@@ -87,7 +87,7 @@ function linkDaMesa(empresaId, mesa) {
 }
 
 export default function MesasV2() {
-  const { empresa, isOrgAdmin, isSuperAdmin } = useAuth()
+  const { empresa, isOrgAdmin, isSuperAdmin, verificarAcessoModulo } = useAuth()
   // Garçom/equipe só vê, mostra o QR e imprime a conta; cadastrar, editar, desativar e excluir é do gestor.
   const podeGerenciar = Boolean(isOrgAdmin || isSuperAdmin)
   const navigate = useNavigate()

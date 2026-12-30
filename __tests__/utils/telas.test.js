@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  TELAS, expandirPermissoes, temPermissoesDefinidas, permiteTela, telaInicial, mapaDaFuncao, telasMarcadas, funcaoDoUsuario,
+  TELAS, expandirPermissoes, moduloDaTela, temPermissoesDefinidas, permiteTela, telaInicial, mapaDaFuncao, telasMarcadas, funcaoDoUsuario,
 } from '../../src/utils/telas'
 
 const podeSo = (raw) => (chave) => permiteTela(telasMarcadas(raw), chave)
@@ -17,6 +17,12 @@ describe('telas por função', () => {
 
   it('cozinha entra direto na cozinha', () => {
     expect(telaInicial(podeSo(mapaDaFuncao('cozinha')))).toBe('/cozinha')
+  })
+
+  it('caixa vale para quem tem PDV ou atendimento', () => {
+    expect(moduloDaTela('caixa', (m) => m === 'catalogo')).toBe('catalogo')
+    expect(moduloDaTela('caixa', (m) => m === 'pdv')).toBe('pdv')
+    expect(permiteTela(['pdv'], 'caixa')).toBe(true)
   })
 
   it('gerente recebe todas as telas e mantém editar/excluir', () => {

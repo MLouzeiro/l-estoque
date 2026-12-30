@@ -18,7 +18,8 @@ export default function EquipeV2() {
   const [expandido, setExpandido] = useState(null)
 
   // Cada empresa só enxerga as telas do que contratou.
-  const telasEmpresa = TELAS.filter((t) => !moduloDaTela(t.key) || temModulo(empresa, moduloDaTela(t.key)))
+  const tem = (m) => temModulo(empresa, m)
+  const telasEmpresa = TELAS.filter((t) => { const m = moduloDaTela(t.key === 'pdv' ? 'caixa' : t.key, tem); return !m || tem(m) })
   const funcoesEmpresa = FUNCOES.filter((f) => f.id === 'gerente' || f.telas.some((k) => telasEmpresa.some((t) => t.key === k)))
   const nomesTelas = (chaves) => telasEmpresa.filter((t) => chaves.includes(t.key)).map((t) => t.label).join(', ')
 

@@ -1441,6 +1441,10 @@ window.MANUAL = {
      "Com a NFC-e ativada em Notas Fiscais → NFC-e e \"Cupom fiscal\" escolhido no Cupom do cliente, ao concluir uma venda paga (ou fechar a conta de uma mesa, comanda ou balcão) abre a janela \"Emitir NFC-e\": digite o CPF ou CNPJ se o cliente quiser na nota (ou deixe vazio) e toque em \"Emitir e imprimir\". A conta inteira vira um cupom só, com todos os pedidos. Autorizada pela Sefaz, o cupom fiscal com QR Code sai na impressora. Se a Sefaz recusar, aparece o motivo e o botão \"Tentar de novo\". Em Últimas vendas há o botão NFC-e para emitir depois. Enquanto estiver em homologação, o cupom sai com \"SEM VALOR FISCAL\"."
     ],
     [
+     "Abra o Caixa no menu Atendimento",
+     "O Caixa é uma tela própria para lanchonete e pizzaria, com o menu Caixa, Pedidos, Mesas, Estoque e Ajustes. Não precisa do módulo PDV. Com \"Imprimir comanda\" marcado, a comanda sai ao enviar o pedido para a cozinha; em \"Cupom do cliente\" escolha Comprovante ou Cupom fiscal para sair ao cobrar."
+    ],
+    [
      "Venda direta",
      "O jeito de sempre: o cliente paga e a venda é finalizada na hora. Não vai para a cozinha. Ideal para bebidas e itens prontos."
     ],
@@ -1457,16 +1461,12 @@ window.MANUAL = {
      "Pedidos do catálogo online com entrega seguem o fluxo de Catálogo & Pedidos: aceitar, preparar, saiu para entrega e entregue."
     ],
     [
-     "Delivery anotado no caixa (pedido por telefone)",
-     "Na Frente de caixa, escolha Delivery. Digite o telefone e tecle Enter: se o cliente já pediu antes, o nome e o endereço aparecem e dá para \"Repetir último pedido\" (com os preços de hoje). Confira a taxa de entrega (vem da configuração e pode ser mudada no pedido). Depois: \"Cobrar agora e enviar\" (pago na hora) ou \"Enviar para a cozinha · pagar na entrega\". No pagar na entrega em dinheiro, o valor recebido vira \"troco para\" do entregador. Em Pedidos, o pedido anda até \"Saiu para entrega\" sem pagamento; na volta do entregador, toque em \"Receber pagamento\" e depois \"Confirmar entrega\"."
+     "Pizzaria: montador de pizza",
+     "Em Ajustes do PDV → Lanchonete, escolha Tipo de loja \"Pizzaria\". Os produtos com as opções Tamanho e Sabores (modelo \"Pizza\" no cadastro do produto) aparecem no quadro \"Montar pizza\" no topo do caixa: escolha o tamanho, Inteira ou 2/3/4 sabores, os sabores (cada um mostra 1/2, 1/3...) e a borda, e toque em \"Adicionar ao pedido\". O preço segue a regra do cadastro (ex.: cobra pelo sabor mais caro) e é conferido de novo pelo servidor."
     ],
     [
      "Ligue só o que sua loja usa",
      "No botão \"Ajustes\" do PDV, o administrador da empresa escolhe o tipo de loja (Lanchonete/restaurante ou Pizzaria), a taxa de entrega padrão, quais jeitos de atender aparecem (ligue Delivery para anotar entrega no caixa), se usa senha de chamada e como a cozinha recebe os pedidos."
-    ],
-    [
-     "Três opções de cozinha",
-     "Tela da cozinha (TV ou tablet em /cozinha), Painel de pedidos (balcão e mesas misturados em Catálogo & Pedidos) e Impressora térmica (cupom de 80 mm ou 58 mm). Use uma, duas ou as três."
     ]
    ],
    "duvidas": [
@@ -1638,12 +1638,12 @@ window.MANUAL = {
    ],
    "passos": [
     [
-     "Pizzaria: montador de pizza",
-     "Em Ajustes do PDV → Lanchonete, escolha Tipo de loja \"Pizzaria\". Os produtos com as opções Tamanho e Sabores (modelo \"Pizza\" no cadastro do produto) aparecem no quadro \"Montar pizza\" no topo do caixa: escolha o tamanho, Inteira ou 2/3/4 sabores, os sabores (cada um mostra 1/2, 1/3...) e a borda, e toque em \"Adicionar ao pedido\". O preço segue a regra do cadastro (ex.: cobra pelo sabor mais caro) e é conferido de novo pelo servidor."
+     "Delivery anotado no caixa (pedido por telefone)",
+     "Na Frente de caixa, escolha Delivery. Digite o telefone e tecle Enter: se o cliente já pediu antes, o nome e o endereço aparecem e dá para \"Repetir último pedido\" (com os preços de hoje). Confira a taxa de entrega (vem da configuração e pode ser mudada no pedido). Depois: \"Cobrar agora e enviar\" (pago na hora) ou \"Enviar para a cozinha · pagar na entrega\". No pagar na entrega em dinheiro, o valor recebido vira \"troco para\" do entregador. Em Pedidos, o pedido anda até \"Saiu para entrega\" sem pagamento; na volta do entregador, toque em \"Receber pagamento\" e depois \"Confirmar entrega\"."
     ],
     [
-     "Ligue só o que sua loja usa",
-     "No botão \"Ajustes\" do PDV, o administrador da empresa escolhe o tipo de loja (Lanchonete/restaurante ou Pizzaria), a taxa de entrega padrão, quais jeitos de atender aparecem (ligue Delivery para anotar entrega no caixa), se usa senha de chamada e como a cozinha recebe os pedidos."
+     "Pizzaria: montador de pizza",
+     "Em Ajustes do PDV → Lanchonete, escolha Tipo de loja \"Pizzaria\". Os produtos com as opções Tamanho e Sabores (modelo \"Pizza\" no cadastro do produto) aparecem no quadro \"Montar pizza\" no topo do caixa: escolha o tamanho, Inteira ou 2/3/4 sabores, os sabores (cada um mostra 1/2, 1/3...) e a borda, e toque em \"Adicionar ao pedido\". O preço segue a regra do cadastro (ex.: cobra pelo sabor mais caro) e é conferido de novo pelo servidor."
     ]
    ],
    "duvidas": [],

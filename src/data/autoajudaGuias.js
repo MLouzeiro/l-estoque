@@ -999,6 +999,10 @@ export const GUIAS_AUTOAJUDA = [
     ],
     passos: [
       {
+        titulo: 'Abra o Caixa no menu Atendimento',
+        detalhe: 'O Caixa é uma tela própria para lanchonete e pizzaria, com o menu Caixa, Pedidos, Mesas, Estoque e Ajustes. Não precisa do módulo PDV. Com "Imprimir comanda" marcado, a comanda sai ao enviar o pedido para a cozinha; em "Cupom do cliente" escolha Comprovante ou Cupom fiscal para sair ao cobrar.',
+      },
+      {
         titulo: 'Venda direta',
         detalhe: 'O jeito de sempre: o cliente paga e a venda é finalizada na hora. Não vai para a cozinha. Ideal para bebidas e itens prontos.',
       },

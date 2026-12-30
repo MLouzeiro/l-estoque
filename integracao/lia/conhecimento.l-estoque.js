@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T19:01:46.613Z.
+/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T20:05:41.857Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -1376,6 +1376,10 @@ window.LIA_CONHECIMENTO = {
         }
       ],
       "passos": [
+        {
+          "titulo": "Abra o Caixa no menu Atendimento",
+          "detalhe": "O Caixa é uma tela própria para lanchonete e pizzaria, com o menu Caixa, Pedidos, Mesas, Estoque e Ajustes. Não precisa do módulo PDV. Com \"Imprimir comanda\" marcado, a comanda sai ao enviar o pedido para a cozinha; em \"Cupom do cliente\" escolha Comprovante ou Cupom fiscal para sair ao cobrar."
+        },
         {
           "titulo": "Venda direta",
           "detalhe": "O jeito de sempre: o cliente paga e a venda é finalizada na hora. Não vai para a cozinha. Ideal para bebidas e itens prontos."

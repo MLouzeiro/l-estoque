@@ -214,7 +214,7 @@ export function AuthProvider({ children }) {
     if (permissoes.includes('admin')) return true;
     
     // A tela pode depender de um módulo contratado (mesas/cozinha/pedidos = catálogo) ou de nenhum.
-    const modulo = moduloDaTela(moduloId);
+    const modulo = moduloDaTela(moduloId, (m) => temModulo(empresa, m));
     const contratado = modulo ? temModulo(empresa, modulo) : true;
 
     // Admin da organização acessa tudo o que a empresa contratou

@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "../../../lib/supabaseClient";
 import { useAuth } from "../../../contexts/AuthContext";
@@ -10,8 +11,7 @@ import {
   CheckCircle, AlertTriangle, DollarSign, Settings,
   Store, BarChart2, ShoppingCart, Send, Bell, Clock,
   Banknote, CreditCard, Wallet, ReceiptText, Minus, ScanLine,
-  Tag, Loader2, ShoppingBag, ChevronRight, Printer, PanelLeftClose, PanelLeftOpen, UtensilsCrossed
-} from "lucide-react";
+  Tag, Loader2, ShoppingBag, ChevronRight, Printer, PanelLeftClose, PanelLeftOpen, UtensilsCrossed, Armchair } from "lucide-react";
 import { ModalEmitirNfse, EmitirNfceModal } from "../../financeiro";
 import { emitenteNfceAtivo } from "../../financeiro/regras";
 import ModalOpcoesProduto from "../../../components/cardapio/ModalOpcoesProduto";
@@ -111,7 +111,14 @@ export default function Sistema({ telaInicial } = {}) {
   const { user, verificarAcessoModulo } = useAuth();
   const podeTela = (id) => verificarAcessoModulo(id);
   // Menu do PDV: só as partes que o usuário pode abrir (o Caixa sempre, pois a rota já exige "pdv").
-  const navItens = NAV_ITENS.filter((n) => n.id === "pdv" || podeTela(n.id === "gestao" ? "estoque" : n.id));
+  // Rota /caixa: tela própria do caixa (sem Dashboard do PDV, com atalho para Mesas).
+  const modoCaixa = telaInicial === "pdv";
+  const navigate = useNavigate();
+  const itensMenu = modoCaixa
+    ? [...NAV_ITENS.filter((n) => n.id !== "dashboard")].flatMap((n) => (n.id === "pedidos" ? [n, { id: "mesas", label: "Mesas", Icone: Armchair }] : [n]))
+    : NAV_ITENS;
+  const navItens = itensMenu.filter((n) => n.id === "pdv" || podeTela(n.id === "gestao" ? "estoque" : n.id));
+  const irPara = (id) => (id === "mesas" ? navigate("/mesas") : setTela(id));
   const searchInputRef = useRef(null);
   const qtdInputRef = useRef(null);
   const vendaEmAndamentoRef = useRef(false);
@@ -890,6 +897,8 @@ export default function Sistema({ telaInicial } = {}) {
       setCarrinhoAberto(false);
       const vendaId = pedido.venda_id || pedido.id;
       const numero = numeroPedido(vendaId);
+      // Pedido que vai para a cozinha (balcão, viagem, mesa, comanda, delivery) pode sair já com a comanda impressa.
+      if (pedidoDeCliente && imprimirComanda) imprimirComandaPedido(vendaId);
       if (cupom === "nfce" && nfceEmitente && vendaPaga) {
         setNfceVenda({ ids: [vendaId], total: pedido.total ?? totais.total, titulo: `Pedido ${numero}` });
       }
@@ -918,7 +927,6 @@ export default function Sistema({ telaInicial } = {}) {
         await carregarDados();
         carregarContas();
       } else if (lancaNaConta) {
-        if (imprimirComanda) imprimirComandaPedido(vendaId);
         carregarContas();
         const ref = modalidade === "mesa" ? mesaRef : String(comandaRef).trim();
         setComandaRef("");
@@ -972,7 +980,7 @@ export default function Sistema({ telaInicial } = {}) {
 
   return (
     <div className="min-h-screen bg-slate-100 dark:bg-[#070b12] font-sans text-slate-600 dark:text-slate-100 transition-colors duration-300">
-      <BarraTelaCheia titulo="Ponto de venda" />
+      <BarraTelaCheia titulo={modoCaixa ? "Caixa" : "Ponto de venda"} />
 
       {/* MENU LATERAL COMPACTO */}
       {!menuOculto && (
@@ -984,7 +992,7 @@ export default function Sistema({ telaInicial } = {}) {
             <button
               key={id}
               type="button"
-              onClick={() => setTela(id)}
+              onClick={() => irPara(id)}
               title={label}
               className={`relative flex w-14 flex-col items-center gap-1 rounded-xl py-2.5 text-[10px] font-bold transition-all ${
                 ativo
@@ -1007,8 +1015,8 @@ export default function Sistema({ telaInicial } = {}) {
           <button
             type="button"
             onClick={() => setModalConfigOpen(true)}
-            title="Ajustes do PDV"
-            aria-label="Ajustes do PDV"
+            title={modoCaixa ? "Ajustes do caixa" : "Ajustes do PDV"}
+            aria-label={modoCaixa ? "Ajustes do caixa" : "Ajustes do PDV"}
             className="mt-auto flex w-14 flex-col items-center gap-1 rounded-xl py-2.5 text-[10px] font-bold text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-500 dark:hover:bg-slate-800/70 dark:hover:text-slate-200"
           >
             <Settings size={20} />
@@ -1028,7 +1036,7 @@ export default function Sistema({ telaInicial } = {}) {
             <button
               key={id}
               type="button"
-              onClick={() => setTela(id)}
+              onClick={() => irPara(id)}
               className={`relative flex flex-col items-center gap-1 py-2.5 text-[9px] font-bold transition-colors ${
                 ativo ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"
               }`}
@@ -1140,7 +1148,7 @@ export default function Sistema({ telaInicial } = {}) {
                                  {menuOculto ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
                              </button>
                              <div>
-                                 <p className="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">Ponto de venda</p>
+                                 <p className="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400">{modoCaixa ? "Caixa" : "Ponto de venda"}</p>
                                  <h1 className="mt-0.5 text-2xl font-black tracking-tight text-slate-900 dark:text-white">Frente de caixa</h1>
                              </div>
                          </div>
@@ -1687,10 +1695,10 @@ export default function Sistema({ telaInicial } = {}) {
                      <CupomClienteSeletor valor={cupom} onChange={escolherCupom} nfceAtivo={!!nfceEmitente} podeConfigurar={podeConfigurar} disabled={processando} />
                      </>)}
 
-                     {lancaNaConta && (
+                     {pedidoDeCliente && (
                          <label className="mt-3 flex min-h-[40px] cursor-pointer items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
                              <input type="checkbox" className="h-4 w-4 accent-emerald-500" checked={imprimirComanda} onChange={(e) => alternarImprimirComanda(e.target.checked)} disabled={processando} />
-                             Imprimir comanda ao lançar
+                             {lancaNaConta ? "Imprimir comanda ao lançar" : "Imprimir comanda ao enviar"}
                          </label>
                      )}
 

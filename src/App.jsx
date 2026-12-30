@@ -129,7 +129,7 @@ const ModuloRoute = ({ modulo, children }) => {
   }
 
   // Telas como mesas/cozinha dependem do módulo "catalogo"; notas/equipe não dependem de módulo.
-  const contratado = moduloDaTela(modulo);
+  const contratado = moduloDaTela(modulo, (m) => temModulo(empresa, m));
 
   // Verificar se o módulo está disponível na edição atual
   if (contratado && !moduloDisponivelNaEdicao(contratado)) {
@@ -338,9 +338,11 @@ export default function App() {
             </Route>
 
             {/* === MÓDULO: PDV (Tela Cheia) === */}
+            <Route element={<ModuloRoute modulo="caixa" />}>
+              <Route path="/caixa" element={<Pdv key="caixa" telaInicial="pdv" />} />
+            </Route>
             <Route element={<ModuloRoute modulo="pdv" />}>
               <Route path="/pdv" element={<Pdv key="pdv" />} />
-              <Route path="/caixa" element={<Pdv key="caixa" telaInicial="pdv" />} />
             </Route>
 
             {/* === COZINHA (Tela Cheia, sem menu, para TV/tablet) === */}

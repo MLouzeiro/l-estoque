@@ -4,7 +4,7 @@ import { permissoesParaMapa } from './permissoes.js';
 /** `modulo` = módulo contratado que a empresa precisa ter (null = disponível a toda empresa). */
 export const TELAS = [
   { key: "dashboard", label: "Dashboard", modulo: null, rota: "/" },
-  { key: "pdv", label: "Caixa (PDV)", modulo: "pdv", rota: "/caixa" },
+  { key: "pdv", label: "Caixa", modulo: "pdv", rota: "/caixa" },
   { key: "mesas", label: "Mesas", modulo: "catalogo", rota: "/mesas" },
   { key: "cozinha", label: "Cozinha", modulo: "catalogo", rota: "/cozinha" },
   { key: "pedidos", label: "Pedidos", modulo: "catalogo", rota: "/pedidos" },
@@ -35,7 +35,9 @@ export const TELAS_DO_GESTOR = ["equipe", "pagamentos"];
 const ATENDIMENTO = ["mesas", "pedidos", "cozinha"];
 
 /** Módulo da empresa exigido por uma tela (ou o próprio id, quando já é um módulo). */
-export function moduloDaTela(id) {
+export function moduloDaTela(id, temModulo) {
+  // O Caixa é uma tela própria: vale para quem contratou o PDV ou o atendimento (lanchonete, pizzaria).
+  if (id === "caixa") return temModulo && temModulo("pdv") ? "pdv" : "catalogo";
   if (TELAS_DO_GESTOR.includes(id)) return null;
   const tela = TELAS.find((t) => t.key === id);
   return tela ? tela.modulo : id;
@@ -58,12 +60,12 @@ export function temPermissoesDefinidas(raw) {
 export function permiteTela(permissoes = [], id) {
   if (TELAS_DO_GESTOR.includes(id)) return false;
   if (id === "catalogo") return ["catalogo", ...ATENDIMENTO].some((k) => permissoes.includes(k));
-  return permissoes.includes(id);
+  return permissoes.includes(id === "caixa" ? "pdv" : id);
 }
 
 /** Primeira tela liberada, para o usuário cair nela ao entrar. */
 export function telaInicial(podeAcessar) {
-  const tela = TELAS.find((t) => t.rota && podeAcessar(t.key));
+  const tela = TELAS.find((t) => t.rota && podeAcessar(t.key === "pdv" ? "caixa" : t.key));
   return tela ? tela.rota : null;
 }
 

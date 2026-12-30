@@ -145,7 +145,7 @@ export default function AppShell() {
     },
     {
       group: 'Atendimento', items: [
-        { to: '/caixa', label: 'Caixa', ic: IC.cart, mod: 'pdv' },
+        { to: '/caixa', label: 'Caixa', ic: IC.cart, mod: 'caixa' },
         { to: '/pedidos', label: 'Catálogo & Pedidos', ic: IC.catalogo, mod: 'pedidos' },
         { to: '/mesas', label: 'Mesas & QR', ic: IC.mesa, mod: 'mesas' },
         { to: '/cozinha', label: 'Cozinha', ic: IC.cozinha, mod: 'cozinha' },
