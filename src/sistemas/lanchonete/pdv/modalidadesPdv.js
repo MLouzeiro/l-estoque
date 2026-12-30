@@ -27,7 +27,8 @@ export function podePagarNaRetirada(modalidade) {
 /** Nome da conta aberta: "Mesa 3", "Comanda 12" ou "Balcão · Ana · senha 004". */
 export function rotuloConta(conta) {
   if (!conta) return "";
-  if (conta.tipo === "mesa") return `Mesa ${conta.ref}`;
+  // A mesa é gravada pelo nome cadastrado ("Mesa 2", "Varanda 1"); só número vira "Mesa N".
+  if (conta.tipo === "mesa") return /^\d+$/.test(String(conta.ref).trim()) ? `Mesa ${String(conta.ref).trim()}` : String(conta.ref ?? "");
   if (conta.tipo === "retirada") {
     const tipo = conta.modalidade === "retirada" ? "Para viagem" : "Balcão";
     const senhas = (conta.senhas || []).map((s) => String(s).padStart(3, "0"));

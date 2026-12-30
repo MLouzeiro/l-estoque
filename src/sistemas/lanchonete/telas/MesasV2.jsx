@@ -17,7 +17,9 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { supabase } from '../../../lib/supabaseClient'
-import { assinarPedidosCozinha, listarPedidos } from '../../../services/pedidoService'
+import { assinarPedidosCozinha, listarContasAbertas, listarPedidos, obterPedidosConta } from '../../../services/pedidoService'
+import { ImprimirContaModal } from '../pdv/ContasAbertasDrawer'
+import { imprimirConta, montarResumoConta } from '../pdv/contaImpressao'
 import {
   assinarMesas,
   atualizarMesa,
@@ -100,6 +102,8 @@ export default function MesasV2() {
   const [filtro, setFiltro] = useState('todas')
   const [catalogoAtivo, setCatalogoAtivo] = useState(empresa?.catalogo_ativo !== false)
   const [abertosPorMesa, setAbertosPorMesa] = useState({})
+  const [contasPorMesa, setContasPorMesa] = useState({})
+  const [contaImprimir, setContaImprimir] = useState(null)
   const [impressao, setImpressao] = useState(null) // { modo: 'uma' | 'todas', mesas: [] }
   const carregouRef = useRef(false)
   const [aoVivo, setAoVivo] = useState(false)
@@ -111,6 +115,8 @@ export default function MesasV2() {
     try {
       if (!silencioso) setLoading(true)
       const orgPromise = supabase.from('organizacoes').select('catalogo_ativo').eq('id', empresaId).maybeSingle()
+      // Conta aberta de cada mesa (todos os pedidos da permanência somados) para imprimir na mesa.
+      const contasPromise = listarContasAbertas(empresaId).catch(() => [])
       // listar_mesas_salao (025) traz mesas + pedidos abertos numa chamada; sem ela, cai no modo antigo.
       const salao = await listarMesasSalao(empresaId).catch(() => null)
       const contagem = {}
@@ -130,6 +136,9 @@ export default function MesasV2() {
         }
       }
       setAbertosPorMesa(contagem)
+      const porMesa = {}
+      for (const c of (await contasPromise) || []) if (c.tipo === 'mesa') porMesa[String(c.ref).trim()] = c
+      setContasPorMesa(porMesa)
       const org = await orgPromise
       if (!org?.error && org?.data) setCatalogoAtivo(org.data.catalogo_ativo !== false)
     } catch (error) {
@@ -219,6 +228,17 @@ export default function MesasV2() {
     reservadas: mesas.filter((m) => m.status === 'reservada').length,
     inativas: mesas.filter((m) => !m.ativa).length,
   }), [mesas])
+
+  async function imprimirContaMesa(conta, opcoes = {}) {
+    try {
+      const vendas = await obterPedidosConta(empresaId, conta.venda_ids)
+      await imprimirConta(conta, montarResumoConta(vendas), { empresa: empresa?.nome || '', ...opcoes })
+      return true
+    } catch (error) {
+      toast(error?.message || 'Não foi possível imprimir a conta.')
+      return false
+    }
+  }
 
   function fecharForm() {
     setModalForm(false)
@@ -469,6 +489,7 @@ export default function MesasV2() {
           {mesasFiltradas.map((mesa) => {
             const ocupada = acaoId === mesa.id
             const abertos = abertosPorMesa[mesa.nome] || 0
+            const conta = contasPorMesa[String(mesa.nome).trim()]
             const minutos = mesa.status === 'ocupada' ? minutosDesde(mesa.ocupada_desde || mesa.updated_at) : null
             return (
               <Card key={mesa.id} className="flex flex-col gap-3 p-4">
@@ -496,6 +517,18 @@ export default function MesasV2() {
                 <p className="truncate font-mono text-[11px] text-slate-400 dark:text-slate-500">
                   {`?mesa=${mesa.token}`}
                 </p>
+
+                {conta && (
+                  <button
+                    type="button"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-sm font-black text-emerald-800 hover:bg-emerald-500/15 dark:text-emerald-200"
+                    onClick={() => setContaImprimir(conta)}
+                    title="Conferência da conta para levar ao cliente (não é documento fiscal)"
+                  >
+                    <span className="flex items-center gap-2"><Printer size={16} aria-hidden="true" /> Imprimir conta</span>
+                    <span>{conta.pedidos} {conta.pedidos === 1 ? 'pedido' : 'pedidos'} · {Number(conta.total || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</span>
+                  </button>
+                )}
 
                 <div className="mt-auto flex flex-wrap gap-2 pt-1">
                   <button
@@ -619,6 +652,9 @@ export default function MesasV2() {
         </Modal>
       )}
 
+      {contaImprimir && (
+        <ImprimirContaModal conta={contaImprimir} onCancelar={() => setContaImprimir(null)} onImprimir={imprimirContaMesa} />
+      )}
       {mesaQr && (
         <Modal
           title={`QR da ${mesaQr.nome}`}

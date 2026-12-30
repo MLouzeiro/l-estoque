@@ -19,6 +19,8 @@ describe('pedido de balcão no caixa', () => {
 
   it('rótulo da conta aberta mostra balcão/viagem com nome e senha', () => {
     expect(rotuloConta({ tipo: 'mesa', ref: '3' })).toBe('Mesa 3')
+    expect(rotuloConta({ tipo: 'mesa', ref: 'Mesa 2' })).toBe('Mesa 2')
+    expect(rotuloConta({ tipo: 'mesa', ref: 'Varanda 1' })).toBe('Varanda 1')
     expect(rotuloConta({ tipo: 'comanda', ref: '12' })).toBe('Comanda 12')
     expect(rotuloConta({ tipo: 'retirada', ref: 'Ana', modalidade: 'consumo_local', senhas: [4] })).toBe('Balcão · Ana · senha 004')
     expect(rotuloConta({ tipo: 'retirada', ref: 'Bia', modalidade: 'retirada', senhas: [] })).toBe('Para viagem · Bia')

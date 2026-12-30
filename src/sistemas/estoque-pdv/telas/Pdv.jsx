@@ -10,7 +10,7 @@ import {
   CheckCircle, AlertTriangle, DollarSign, Settings,
   Store, BarChart2, ShoppingCart, Send, Bell, Clock,
   Banknote, CreditCard, Wallet, ReceiptText, Minus, ScanLine,
-  Tag, Loader2, ShoppingBag, ChevronRight
+  Tag, Loader2, ShoppingBag, ChevronRight, Printer
 } from "lucide-react";
 import { ModalEmitirNfse, EmitirNfceModal } from "../../financeiro";
 import { emitenteNfceAtivo } from "../../financeiro/regras";
@@ -53,7 +53,7 @@ import {
   fecharConta,
   obterPedidosConta,
 } from "../../../services/pedidoService";
-import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, montarResumoConta, imprimirConta, SenhaChamadaModal, ContasAbertasDrawer, ConfigLanchonete, numeroPedido, MontadorPizza, ClienteDelivery, ehProdutoPizza, normalizarTaxaEntrega, totalComTaxa, validarClienteDelivery, itensParaRepetir, PainelOpcoesInline, CupomClienteSeletor, cupomEfetivo, lerCupomSalvo, salvarCupom, montarComprovanteVenda } from "../../lanchonete";
+import { listarMesas, labelModalidade, normalizarFoodConfig, SeletorModalidade, TipoPedidoBar, modalidadeLancaNaConta, validarComandaRef, dadosClientePedido, podePagarNaRetirada, refContaRetirada, rotuloConta, montarResumoConta, imprimirConta, SenhaChamadaModal, ContasAbertasDrawer, ImprimirContaModal, ConfigLanchonete, numeroPedido, MontadorPizza, ClienteDelivery, ehProdutoPizza, normalizarTaxaEntrega, totalComTaxa, validarClienteDelivery, itensParaRepetir, PainelOpcoesInline, CupomClienteSeletor, cupomEfetivo, lerCupomSalvo, salvarCupom, montarComprovanteVenda } from "../../lanchonete";
 import { obterFoodConfig, salvarFoodConfig } from "../../../services/empresaService";
 import CalculadoraTroco from "../../../components/pagamento/CalculadoraTroco";
 import { gerarPixCopiaECola, TIPOS_CHAVE_PIX } from "../../../utils/pix";
@@ -175,6 +175,7 @@ export default function Sistema() {
   const [carregandoMesas, setCarregandoMesas] = useState(false);
   const [contas, setContas] = useState([]);
   const [contasOpen, setContasOpen] = useState(false);
+  const [contaImprimirCaixa, setContaImprimirCaixa] = useState(null);
   const [carregandoContas, setCarregandoContas] = useState(false);
   const [erroContas, setErroContas] = useState("");
   const [senhaInfo, setSenhaInfo] = useState(null);
@@ -333,6 +334,17 @@ export default function Sistema() {
   const contasHabilitadas = foodDisponivel && (modalidadesPdv.includes("mesa") || modalidadesPdv.includes("comanda") || contas.length > 0);
   const lancaNaConta = modalidadeLancaNaConta(modalidade);
   const pedidoDeCliente = modalidade !== "pdv";
+  // Mesa/comanda escolhida no caixa que já tem conta aberta: mostra o atalho "Imprimir conta".
+  const contaDaRefCaixa = useMemo(() => {
+    if (modalidade !== "mesa" && modalidade !== "comanda") return null;
+    const ref = String(modalidade === "mesa" ? mesaRef : comandaRef).trim();
+    if (!ref) return null;
+    return contas.find((c) => c.tipo === modalidade && String(c.ref).trim().toLowerCase() === ref.toLowerCase()) || null;
+  }, [contas, modalidade, mesaRef, comandaRef]);
+  useEffect(() => {
+    if ((modalidade === "mesa" || modalidade === "comanda") && empresa?.id) carregarContas(empresa.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalidade, empresa?.id]);
   const pagarRetiradaOk = podePagarNaRetirada(modalidade);
   const contaMesmoNome = pagarRetiradaOk && clienteNome.trim()
     ? contas.find((c) => c.tipo === "retirada" && String(c.ref || "").toLowerCase() === refContaRetirada(clienteNome).toLowerCase())
@@ -1460,6 +1472,19 @@ export default function Sistema() {
                          disabled={processando}
                      />
 
+                     {contaDaRefCaixa && (
+                         <button
+                             type="button"
+                             onClick={() => setContaImprimirCaixa(contaDaRefCaixa)}
+                             disabled={processando}
+                             className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white text-sm font-black text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800"
+                             title="Conferência da conta para levar ao cliente (não é documento fiscal)"
+                         >
+                             <Printer size={16} aria-hidden="true" />
+                             Imprimir conta · {rotuloConta(contaDaRefCaixa)} · {Number(contaDaRefCaixa.total || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                         </button>
+                     )}
+
                      {!lancaNaConta && (<>
                      <div className="grid grid-cols-4 gap-1.5">
                           {PAGAMENTOS.map((itemPagamento) => {
@@ -1875,6 +1900,9 @@ export default function Sistema() {
       )}
 
       <SenhaChamadaModal dados={senhaInfo} onFechar={() => setSenhaInfo(null)} />
+      {contaImprimirCaixa && (
+        <ImprimirContaModal conta={contaImprimirCaixa} onCancelar={() => setContaImprimirCaixa(null)} onImprimir={imprimirContaAberta} />
+      )}
       <ContasAbertasDrawer
         aberto={contasOpen}
         contas={contas}

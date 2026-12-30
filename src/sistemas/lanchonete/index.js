@@ -5,7 +5,7 @@ export { default as MesasV2 } from "./telas/MesasV2";
 export { default as SeletorModalidade } from "./pdv/SeletorModalidade";
 export { default as TipoPedidoBar } from "./pdv/TipoPedidoBar";
 export { default as SenhaChamadaModal } from "./pdv/SenhaChamadaModal";
-export { default as ContasAbertasDrawer } from "./pdv/ContasAbertasDrawer";
+export { default as ContasAbertasDrawer, ImprimirContaModal } from "./pdv/ContasAbertasDrawer";
 export { default as ConfigLanchonete } from "./pdv/ConfigLanchonete";
 export { default as MontadorPizza } from "./pdv/MontadorPizza";
 export { default as ClienteDelivery } from "./pdv/ClienteDelivery";

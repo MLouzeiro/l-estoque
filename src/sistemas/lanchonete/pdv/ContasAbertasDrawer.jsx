@@ -17,7 +17,7 @@ const PAGAMENTOS = [
 ];
 
 
-function ImprimirContaModal({ conta, onCancelar, onImprimir }) {
+export function ImprimirContaModal({ conta, onCancelar, onImprimir }) {
   const [pessoas, setPessoas] = useState(1);
   const [imprimindo, setImprimindo] = useState(false);
   const total = Number(conta.total || 0);
@@ -191,7 +191,7 @@ export default function ContasAbertasDrawer({ aberto, contas = [], carregando = 
         <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800">
           <div>
             <h2 id="pdv-contas-titulo" className="font-black text-slate-800 dark:text-white">Contas abertas</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Mesas e comandas com consumo a receber</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Imprima a conta para levar ao cliente ou receba e feche</p>
           </div>
           <div className="flex items-center gap-1">
             <button type="button" onClick={onRecarregar} disabled={carregando} title="Atualizar" aria-label="Atualizar contas" className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
@@ -238,9 +238,9 @@ export default function ContasAbertasDrawer({ aberto, contas = [], carregando = 
                             onClick={() => setContaImprimir(conta)}
                             title="Imprimir conta para conferência"
                             aria-label={`Imprimir conta de ${rotuloConta(conta)}`}
-                            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                            className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 px-3 text-xs font-black uppercase text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                           >
-                            <Printer size={16} aria-hidden="true" />
+                            <Printer size={15} aria-hidden="true" /> Imprimir conta
                           </button>
                         )}
                         <button

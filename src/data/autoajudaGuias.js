@@ -160,7 +160,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Imprima a conta para o garçom levar à mesa',
-        detalhe: 'Quando o cliente pedir a conta, abra Contas abertas e toque no ícone da impressora ao lado da mesa, comanda ou balcão. Escolha "Dividir por" (quantas pessoas, opcional) e toque em Imprimir: sai a Conferência de conta com todos os itens de todos os pedidos, o total e o valor por pessoa. Ao fechar a conta, deixe marcado "Imprimir comprovante para o cliente" para sair o comprovante com a forma de pagamento, o valor recebido e o troco. A largura do papel (80 mm ou 58 mm) é a mesma escolhida na Cozinha. Esses cupons não são documento fiscal.',
+        detalhe: 'O cliente pode pedir várias vezes enquanto estiver na mesa: todos os pedidos somam na mesma conta. Quando ele pedir a conta, use um destes caminhos: no caixa, escolha Mesa (ou Comanda) e a mesa; aparece o botão "Imprimir conta · Mesa X · valor". Ou abra Contas abertas e toque em "Imprimir conta" ao lado da mesa, comanda ou balcão. O garçom também imprime pela tela Mesas & QR, no botão "Imprimir conta" da mesa ocupada. Escolha "Dividir por" (quantas pessoas, opcional) e toque em Imprimir: sai a Conferência de conta com todos os itens de todos os pedidos, o total e o valor por pessoa. Ao fechar a conta, deixe marcado "Imprimir comprovante para o cliente" para sair o comprovante com a forma de pagamento, o valor recebido e o troco. A largura do papel (80 mm ou 58 mm) é a mesma escolhida na Cozinha. Esses cupons não são documento fiscal.',
       },
       {
         titulo: 'Escolha o cupom do cliente antes de cobrar',
@@ -214,7 +214,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         pergunta: 'O cliente pediu a conta. Como imprimo para o garçom?',
-        resposta: 'Frente de caixa → Contas abertas → ícone da impressora na mesa ou comanda → (opcional) Dividir por N pessoas → Imprimir. Sai a Conferência de conta com os itens, o total e o valor por pessoa. Depois de receber, use "Fechar conta" com "Imprimir comprovante para o cliente" marcado. São cupons não fiscais; o cupom fiscal (NFC-e) é emitido ao fechar a conta quando a NFC-e está configurada em Notas Fiscais → NFC-e.',
+        resposta: 'No caixa: escolha Mesa e a mesa → botão "Imprimir conta". Ou Frente de caixa → Contas abertas → "Imprimir conta" na mesa ou comanda. O garçom pode usar Mesas & QR → "Imprimir conta" na mesa ocupada. Depois → (opcional) Dividir por N pessoas → Imprimir. Sai a Conferência de conta com os itens, o total e o valor por pessoa. Depois de receber, use "Fechar conta" com "Imprimir comprovante para o cliente" marcado. São cupons não fiscais; o cupom fiscal (NFC-e) é emitido ao fechar a conta quando a NFC-e está configurada em Notas Fiscais → NFC-e.',
       },
       {
         pergunta: 'Como imprimo o cupom para o cliente no caixa da lanchonete?',
@@ -510,12 +510,12 @@ export const GUIAS_AUTOAJUDA = [
         detalhe: 'Na coluna "Valor Pago" você pode digitar o valor exato que o cliente pagou (menor, igual ou maior que a parcela) e pressionar Enter.',
       },
       {
-        titulo: 'Emita a NFS-e pelo mǦs de competǦncia',
-        detalhe: 'Clique em "Emitir NFS-e" no topo, escolha o mǦs desejado e use os atalhos "Valor do servi��o", "Valor pago" ou digite o valor que preferir.',
+        titulo: 'Emita a NFS-e pelo mês de competência',
+        detalhe: 'Clique em "Emitir NFS-e" no topo, escolha o mês desejado e use os atalhos "Valor do serviço", "Valor pago" ou digite o valor que preferir.',
       },
       {
         titulo: 'Atualize os dados da empresa',
-        detalhe: 'Clique em "Ver Dados Completos da Empresa" e depois no lǭpis para editar razǜo social, CNPJ/CPF, endereǤo, cidade, responsǭvel e contatos usados no contrato e na NFS-e.',
+        detalhe: 'Clique em "Ver Dados Completos da Empresa" e depois no lápis para editar razão social, CNPJ/CPF, endereço, cidade, responsável e contatos usados no contrato e na NFS-e.',
       },
     ],
     duvidas: [
@@ -525,11 +525,11 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         pergunta: 'E se o cliente pagou um valor maior ou menor?',
-        resposta: 'Antes de emitir vocǦ pode editar o valor livremente. Se jǭ emitiu a nota do mǦs e houve diferen��a de servi��o, clique em "Emitir nova / complementar neste mǦs" no pr��prio modal.',
+        resposta: 'Antes de emitir você pode editar o valor livremente. Se já emitiu a nota do mês e houve diferença de serviço, clique em "Emitir nova / complementar neste mês" no próprio modal.',
       },
       {
         pergunta: 'Como corrijo o CNPJ ou os dados da empresa no contrato?',
-        resposta: 'Abra o contrato, clique em "Ver Dados Completos da Empresa" e use o botǜo de lǭpis no canto do quadro para editar razǜo social, documento, endereǤo e contatos. Ao salvar, os pr��ximos documentos e NFS-e usam os dados atualizados.',
+        resposta: 'Abra o contrato, clique em "Ver Dados Completos da Empresa" e use o botão de lápis no canto do quadro para editar razão social, documento, endereço e contatos. Ao salvar, os próximos documentos e NFS-e usam os dados atualizados.',
       },
     ],
   },
@@ -1255,7 +1255,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Feche a conta da mesa ou comanda',
-        detalhe: 'No PDV, a equipe também lança pedidos na mesa ou numa comanda (número do cartão do cliente). As contas abertas somam todos os pedidos; ao fechar, o sistema recebe o pagamento de tudo de uma vez, calcula o troco e libera a mesa.',
+        detalhe: 'No PDV, a equipe também lança pedidos na mesa ou numa comanda (número do cartão do cliente). As contas abertas somam todos os pedidos que o cliente fez durante a permanência. Quando ele pedir a conta, o garçom toca em "Imprimir conta" no cartão da mesa (mostra quantos pedidos e o total), escolhe se quer dividir por pessoas e imprime a conferência para levar à mesa. Ao fechar, o sistema recebe o pagamento de tudo de uma vez, calcula o troco e libera a mesa.',
       },
       {
         titulo: 'Controle a disponibilidade do QR',
