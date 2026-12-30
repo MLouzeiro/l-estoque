@@ -1,0 +1,42 @@
+{
+ "id": "financeiro",
+ "grupo": "Financeiro",
+ "nome": "Lançamentos",
+ "rota": "/financeiro",
+ "guia": "financeiro",
+ "quem": "Financeiro",
+ "pontos": [
+  {
+   "x": 87.41,
+   "y": 11.35,
+   "w": 10.64,
+   "h": 4.42,
+   "titulo": "Novo lançamento",
+   "texto": "Entrada ou saída, com vencimento e comprovante."
+  },
+  {
+   "x": 80.35,
+   "y": 28.18,
+   "w": 16.25,
+   "h": 3.31,
+   "titulo": "Contas atrasadas",
+   "texto": "Clique para dar baixa nos vencidos."
+  },
+  {
+   "x": 39.58,
+   "y": 18.43,
+   "w": 10.98,
+   "h": 4.42,
+   "titulo": "Conciliação bancária",
+   "texto": "Confere o extrato com o sistema."
+  },
+  {
+   "x": 50.98,
+   "y": 18.43,
+   "w": 9.38,
+   "h": 4.42,
+   "titulo": "Importar débitos",
+   "texto": "Lê PDFs do e-CAC, Registrato, Serasa e Detran."
+  }
+ ]
+}

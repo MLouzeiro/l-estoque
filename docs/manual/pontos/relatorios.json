@@ -1,0 +1,26 @@
+{
+ "id": "relatorios",
+ "grupo": "Gestão",
+ "nome": "Relatórios gerenciais",
+ "rota": "/relatorios",
+ "guia": "pedidos-relatorios",
+ "quem": "Gestor",
+ "pontos": [
+  {
+   "x": 68.6,
+   "y": 26.89,
+   "w": 8.26,
+   "h": 4.89,
+   "titulo": "Filtrar",
+   "texto": "Aplica o período escolhido."
+  },
+  {
+   "x": 77.42,
+   "y": 26.89,
+   "w": 9.74,
+   "h": 4.89,
+   "titulo": "Imprimir",
+   "texto": "Imprime ou salva em PDF pelo navegador."
+  }
+ ]
+}

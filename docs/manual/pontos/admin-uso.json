@@ -1,0 +1,26 @@
+{
+ "id": "admin-uso",
+ "grupo": "Super Admin",
+ "nome": "Uso e alertas",
+ "rota": "/admin",
+ "guia": "super-admin",
+ "quem": "Dono da plataforma",
+ "pontos": [
+  {
+   "x": 19.38,
+   "y": 28.17,
+   "w": 30.63,
+   "h": 3.07,
+   "titulo": "Saúde da base",
+   "texto": "Toque numa cor para filtrar as empresas."
+  },
+  {
+   "x": 59.79,
+   "y": 62.74,
+   "w": 28.68,
+   "h": 2.33,
+   "titulo": "Alertas",
+   "texto": "Quem parou de usar e como agir."
+  }
+ ]
+}

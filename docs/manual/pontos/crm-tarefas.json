@@ -1,0 +1,18 @@
+{
+ "id": "crm-tarefas",
+ "grupo": "Serviços e clientes",
+ "nome": "Tarefas",
+ "rota": "/crm/tarefas",
+ "guia": "crm",
+ "quem": "Comercial",
+ "pontos": [
+  {
+   "x": 75.49,
+   "y": 7.11,
+   "w": 10.07,
+   "h": 4.89,
+   "titulo": "Nova tarefa",
+   "texto": "Lembrete com data ligado ao cliente."
+  }
+ ]
+}

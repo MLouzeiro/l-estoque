@@ -1,0 +1,26 @@
+{
+ "id": "equipe",
+ "grupo": "Gestão",
+ "nome": "Equipe & Permissões",
+ "rota": "/equipe",
+ "guia": "equipe",
+ "quem": "Administrador",
+ "pontos": [
+  {
+   "x": 87.36,
+   "y": 11.35,
+   "w": 10.69,
+   "h": 4.42,
+   "titulo": "Adicionar membro",
+   "texto": "Nome, e-mail, senha inicial e cargo."
+  },
+  {
+   "x": 42.1,
+   "y": 25.3,
+   "w": 12.23,
+   "h": 4.42,
+   "titulo": "Permissões",
+   "texto": "Marque só o que a pessoa usa."
+  }
+ ]
+}

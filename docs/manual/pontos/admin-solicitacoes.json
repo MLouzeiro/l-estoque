@@ -1,0 +1,18 @@
+{
+ "id": "admin-solicitacoes",
+ "grupo": "Super Admin",
+ "nome": "Solicitações de adesão",
+ "rota": "/admin",
+ "guia": "super-admin",
+ "quem": "Dono da plataforma",
+ "pontos": [
+  {
+   "x": 88.77,
+   "y": 34.68,
+   "w": 8.25,
+   "h": 4.75,
+   "titulo": "Criar empresa",
+   "texto": "Aproveita os dados do pedido."
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "id": "estoque-mov",
+ "grupo": "Estoque",
+ "nome": "Entrada e saída",
+ "rota": "/produtos",
+ "guia": "produtos",
+ "quem": "Estoque",
+ "pontos": [
+  {
+   "x": 26.88,
+   "y": 45.37,
+   "w": 14.86,
+   "h": 4.93,
+   "titulo": "Quantidade",
+   "texto": "Aceita decimais, como 1,5 kg."
+  },
+  {
+   "x": 26.88,
+   "y": 53.95,
+   "w": 14.86,
+   "h": 4.78,
+   "titulo": "Fornecedor",
+   "texto": "Vem da aba Fornecedores."
+  },
+  {
+   "x": 58.26,
+   "y": 53.95,
+   "w": 14.86,
+   "h": 4.93,
+   "titulo": "Validade",
+   "texto": "Alimenta o aviso de lote vencendo."
+  },
+  {
+   "x": 51.46,
+   "y": 24.83,
+   "w": 2.45,
+   "h": 1.97,
+   "titulo": "O que aconteceu",
+   "texto": "Saída e perda exigem permissão; ajuste, só administrador ou gestor."
+  }
+ ]
+}

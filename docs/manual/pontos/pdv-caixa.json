@@ -1,0 +1,58 @@
+{
+ "id": "pdv-caixa",
+ "grupo": "Atendimento",
+ "nome": "Frente de caixa",
+ "rota": "/pdv",
+ "guia": "pdv",
+ "quem": "Caixa",
+ "pontos": [
+  {
+   "x": 13.47,
+   "y": 24.44,
+   "w": 57.78,
+   "h": 7.11,
+   "titulo": "Buscar produto (F2)",
+   "texto": "Nome, código ou leitor de código de barras."
+  },
+  {
+   "x": 6.67,
+   "y": 35.67,
+   "w": 56.04,
+   "h": 4.22,
+   "titulo": "Categorias",
+   "texto": "Mostra só os itens da categoria."
+  },
+  {
+   "x": 42.42,
+   "y": 7.61,
+   "w": 7.97,
+   "h": 4.44,
+   "titulo": "Abrir ou fechar o caixa",
+   "texto": "Fundo de troco, sangria, reforço e fechamento."
+  },
+  {
+   "x": 17.75,
+   "y": 16.67,
+   "w": 10.25,
+   "h": 6,
+   "titulo": "Como o cliente vai receber",
+   "texto": "Venda direta, balcão, viagem, mesa, comanda ou delivery."
+  },
+  {
+   "x": 73.96,
+   "y": 81.44,
+   "w": 25.07,
+   "h": 1.5,
+   "titulo": "Cupom do cliente",
+   "texto": "Sem cupom, comprovante ou NFC-e."
+  },
+  {
+   "x": 0.66,
+   "y": 91.67,
+   "w": 3.89,
+   "h": 6.56,
+   "titulo": "Ajustes",
+   "texto": "O administrador liga aqui os jeitos de atender."
+  }
+ ]
+}

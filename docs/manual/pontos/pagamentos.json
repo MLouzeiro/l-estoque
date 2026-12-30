@@ -1,0 +1,26 @@
+{
+ "id": "pagamentos",
+ "grupo": "Gestão",
+ "nome": "Pagamentos e Pix",
+ "rota": "/configuracoes/pagamentos",
+ "guia": "pagamentos-pix",
+ "quem": "Administrador",
+ "pontos": [
+  {
+   "x": 19.51,
+   "y": 39.05,
+   "w": 10.61,
+   "h": 4.42,
+   "titulo": "Salvar dados do Pix",
+   "texto": "O sistema confere o formato da chave antes de gravar."
+  },
+  {
+   "x": 18.06,
+   "y": 13.43,
+   "w": 43.98,
+   "h": 2.33,
+   "titulo": "Formas aceitas",
+   "texto": "Valem no catálogo online e no QR da mesa."
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "id": "catalogo",
+ "grupo": "Atendimento",
+ "nome": "Catálogo do cliente",
+ "rota": "/catalogo",
+ "guia": "pedidos-relatorios",
+ "quem": "Cliente final",
+ "pontos": [
+  {
+   "x": 31.81,
+   "y": 47.7,
+   "w": 6.62,
+   "h": 4.89,
+   "titulo": "Adicionar",
+   "texto": "Itens com opções abrem a escolha antes."
+  }
+ ]
+}

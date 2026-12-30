@@ -1,0 +1,18 @@
+{
+ "id": "crm-clientes",
+ "grupo": "Serviços e clientes",
+ "nome": "Clientes (CRM)",
+ "rota": "/crm/clientes",
+ "guia": "crm",
+ "quem": "Comercial",
+ "pontos": [
+  {
+   "x": 89.8,
+   "y": 18.43,
+   "w": 8.26,
+   "h": 4.42,
+   "titulo": "Ver pipeline",
+   "texto": "Vai para as negociações em aberto."
+  }
+ ]
+}

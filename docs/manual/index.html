@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual e POPs do L-Sistema</title>
+<meta name="claude:search" content="Manual interativo do L-Sistema, com as telas do sistema, pontos numerados que explicam cada botão e passo a passo com checklist. Traz também os POPs (procedimentos operacionais) e o controle de versão do documento e das entregas. Também chamado de guia do usuário, tutorial ou treinamento.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&family=Lexend:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f3f8,#0b0f19);--card:light-dark(#fff,#131a2a);--ink:light-dark(#171327,#ebe9f5);--mut:light-dark(#5b566f,#a5a1ba);
+--line:light-dark(#ded9ec,#27304a);--roxo:light-dark(#6d28d9,#a78bfa);--forte:#6d28d9;--suave:light-dark(#ede7fb,#201a3d);--ok:light-dark(#067a52,#4ade9f);--al:light-dark(#9a4a00,#fbb95c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Oswald,Lexend,sans-serif;line-height:1.1;margin:0}
+h1{font-size:32px}h2{font-size:32px}h3{font-size:17px;margin:28px 0 8px}
+p{margin:.35em 0}a{color:var(--roxo)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--roxo);outline-offset:2px}
+header{background:#171033;color:#fff;padding:18px max(3vw,16px) 0}
+header .l{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+header p{margin:0;color:#c9c2ea;font-size:14px}
+nav{max-width:1400px;margin:12px auto 0;display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#ddd8f5;text-decoration:none;padding:10px 18px;border-radius:10px 10px 0 0;font-weight:600}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+main{max-width:1400px;margin:0 auto;padding:20px max(3vw,16px) 56px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start}
+main.um{grid-template-columns:minmax(0,1fr);max-width:1100px}
+aside input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);font-size:16px}
+aside .lista{margin-top:10px;max-height:calc(100vh - 90px);overflow-y:auto;padding-right:4px}
+aside{position:sticky;top:12px}
+aside b{display:block;font-size:13px;color:var(--mut);margin:14px 8px 2px}
+aside a{display:block;padding:7px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:15px}
+aside a:hover{background:var(--suave)}
+aside a[aria-current=true]{background:var(--forte);color:#fff}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px;font-size:14px}
+.meta span{background:var(--suave);border-radius:8px;padding:3px 10px;overflow-wrap:anywhere}
+.tela{position:relative;background:#0b0f19;border:1px solid var(--line);border-radius:14px;overflow:hidden;aspect-ratio:16/10}
+.tela img{display:block;width:100%;height:100%}
+.tela .area{position:absolute;border:2px solid #fbbf24;border-radius:8px;background:none;min-height:0;padding:0;opacity:0}
+.tela .area.on{opacity:1;box-shadow:0 0 0 9999px rgba(5,3,20,.55)}
+.tela .pino{position:absolute;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;background:#fbbf24;color:#241700;border:2px solid #fff;font-weight:600;font-size:14px;transform:translate(-50%,-50%);box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.tela .pino.on{background:#fff}
+.leg{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
+.leg button{width:100%;height:100%;text-align:left;display:flex;gap:10px;padding:10px 12px;font-size:15px;align-items:flex-start}
+.leg button.on{border-color:var(--roxo);background:var(--suave)}
+.leg i{flex:none;width:24px;height:24px;border-radius:50%;background:#fbbf24;color:#241700;font-style:normal;font-weight:600;font-size:13px;display:grid;place-items:center}
+.leg small{display:block;color:var(--mut);font-size:14px}
+.passos{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.passos label{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer}
+.passos input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--forte)}
+.passos small{display:block;color:var(--mut);font-size:15px}
+.passos input:checked+span>b{text-decoration:line-through;color:var(--mut)}
+.prog{display:flex;gap:12px;align-items:center;margin:0 0 10px;font-size:14px;color:var(--mut)}
+.prog meter{flex:1;height:14px}
+.prog button{min-height:36px;font-size:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:600}
+.pe{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:28px}
+.campos{display:grid;gap:10px;margin-top:6px}
+.campo{display:grid;grid-template-columns:140px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.campo>b{color:var(--roxo)}
+.campo.em{border-color:var(--al)}.campo.em>b{color:var(--al)}
+.campo.ok>b{color:var(--ok)}
+.campo ul{margin:0;padding-left:18px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mut)}
+.linha{list-style:none;padding:0;margin:0;border-left:3px solid var(--line)}
+.linha li{position:relative;padding:0 0 18px 20px}
+.linha li::before{content:"";position:absolute;left:-9px;top:6px;width:15px;height:15px;border-radius:50%;background:var(--forte)}
+.linha time{font-weight:600;color:var(--roxo)}
+.linha ul{margin:4px 0;padding-left:18px}
+.linha code{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.nada{color:var(--mut);padding:8px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}aside{position:static}aside .lista{max-height:220px;border:1px solid var(--line);border-radius:10px;padding:4px}.campo{grid-template-columns:minmax(0,1fr);gap:2px}.tela .pino{width:20px;height:20px;font-size:13px}h1,h2{font-size:28px}}
+@media print{header nav,aside,.pe,.prog button{display:none}main{display:block}}
+</style>
+</head>
+<body>
+<header>
+  <div class="l"><h1>Manual e POPs do L-Sistema</h1><p id="versao"></p></div>
+  <nav aria-label="Partes do documento"><a href="#telas">Telas</a><a href="#pops">POPs</a><a href="#controle">Controle de versão</a></nav>
+</header>
+<main id="main">
+  <aside id="lado"><input id="busca" type="search" placeholder="Buscar tela ou assunto" aria-label="Buscar"><div class="lista" id="lista"></div></aside>
+  <article id="corpo"></article>
+</main>
+<script src="dados.js"></script>
+<script>
+{
+const M = window.MANUAL
+const $ = (id) => document.getElementById(id)
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+const limpa = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+let feitos = {}
+try { feitos = JSON.parse(localStorage.getItem('lsys-manual') || '{}') } catch {}
+const guardar = () => { try { localStorage.setItem('lsys-manual', JSON.stringify(feitos)) } catch {} }
+$('versao').textContent = `Versão ${M.doc.versao}, de ${M.doc.data}. Sistema no commit ${M.doc.base}, banco até a migration ${M.doc.migration}.`
+
+const passos = (chave, itens) => `<div class="prog"><meter id="med" min="0" max="${itens.length}" value="0" aria-label="Progresso"></meter><span id="cont"></span><button type="button" id="zerar">Desmarcar tudo</button></div>
+<ol class="passos">${itens.map(([t, d], i) => `<li><label><input type="checkbox" id="p${i}" data-k="${chave}:${i}" ${feitos[`${chave}:${i}`] ? 'checked' : ''}><span><b>${esc(t)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></label></li>`).join('')}</ol>`
+
+function contar() {
+  const c = [...document.querySelectorAll('.passos input')]
+  if (!$('med')) return
+  const n = c.filter((x) => x.checked).length
+  $('med').value = n; $('cont').textContent = `${n} de ${c.length} feitos`
+}
+
+const pe = (lista, i, base, rotulo) => `<div class="pe">${lista[i - 1] ? `<a href="#${base}-${rotulo(lista[i - 1])[0]}"><button type="button" id="ant">← ${esc(rotulo(lista[i - 1])[1])}</button></a>` : '<span></span>'}${lista[i + 1] ? `<a href="#${base}-${rotulo(lista[i + 1])[0]}"><button type="button" id="prox">${esc(rotulo(lista[i + 1])[1])} →</button></a>` : ''}</div>`
+
+function tela(id) {
+  const i = Math.max(0, M.telas.findIndex((t) => t.id === id))
+  const t = M.telas[i]
+  const pops = M.pops.filter((p) => p.tela === t.id)
+  $('corpo').innerHTML = `<h2>${esc(t.nome)}</h2>
+<div class="meta"><span>${esc(t.grupo)}</span><span>Quem usa: ${esc(t.quem)}</span><span>${esc(t.rota)}</span>${pops.map((p) => `<span><a href="#pops-${p.cod}">POP ${p.cod}: ${esc(p.nome)}</a></span>`).join('')}</div>
+<div class="tela"><img src="prints/${t.id}.jpg" alt="Tela ${esc(t.nome)}" width="1440" height="900">
+${t.pontos.map((p, n) => `<button type="button" class="area" tabindex="-1" aria-hidden="true" data-n="${n}" style="left:${p.x}%;top:${p.y}%;width:${p.w}%;height:${p.h}%"></button><button type="button" class="pino" data-n="${n}" aria-label="${n + 1}: ${esc(p.titulo)}" style="left:${Math.min(98, Math.max(2, p.x))}%;top:${Math.min(96, Math.max(3, p.y))}%">${n + 1}</button>`).join('')}</div>
+${t.pontos.length ? `<ol class="leg">${t.pontos.map((p, n) => `<li><button type="button" data-n="${n}"><i>${n + 1}</i><span><b>${esc(p.titulo)}</b><small>${esc(p.texto)}</small></span></button></li>`).join('')}</ol>` : ''}
+<h3>Passo a passo</h3>${passos('t-' + t.id, t.passos)}
+${t.duvidas.length ? `<h3>Dúvidas frequentes</h3>${t.duvidas.map(([q, r]) => `<details><summary>${esc(q)}</summary><p>${esc(r)}</p></details>`).join('')}` : ''}
+${pe(M.telas, i, 'telas', (x) => [x.id, x.nome])}
+<p class="nada">As telas usam nomes, valores e empresas de exemplo.</p>`
+  return t.id
+}
+
+function pop(cod) {
+  const i = Math.max(0, M.pops.findIndex((p) => p.cod === cod))
+  const p = M.pops[i]
+  const campo = (nome, html, cls = '') => `<div class="campo ${cls}"><b>${nome}</b><div>${html}</div></div>`
+  $('corpo').innerHTML = `<h2>POP ${p.cod}: ${esc(p.nome)}</h2>
+<div class="meta"><span>${esc(p.area)}</span><span>Versão ${p.versao}, ${p.data}</span><span><a href="#telas-${p.tela}">Ver a tela</a></span></div>
+<div class="campos">${campo('Entrada', esc(p.entrada))}${campo('Responsável', esc(p.quem))}</div>
+<h3>Passos</h3>${passos('pop-' + p.cod, p.passos.map((x) => [x, '']))}
+<h3>Se acontecer</h3><div class="campos">
+${campo('Decisão', `<ul>${p.decisao.map(([a, b]) => `<li><b>Se ${esc(a)}:</b> ${esc(b)}</li>`).join('')}</ul>`)}
+${campo('Emergência', `<p><b>${esc(p.emergencia[0])}</b></p><p>${esc(p.emergencia[1])}</p>`, 'em')}
+${campo('Pronto quando', esc(p.pronto), 'ok')}
+${campo('Dono e revisão', 'Dono: a definir. Revisar quando alguém seguir o procedimento e encontrar diferença, ou quando a tela mudar.')}</div>
+${window.top === window ? '<p><button type="button" id="imprimir">Imprimir este POP</button></p>' : ''}
+${pe(M.pops, i, 'pops', (x) => [x.cod, 'POP ' + x.cod])}`
+  return p.cod
+}
+
+function controle() {
+  $('corpo').innerHTML = `<h2>Controle de versão</h2>
+<p>Elaborado por ${esc(M.doc.elaborado)}. Aprovação: <b>${esc(M.doc.aprovado)}</b>.</p>
+<h3>Revisões do manual e dos POPs</h3>
+${M.revisoes.map((r) => `<details open><summary>Versão ${r.versao}, ${r.data}, ${esc(r.autor)}</summary><ul>${r.itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p>Aprovado por: ${esc(r.aprovado)}</p></details>`).join('')}
+<h3>Quando subir a versão</h3>
+<div class="scroll"><table><tr><th>O que mudou</th><th>Versão</th><th>Depois</th></tr>${M.regras.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>
+<h3>Entregas do sistema</h3>
+<ol class="linha">${M.entregas.map((e) => `<li><time>${e.data}</time> <b>${esc(e.titulo)}</b><ul>${e.itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><code>${e.migrations ? 'migrations ' + e.migrations + ' · ' : ''}commits ${esc(e.commits)}</code></li>`).join('')}</ol>`
+}
+
+function lista(parte, atual) {
+  const q = limpa($('busca').value.trim())
+  const itens = parte === 'pops'
+    ? M.pops.map((p) => ({ id: p.cod, grupo: p.area, nome: `${p.cod}. ${p.nome}`, txt: [p.nome, p.quem, p.entrada, ...p.passos].join(' ') }))
+    : M.telas.map((t) => ({ id: t.id, grupo: t.grupo, nome: t.nome, txt: [t.nome, t.grupo, t.quem, t.chaves, ...t.passos.flat(), ...t.pontos.map((p) => p.titulo)].join(' ') }))
+  const achados = itens.filter((x) => !q || limpa(x.txt).includes(q))
+  const grupos = [...new Set(achados.map((x) => x.grupo))]
+  $('lista').innerHTML = grupos.map((g) => `<b>${esc(g)}</b>${achados.filter((x) => x.grupo === g).map((x) => `<a href="#${parte}-${x.id}" aria-current="${x.id === atual}">${esc(x.nome)}</a>`).join('')}`).join('') || '<p class="nada">Nada encontrado. Tente outra palavra.</p>'
+}
+
+let parte = 'telas', atual = ''
+function rota() {
+  const h = location.hash.slice(1)
+  const m = h.match(/^(telas|pops|controle)(?:-(.+))?$/)
+  parte = m?.[1] || 'telas'
+  $('lado').hidden = parte === 'controle'
+  $('main').classList.toggle('um', parte === 'controle')
+  if (parte === 'controle') controle()
+  else atual = (parte === 'pops' ? pop : tela)(m?.[2])
+  if (parte !== 'controle') lista(parte, atual)
+  document.querySelectorAll('nav a').forEach((a) => a.toggleAttribute('aria-current', false))
+  document.querySelector(`nav a[href="#${parte}"]`).setAttribute('aria-current', 'page')
+  contar()
+}
+
+function marcar(n) {
+  document.querySelectorAll('.area,.pino,.leg button').forEach((e) => e.classList.toggle('on', e.dataset.n === n && !(e.classList.contains('on'))))
+}
+$('corpo').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-n]')
+  if (b) marcar(b.dataset.n)
+  else if (e.target.closest('.tela')) marcar(null)
+  if (e.target.id === 'zerar') { document.querySelectorAll('.passos input').forEach((c) => { c.checked = false; delete feitos[c.dataset.k] }); guardar(); contar() }
+  if (e.target.id === 'imprimir') window.print()
+})
+$('corpo').addEventListener('change', (e) => { const k = e.target.dataset.k; if (!k) return; if (e.target.checked) feitos[k] = 1; else delete feitos[k]; guardar(); contar() })
+$('busca').addEventListener('input', () => lista(parte, atual))
+let anterior = ''
+addEventListener('hashchange', () => { const p = location.hash.split('-')[0]; if (p !== anterior) $('busca').value = ''; anterior = p; rota(); scrollTo(0, 0) })
+rota()
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+ "id": "inventario",
+ "grupo": "Estoque",
+ "nome": "Inventário",
+ "rota": "/produtos",
+ "guia": "produtos",
+ "quem": "Estoque e gestor",
+ "pontos": [
+  {
+   "x": 20.14,
+   "y": 45.37,
+   "w": 13.89,
+   "h": 2.13,
+   "titulo": "Bipar ou digitar",
+   "texto": "Cada leitura do código soma 1."
+  },
+  {
+   "x": 81.3,
+   "y": 70.66,
+   "w": 15.44,
+   "h": 4.42,
+   "titulo": "Aplicar ajustes",
+   "texto": "Só administrador ou gestor. Cada diferença vira um ajuste no histórico."
+  }
+ ]
+}

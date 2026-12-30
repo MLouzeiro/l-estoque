@@ -1,0 +1,50 @@
+{
+ "id": "dashboard",
+ "grupo": "Entrada e conta",
+ "nome": "Dashboard",
+ "rota": "/",
+ "guia": "dashboard",
+ "quem": "Todos",
+ "pontos": [
+  {
+   "x": 69.1,
+   "y": 1.92,
+   "w": 8.08,
+   "h": 4.42,
+   "titulo": "Abrir PDV (F2)",
+   "texto": "Vai direto para a frente de caixa."
+  },
+  {
+   "x": 19.79,
+   "y": 21.21,
+   "w": 55.65,
+   "h": 4.33,
+   "titulo": "Como funciona sua loja",
+   "texto": "Mostra, passo a passo, quem faz o quê no seu tipo de negócio."
+  },
+  {
+   "x": 77.87,
+   "y": 2.07,
+   "w": 2.57,
+   "h": 4.11,
+   "titulo": "Claro ou escuro",
+   "texto": "A escolha fica salva neste navegador."
+  },
+  {
+   "x": 82.96,
+   "y": 11.35,
+   "w": 6.92,
+   "h": 4.42,
+   "titulo": "Atualizar",
+   "texto": "Recarrega os números sem sair da tela."
+  },
+  {
+   "x": 0.83,
+   "y": 21.34,
+   "w": 14.38,
+   "h": 4.03,
+   "titulo": "Menu lateral",
+   "texto": "Só aparecem os módulos do plano e da sua permissão."
+  }
+ ]
+}

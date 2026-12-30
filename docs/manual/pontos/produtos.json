@@ -1,0 +1,50 @@
+{
+ "id": "produtos",
+ "grupo": "Estoque",
+ "nome": "Produtos",
+ "rota": "/produtos",
+ "guia": "produtos",
+ "quem": "Estoque",
+ "pontos": [
+  {
+   "x": 89.24,
+   "y": 11.35,
+   "w": 8.82,
+   "h": 4.42,
+   "titulo": "Novo produto",
+   "texto": "Cadastro com preço, custo, mínimo e unidade."
+  },
+  {
+   "x": 78.9,
+   "y": 11.35,
+   "w": 9.64,
+   "h": 4.42,
+   "titulo": "Entrada / saída",
+   "texto": "Único jeito de mudar a quantidade depois de salvo."
+  },
+  {
+   "x": 38.33,
+   "y": 18.43,
+   "w": 19.17,
+   "h": 14.75,
+   "titulo": "No mínimo ou abaixo",
+   "texto": "Abre a lista de compra."
+  },
+  {
+   "x": 86.15,
+   "y": 54.77,
+   "w": 6,
+   "h": 3.22,
+   "titulo": "Histórico",
+   "texto": "Saldo antes e depois, quem fez e quando."
+  },
+  {
+   "x": 67.87,
+   "y": 11.35,
+   "w": 10.33,
+   "h": 4.42,
+   "titulo": "Importar planilha",
+   "texto": "CSV com a coluna nome; as outras são opcionais."
+  }
+ ]
+}

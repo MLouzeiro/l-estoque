@@ -1,0 +1,34 @@
+{
+ "id": "pdv-turno",
+ "grupo": "Atendimento",
+ "nome": "Caixa do turno",
+ "rota": "/pdv",
+ "guia": "pdv",
+ "quem": "Caixa",
+ "pontos": [
+  {
+   "x": 31.39,
+   "y": 65.89,
+   "w": 18.33,
+   "h": 4.89,
+   "titulo": "Sangria",
+   "texto": "Dinheiro que sai da gaveta. Não passa do valor esperado."
+  },
+  {
+   "x": 50.28,
+   "y": 65.89,
+   "w": 18.33,
+   "h": 4.89,
+   "titulo": "Reforço",
+   "texto": "Troco que entra na gaveta."
+  },
+  {
+   "x": 50.28,
+   "y": 71.67,
+   "w": 18.33,
+   "h": 4.89,
+   "titulo": "Fechar caixa",
+   "texto": "Leva à conferência por forma de pagamento."
+  }
+ ]
+}

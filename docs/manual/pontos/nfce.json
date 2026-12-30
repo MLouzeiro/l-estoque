@@ -1,0 +1,18 @@
+{
+ "id": "nfce",
+ "grupo": "Financeiro",
+ "nome": "Cupom fiscal (NFC-e)",
+ "rota": "/notas-fiscais",
+ "guia": "nfce",
+ "quem": "Administrador",
+ "pontos": [
+  {
+   "x": 19.24,
+   "y": 47.21,
+   "w": 77.64,
+   "h": 4.93,
+   "titulo": "Dados da empresa",
+   "texto": "Complete até sumir a linha \"Falta\"."
+  }
+ ]
+}

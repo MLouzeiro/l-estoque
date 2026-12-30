@@ -1,0 +1,18 @@
+{
+ "id": "contratos",
+ "grupo": "Serviços e clientes",
+ "nome": "Contratos",
+ "rota": "/contratos",
+ "guia": "contratos",
+ "quem": "Financeiro",
+ "pontos": [
+  {
+   "x": 88.9,
+   "y": 11.35,
+   "w": 9.16,
+   "h": 4.42,
+   "titulo": "Novo contrato",
+   "texto": "Depois de criar, abra o contrato para gerar as parcelas."
+  }
+ ]
+}

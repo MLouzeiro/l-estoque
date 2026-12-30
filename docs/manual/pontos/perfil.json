@@ -1,0 +1,26 @@
+{
+ "id": "perfil",
+ "grupo": "Entrada e conta",
+ "nome": "Meu Perfil",
+ "rota": "/perfil",
+ "guia": "perfil-assinatura",
+ "quem": "Todos",
+ "pontos": [
+  {
+   "x": 30.07,
+   "y": 52.67,
+   "w": 39.86,
+   "h": 2.67,
+   "titulo": "Alterar senha",
+   "texto": "Defina a nova senha e salve."
+  },
+  {
+   "x": 30.07,
+   "y": 70.11,
+   "w": 39.86,
+   "h": 6.22,
+   "titulo": "Salvar alterações",
+   "texto": "Nada muda antes deste clique."
+  }
+ ]
+}

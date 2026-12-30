@@ -105,7 +105,7 @@ export default function EquipeV2() {
       if (authData?.user && Array.isArray(authData.user.identities) && authData.user.identities.length === 0) {
         await removerConvite(emailNormalizado).catch(() => {})
         convitePendente = null
-        toast('E-mail jǭ existe no Auth. S�� o super admin pode vincular manualmente (UUID).')
+        toast('E-mail já existe no Auth. Só o super admin pode vincular manualmente (UUID).')
         return
       }
 

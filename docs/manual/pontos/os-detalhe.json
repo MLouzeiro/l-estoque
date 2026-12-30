@@ -1,0 +1,26 @@
+{
+ "id": "os-detalhe",
+ "grupo": "Serviços e clientes",
+ "nome": "Detalhe da OS",
+ "rota": "/ordens-servico",
+ "guia": "ordens-servico",
+ "quem": "Técnico",
+ "pontos": [
+  {
+   "x": 68.54,
+   "y": 94.03,
+   "w": 14.51,
+   "h": 4.42,
+   "titulo": "Marcar concluída",
+   "texto": "Avança o status da OS."
+  },
+  {
+   "x": 68.54,
+   "y": 33.66,
+   "w": 29.65,
+   "h": 2.61,
+   "titulo": "Progresso",
+   "texto": "Da abertura até a assinatura do cliente."
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "id": "contador",
+ "grupo": "Financeiro",
+ "nome": "Contador",
+ "rota": "/saude?ambiente=pessoal&aba=contador",
+ "guia": "contador",
+ "quem": "Pessoa física",
+ "pontos": [
+  {
+   "x": 22.15,
+   "y": 31.05,
+   "w": 7,
+   "h": 4.42,
+   "titulo": "Baixar PDF",
+   "texto": "Relatório anual para guardar ou enviar ao contador."
+  }
+ ]
+}

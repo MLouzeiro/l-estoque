@@ -27,7 +27,7 @@ const EMPRESA = {
 }
 const PERFIL = { nome: 'Carlos', email: 'carlos@sabordacasa.com.br' }
 // Troca de textos reais em qualquer resposta JSON.
-const TROCAS = [[/Empresa Teste QA/gi, NOME], [/Louzeiro TI/gi, NOME], [/"QA-\s*/g, '"'], [/QA Autocadastro/g, 'Carlos'], [/Cliente QA Um/g, 'Clínica Bem Viver'], [/Cliente QA Dois/g, 'Academia Força Total'], [/Cliente QA/g, 'Cliente Exemplo'], [/qa\.[a-z0-9.]+@lsistema-qa\.com\.br/gi, PERFIL.email]]
+const TROCAS = [[/Empresa Teste QA/gi, NOME], [/Louzeiro TI/gi, NOME], [/"QA-\s*/g, '"'], [/QA Autocadastro|QA Tester/g, 'Carlos'], [/Contrato QA A/g, 'Manutenção mensal'], [/Contrato QA B/g, 'Suporte de rede'], [/Cliente QA Um/g, 'Clínica Bem Viver'], [/Cliente QA Dois/g, 'Academia Força Total'], [/Cliente QA/g, 'Cliente Exemplo'], [/qa\.[a-z0-9.]+@lsistema-qa\.com\.br/gi, PERFIL.email]]
 if (env.QA_EMAIL) TROCAS.push([new RegExp(env.QA_EMAIL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), PERFIL.email])
 
 const FOOD = {
@@ -211,6 +211,9 @@ try {
   await page.click('button:has-text("Entrar")')
   await page.waitForURL((x) => !x.pathname.includes('/login'), { timeout: 30000 })
   await page.waitForTimeout(2500)
+
+  // Navegação completa para o manual (docs/manual); com o 3º argumento "nenhum" os prints da vitrine são pulados.
+  if (process.env.MANUAL) await (await import('../ajuda/tour-manual.mjs')).default({ page, ir, base: BASE, modoLoja: (m) => { modo = m }, ORG })
 
   // ---------- Pizzaria ----------
   modo = 'pizzaria'

@@ -1,0 +1,34 @@
+{
+ "id": "debitos",
+ "grupo": "Financeiro",
+ "nome": "Importar débitos",
+ "rota": "/financeiro",
+ "guia": "financeiro",
+ "quem": "Financeiro",
+ "pontos": [
+  {
+   "x": 20,
+   "y": 46.97,
+   "w": 7.71,
+   "h": 1.78,
+   "titulo": "Site oficial",
+   "texto": "Onde baixar cada relatório."
+  },
+  {
+   "x": 19.24,
+   "y": 62.36,
+   "w": 38.4,
+   "h": 4.93,
+   "titulo": "Enviar PDF",
+   "texto": "Pode enviar vários de uma vez."
+  },
+  {
+   "x": 58.47,
+   "y": 73.15,
+   "w": 38.4,
+   "h": 4.42,
+   "titulo": "Colar o texto",
+   "texto": "Alternativa quando o PDF não abre."
+  }
+ ]
+}

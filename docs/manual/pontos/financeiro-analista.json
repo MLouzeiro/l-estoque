@@ -1,0 +1,34 @@
+{
+ "id": "financeiro-analista",
+ "grupo": "Financeiro",
+ "nome": "Saúde e alertas",
+ "rota": "/financeiro",
+ "guia": "financeiro",
+ "quem": "Gestor",
+ "pontos": [
+  {
+   "x": 19.65,
+   "y": 29.94,
+   "w": 37.85,
+   "h": 1.92,
+   "titulo": "Nota de 0 a 100",
+   "texto": "Liquidez, rentabilidade, reserva, recebíveis e organização."
+  },
+  {
+   "x": 19.65,
+   "y": 89.11,
+   "w": 9.03,
+   "h": 3.07,
+   "titulo": "Alertas",
+   "texto": "Críticos primeiro, com o que fazer."
+  },
+  {
+   "x": 60.21,
+   "y": 89.11,
+   "w": 11.2,
+   "h": 3.07,
+   "titulo": "DRE gerencial",
+   "texto": "Resultado do mês por linha."
+  }
+ ]
+}

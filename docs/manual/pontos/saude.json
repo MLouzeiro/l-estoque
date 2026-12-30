@@ -1,0 +1,34 @@
+{
+ "id": "saude",
+ "grupo": "Financeiro",
+ "nome": "Saúde Financeira",
+ "rota": "/saude?ambiente=empresarial&aba=dashboard",
+ "guia": "saude",
+ "quem": "Gestor",
+ "pontos": [
+  {
+   "x": 18.06,
+   "y": 18.43,
+   "w": 5.43,
+   "h": 4.42,
+   "titulo": "Ambiente",
+   "texto": "Pessoal, familiar e empresa ficam separados."
+  },
+  {
+   "x": 25.38,
+   "y": 23.96,
+   "w": 9.07,
+   "h": 4.42,
+   "titulo": "Fluxo financeiro",
+   "texto": "Lançamentos do ambiente escolhido."
+  },
+  {
+   "x": 40.52,
+   "y": 23.96,
+   "w": 7.22,
+   "h": 4.42,
+   "titulo": "Diagnóstico",
+   "texto": "Reserva, comprometimento de renda e recomendações."
+  }
+ ]
+}

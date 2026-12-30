@@ -1,0 +1,18 @@
+{
+ "id": "admin-empresas",
+ "grupo": "Super Admin",
+ "nome": "Empresas",
+ "rota": "/admin",
+ "guia": "super-admin",
+ "quem": "Dono da plataforma",
+ "pontos": [
+  {
+   "x": 88.96,
+   "y": 11.35,
+   "w": 9.09,
+   "h": 4.42,
+   "titulo": "Nova empresa",
+   "texto": "Pode começar com 7 dias de teste."
+  }
+ ]
+}

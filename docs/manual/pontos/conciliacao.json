@@ -1,0 +1,34 @@
+{
+ "id": "conciliacao",
+ "grupo": "Financeiro",
+ "nome": "Conciliação bancária",
+ "rota": "/financeiro",
+ "guia": "financeiro",
+ "quem": "Financeiro",
+ "pontos": [
+  {
+   "x": 39.06,
+   "y": 43.69,
+   "w": 18.58,
+   "h": 4.93,
+   "titulo": "Extrato do banco",
+   "texto": "Envie o arquivo OFX ou CSV."
+  },
+  {
+   "x": 58.47,
+   "y": 41.37,
+   "w": 18.58,
+   "h": 1.65,
+   "titulo": "Saldo final",
+   "texto": "No OFX o valor já vem no arquivo."
+  },
+  {
+   "x": 19.65,
+   "y": 55.51,
+   "w": 15.06,
+   "h": 3.07,
+   "titulo": "Conciliações salvas",
+   "texto": "Histórico do que já foi conferido."
+  }
+ ]
+}

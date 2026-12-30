@@ -1,0 +1,34 @@
+{
+ "id": "estoque-relatorios",
+ "grupo": "Estoque",
+ "nome": "Relatórios do estoque",
+ "rota": "/produtos",
+ "guia": "produtos",
+ "quem": "Gestor",
+ "pontos": [
+  {
+   "x": 18.06,
+   "y": 42.82,
+   "w": 9.05,
+   "h": 4.42,
+   "titulo": "Lista de compra",
+   "texto": "O que está no mínimo e quanto comprar."
+  },
+  {
+   "x": 46.99,
+   "y": 42.82,
+   "w": 13.45,
+   "h": 4.42,
+   "titulo": "Curva ABC",
+   "texto": "O que mais vende."
+  },
+  {
+   "x": 87.92,
+   "y": 42.82,
+   "w": 10.14,
+   "h": 4.42,
+   "titulo": "Exportar planilha",
+   "texto": "Baixa o relatório aberto."
+  }
+ ]
+}

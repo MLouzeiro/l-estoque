@@ -1,0 +1,34 @@
+{
+ "id": "admin-cobranca",
+ "grupo": "Super Admin",
+ "nome": "Cobrança",
+ "rota": "/admin",
+ "guia": "super-admin",
+ "quem": "Dono da plataforma",
+ "pontos": [
+  {
+   "x": 19.24,
+   "y": 71,
+   "w": 16.27,
+   "h": 4.42,
+   "titulo": "Gerar mensalidades",
+   "texto": "Mostra uma prévia antes de criar."
+  },
+  {
+   "x": 59.04,
+   "y": 65.7,
+   "w": 10.8,
+   "h": 4.42,
+   "titulo": "Configurar cobrança",
+   "texto": "Prazos, Pix e WhatsApp da plataforma."
+  },
+  {
+   "x": 67.01,
+   "y": 91.33,
+   "w": 5.01,
+   "h": 4.42,
+   "titulo": "Pagou",
+   "texto": "Lança o recebimento e libera o acesso."
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "id": "assinatura",
+ "grupo": "Entrada e conta",
+ "nome": "Assinatura e plano",
+ "rota": "/assinatura",
+ "guia": "perfil-assinatura",
+ "quem": "Administrador",
+ "pontos": [
+  {
+   "x": 11.81,
+   "y": 87,
+   "w": 15.14,
+   "h": 4.89,
+   "titulo": "Escolher plano",
+   "texto": "Troca o plano da empresa."
+  }
+ ]
+}

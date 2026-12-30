@@ -1,0 +1,26 @@
+{
+ "id": "notas",
+ "grupo": "Financeiro",
+ "nome": "Notas de serviço (NFS-e)",
+ "rota": "/notas-fiscais",
+ "guia": "notas-fiscais",
+ "quem": "Financeiro",
+ "pontos": [
+  {
+   "x": 89.7,
+   "y": 11.35,
+   "w": 8.36,
+   "h": 4.42,
+   "titulo": "Emitir NFS-e",
+   "texto": "Nota avulsa; contratos e OS também emitem."
+  },
+  {
+   "x": 27.45,
+   "y": 18.43,
+   "w": 10.73,
+   "h": 4.42,
+   "titulo": "NFC-e",
+   "texto": "Troca para o cupom fiscal do caixa."
+  }
+ ]
+}

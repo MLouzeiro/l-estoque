@@ -47,4 +47,5 @@ npm run lia:exportar        # sincroniza guias -> integracao/lia
 - UI, mensagens, nomes de função e commits em português.
 - Testes em `__tests__/{lib,services,utils,server}/*.test.js`, com `describe`/`it` e mock do supabase quando é service.
 - **Autoajuda obrigatória**: qualquer mudança de tela/fluxo → `src/data/autoajudaGuias.js` + prints + `npx vitest run __tests__/lib/autoajuda.test.js __tests__/utils/assistenteConhecimento.test.js`.
+- Manual e POPs em `docs/manual/` (textos em `conteudo.mjs`): mudou tela ou fluxo, atualize o POP e rode `node scripts/ajuda/gerar-manual.mjs`.
 - Ignorar no contexto: `dist/`, `mockup*/`, `v2-shots/`, `*.pdf/*.png` na raiz, `_expxagents/`, `squads/`, `agents/`, `mcps/`, `sql_*.sql` (legado).

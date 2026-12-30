@@ -1,0 +1,34 @@
+{
+ "id": "pdv-visao",
+ "grupo": "Atendimento",
+ "nome": "PDV: visão geral",
+ "rota": "/pdv",
+ "guia": "pdv",
+ "quem": "Caixa e gestor",
+ "pontos": [
+  {
+   "x": 0.83,
+   "y": 0.83,
+   "w": 6.04,
+   "h": 3.56,
+   "titulo": "Voltar ao sistema",
+   "texto": "O PDV abre em tela cheia; este botão volta ao menu."
+  },
+  {
+   "x": 10.42,
+   "y": 28.22,
+   "w": 47.21,
+   "h": 3.56,
+   "titulo": "Indicadores do gestor",
+   "texto": "Só administradores veem: faturamento, ticket médio, tempo da cozinha."
+  },
+  {
+   "x": 0.66,
+   "y": 14.56,
+   "w": 3.89,
+   "h": 6.56,
+   "titulo": "Caixa",
+   "texto": "Abre a frente de caixa."
+  }
+ ]
+}

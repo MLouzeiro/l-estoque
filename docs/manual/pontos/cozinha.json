@@ -1,0 +1,50 @@
+{
+ "id": "cozinha",
+ "grupo": "Atendimento",
+ "nome": "Cozinha",
+ "rota": "/cozinha",
+ "guia": "cozinha",
+ "quem": "Cozinha",
+ "pontos": [
+  {
+   "x": 72.23,
+   "y": 1.33,
+   "w": 8.53,
+   "h": 4.89,
+   "titulo": "Ativar som",
+   "texto": "Toque uma vez por turno, ou o aviso não toca."
+  },
+  {
+   "x": 84.93,
+   "y": 1.33,
+   "w": 8.07,
+   "h": 4.89,
+   "titulo": "Tela cheia",
+   "texto": "Para TV ou tablet."
+  },
+  {
+   "x": 2.64,
+   "y": 30,
+   "w": 28.61,
+   "h": 6.22,
+   "titulo": "Aceitar e preparar",
+   "texto": "Move o pedido para Em preparo."
+  },
+  {
+   "x": 35.69,
+   "y": 29.92,
+   "w": 28.61,
+   "h": 6.22,
+   "titulo": "Pronto",
+   "texto": "Hora de chamar a senha ou o garçom."
+  },
+  {
+   "x": 90.86,
+   "y": 30,
+   "w": 6.5,
+   "h": 6.22,
+   "titulo": "Servido",
+   "texto": "Tira da tela; a conta da mesa continua aberta."
+  }
+ ]
+}

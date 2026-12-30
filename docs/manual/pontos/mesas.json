@@ -1,0 +1,50 @@
+{
+ "id": "mesas",
+ "grupo": "Atendimento",
+ "nome": "Mesas & QR",
+ "rota": "/mesas",
+ "guia": "mesas-qr",
+ "quem": "Atendimento e gestor",
+ "pontos": [
+  {
+   "x": 89.47,
+   "y": 11.35,
+   "w": 8.59,
+   "h": 4.42,
+   "titulo": "Nova mesa",
+   "texto": "Cria a mesa e o QR dela."
+  },
+  {
+   "x": 76.03,
+   "y": 11.35,
+   "w": 12.74,
+   "h": 4.42,
+   "titulo": "Imprimir todos os QR",
+   "texto": "Quatro cartões por folha, só mesas com QR ativo."
+  },
+  {
+   "x": 32.96,
+   "y": 31.84,
+   "w": 8.4,
+   "h": 3.78,
+   "titulo": "Filtro do salão",
+   "texto": "Livres, ocupadas ou reservadas."
+  },
+  {
+   "x": 19.24,
+   "y": 52.09,
+   "w": 6.83,
+   "h": 4.42,
+   "titulo": "Ver QR",
+   "texto": "Abre o código para imprimir ou testar."
+  },
+  {
+   "x": 19.24,
+   "y": 57.39,
+   "w": 7.56,
+   "h": 4.42,
+   "titulo": "Novo QR",
+   "texto": "Invalida o cartão já impresso."
+  }
+ ]
+}

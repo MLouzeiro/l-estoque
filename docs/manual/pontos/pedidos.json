@@ -1,0 +1,50 @@
+{
+ "id": "pedidos",
+ "grupo": "Atendimento",
+ "nome": "Catálogo & Pedidos",
+ "rota": "/pedidos",
+ "guia": "pedidos-relatorios",
+ "quem": "Atendimento",
+ "pontos": [
+  {
+   "x": 18.4,
+   "y": 32.03,
+   "w": 3.92,
+   "h": 3.56,
+   "titulo": "Período",
+   "texto": "Hoje, 7 dias, 30 dias ou tudo."
+  },
+  {
+   "x": 25.44,
+   "y": 40.14,
+   "w": 8.97,
+   "h": 4,
+   "titulo": "Status",
+   "texto": "Cada botão mostra a quantidade daquele status."
+  },
+  {
+   "x": 19.79,
+   "y": 94.03,
+   "w": 22.45,
+   "h": 4,
+   "titulo": "Confirmar Pix recebido",
+   "texto": "Só depois de ver o valor no app do banco."
+  },
+  {
+   "x": 46.83,
+   "y": 88.92,
+   "w": 22.45,
+   "h": 4,
+   "titulo": "Marcar pronto",
+   "texto": "Avança o pedido."
+  },
+  {
+   "x": 19.79,
+   "y": 98.92,
+   "w": 22.45,
+   "h": 1.08,
+   "titulo": "Cancelar",
+   "texto": "Pede o motivo."
+  }
+ ]
+}

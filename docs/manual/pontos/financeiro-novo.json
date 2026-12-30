@@ -1,0 +1,34 @@
+{
+ "id": "financeiro-novo",
+ "grupo": "Financeiro",
+ "nome": "Novo lançamento",
+ "rota": "/financeiro",
+ "guia": "financeiro",
+ "quem": "Financeiro",
+ "pontos": [
+  {
+   "x": 33.82,
+   "y": 38.63,
+   "w": 15.69,
+   "h": 4.78,
+   "titulo": "Tipo",
+   "texto": "Entrada ou saída; muda as categorias sugeridas."
+  },
+  {
+   "x": 33.82,
+   "y": 64.89,
+   "w": 10.86,
+   "h": 4.42,
+   "titulo": "Anexar comprovante",
+   "texto": "Foto ou PDF de até 10 MB."
+  },
+  {
+   "x": 33.82,
+   "y": 70.87,
+   "w": 15.69,
+   "h": 2.97,
+   "titulo": "Já está pago",
+   "texto": "Marque só se o dinheiro já entrou ou saiu."
+  }
+ ]
+}

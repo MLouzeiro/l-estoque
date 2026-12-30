@@ -1,0 +1,26 @@
+{
+ "id": "admin-planos",
+ "grupo": "Super Admin",
+ "nome": "Planos e preços",
+ "rota": "/admin",
+ "guia": "super-admin",
+ "quem": "Dono da plataforma",
+ "pontos": [
+  {
+   "x": 88.66,
+   "y": 27.72,
+   "w": 8.36,
+   "h": 4.42,
+   "titulo": "Novo pacote",
+   "texto": "Nome, valor e módulos incluídos."
+  },
+  {
+   "x": 19.1,
+   "y": 81.29,
+   "w": 15.38,
+   "h": 2,
+   "titulo": "Preço por módulo",
+   "texto": "Vale para o plano Personalizado e módulos extras."
+  }
+ ]
+}

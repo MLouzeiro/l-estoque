@@ -1,0 +1,26 @@
+{
+ "id": "pdv-fechar",
+ "grupo": "Atendimento",
+ "nome": "Fechar o caixa",
+ "rota": "/pdv",
+ "guia": "pdv",
+ "quem": "Caixa",
+ "pontos": [
+  {
+   "x": 47.8,
+   "y": 25.44,
+   "w": 19.91,
+   "h": 5.11,
+   "titulo": "Valor contado",
+   "texto": "Digite o que você contou; a diferença aparece na hora."
+  },
+  {
+   "x": 31.39,
+   "y": 79.39,
+   "w": 37.22,
+   "h": 5.11,
+   "titulo": "Observação",
+   "texto": "Explique qualquer diferença antes de fechar."
+  }
+ ]
+}

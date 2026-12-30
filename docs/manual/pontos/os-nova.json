@@ -1,0 +1,26 @@
+{
+ "id": "os-nova",
+ "grupo": "Serviços e clientes",
+ "nome": "Nova OS",
+ "rota": "/ordens-servico/nova",
+ "guia": "ordens-servico",
+ "quem": "Técnico e atendimento",
+ "pontos": [
+  {
+   "x": 63.32,
+   "y": 84.44,
+   "w": 5.69,
+   "h": 3.56,
+   "titulo": "Peças",
+   "texto": "Itens do estoque usados no serviço."
+  },
+  {
+   "x": 69.56,
+   "y": 84.44,
+   "w": 5.37,
+   "h": 3.56,
+   "titulo": "Serviços",
+   "texto": "Mão de obra e valores."
+  }
+ ]
+}

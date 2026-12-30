@@ -1,0 +1,26 @@
+{
+ "id": "contrato-detalhe",
+ "grupo": "Serviços e clientes",
+ "nome": "Detalhe do contrato",
+ "rota": "/contratos",
+ "guia": "contratos",
+ "quem": "Financeiro",
+ "pontos": [
+  {
+   "x": 78,
+   "y": 18.56,
+   "w": 8.5,
+   "h": 4.22,
+   "titulo": "Emitir NFS-e",
+   "texto": "Uma nota por mês de competência."
+  },
+  {
+   "x": 6.67,
+   "y": 23.56,
+   "w": 14.25,
+   "h": 1.78,
+   "titulo": "Dados da empresa",
+   "texto": "Edite antes de emitir a nota."
+  }
+ ]
+}

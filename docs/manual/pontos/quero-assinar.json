@@ -1,0 +1,26 @@
+{
+ "id": "quero-assinar",
+ "grupo": "Entrada e conta",
+ "nome": "Quero assinar",
+ "rota": "/quero-assinar",
+ "guia": "super-admin",
+ "quem": "Novo cliente",
+ "pontos": [
+  {
+   "x": 77.93,
+   "y": 24.18,
+   "w": 13.81,
+   "h": 3,
+   "titulo": "Escolha do plano",
+   "texto": "Marque um dos cinco planos de venda; o preço aparece no cartão."
+  },
+  {
+   "x": 8.54,
+   "y": 91.17,
+   "w": 19.93,
+   "h": 4.93,
+   "titulo": "Seus dados",
+   "texto": "Quem se cadastra vira o Administrador da empresa nova."
+  }
+ ]
+}

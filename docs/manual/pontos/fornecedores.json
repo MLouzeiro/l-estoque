@@ -1,0 +1,18 @@
+{
+ "id": "fornecedores",
+ "grupo": "Estoque",
+ "nome": "Fornecedores",
+ "rota": "/produtos",
+ "guia": "produtos",
+ "quem": "Estoque",
+ "pontos": [
+  {
+   "x": 88.02,
+   "y": 42.82,
+   "w": 10.04,
+   "h": 4.42,
+   "titulo": "Novo fornecedor",
+   "texto": "Nome, documento, telefone e e-mail."
+  }
+ ]
+}

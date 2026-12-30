@@ -1,0 +1,26 @@
+{
+ "id": "apresentacao",
+ "grupo": "Entrada e conta",
+ "nome": "Página inicial",
+ "rota": "/",
+ "guia": "super-admin",
+ "quem": "Visitante",
+ "pontos": [
+  {
+   "x": 82.27,
+   "y": 1.9,
+   "w": 4.9,
+   "h": 4.42,
+   "titulo": "Entrar",
+   "texto": "Quem já é cliente vai para o login por aqui."
+  },
+  {
+   "x": 87.87,
+   "y": 1.9,
+   "w": 8.13,
+   "h": 4.42,
+   "titulo": "Quero assinar",
+   "texto": "Abre o cadastro com 7 dias grátis."
+  }
+ ]
+}

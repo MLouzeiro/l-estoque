@@ -1,0 +1,18 @@
+{
+ "id": "crm-oportunidades",
+ "grupo": "Serviços e clientes",
+ "nome": "Oportunidades",
+ "rota": "/crm/oportunidades",
+ "guia": "crm",
+ "quem": "Comercial",
+ "pontos": [
+  {
+   "x": 86.74,
+   "y": 11.35,
+   "w": 11.31,
+   "h": 4.42,
+   "titulo": "Nova oportunidade",
+   "texto": "Cliente, valor e etapa."
+  }
+ ]
+}

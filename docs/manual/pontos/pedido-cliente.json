@@ -1,0 +1,26 @@
+{
+ "id": "pedido-cliente",
+ "grupo": "Atendimento",
+ "nome": "Acompanhar pedido",
+ "rota": "/pedido",
+ "guia": "pedidos-relatorios",
+ "quem": "Cliente final",
+ "pontos": [
+  {
+   "x": 35.35,
+   "y": 61.89,
+   "w": 29.31,
+   "h": 4.44,
+   "titulo": "Pagar com Pix",
+   "texto": "Copia a chave ou lê o QR. Depois toque em \"Já paguei\", logo abaixo: isso avisa o caixa, que confere antes de confirmar."
+  },
+  {
+   "x": 34.44,
+   "y": 10.67,
+   "w": 31.11,
+   "h": 4.89,
+   "titulo": "Situação do pedido",
+   "texto": "Muda sozinha quando a loja avança o pedido."
+  }
+ ]
+}

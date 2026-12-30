@@ -1,0 +1,26 @@
+{
+ "id": "pdv-abrir",
+ "grupo": "Atendimento",
+ "nome": "Abrir o caixa",
+ "rota": "/pdv",
+ "guia": "pdv",
+ "quem": "Caixa",
+ "pontos": [
+  {
+   "x": 31.39,
+   "y": 42.83,
+   "w": 37.22,
+   "h": 5.11,
+   "titulo": "Fundo de troco",
+   "texto": "O dinheiro que já está na gaveta. Pode ser zero."
+  },
+  {
+   "x": 31.39,
+   "y": 57.94,
+   "w": 37.22,
+   "h": 4.89,
+   "titulo": "Abrir",
+   "texto": "Só existe um caixa aberto por empresa."
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+{
+ "id": "ajuda",
+ "grupo": "Entrada e conta",
+ "nome": "Autoajuda",
+ "rota": "/ajuda",
+ "guia": "assistente",
+ "quem": "Todos",
+ "pontos": [
+  {
+   "x": 85.76,
+   "y": 11.35,
+   "w": 12.3,
+   "h": 4.42,
+   "titulo": "Tour de boas-vindas",
+   "texto": "Repete a apresentação do primeiro acesso."
+  },
+  {
+   "x": 45.42,
+   "y": 18.43,
+   "w": 9.01,
+   "h": 4.42,
+   "titulo": "Filtro por assunto",
+   "texto": "Reduz a lista aos guias daquela área."
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+ "id": "pdv-opcoes",
+ "grupo": "Atendimento",
+ "nome": "Produto com opções",
+ "rota": "/pdv",
+ "guia": "lanchonete",
+ "quem": "Caixa",
+ "pontos": [
+  {
+   "x": 6.94,
+   "y": 24.44,
+   "w": 64.31,
+   "h": 40.44,
+   "titulo": "Painel de opções",
+   "texto": "Escolha tamanho, bebida e adicionais na própria tela. Esc fecha."
+  }
+ ]
+}

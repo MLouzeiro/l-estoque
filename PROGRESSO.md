@@ -288,3 +288,10 @@
 - Bug corrigido no caminho: a Saúde Financeira mostrava "Empresa (Louzeiro TI)" fixo no código para todos os clientes; agora usa o nome da empresa logada.
 - 430 testes, build ok, lint limpo nos arquivos novos; Autoajuda (Super Admin, Perfil & Assinatura), prints `quero-assinar.png` e `apresentacao.png`, Lia e CLAUDE.md atualizados. Publicado em produção pelo dono. Manual (artifact privado) atualizado: contratar sozinho, tela "Assinatura e mensalidade", aba Cobrança no Super Admin, links da vitrine e o boleto em "O que o sistema ainda não faz".
 - Pendentes: dono configurar Pix e WhatsApp em Cobrança → "Configurar cobrança" e testar com o Super Admin; fase 2 Asaas (função em `api/` com a chave em variável da Vercel, webhook marcando pago, boleto e Pix com baixa sozinha); merge na `main`; caixas de confeitaria e restaurante do protótipo; sites por pacote; NFC-e parada; formatação "9.000"; testar "Importar débitos" com relatórios reais; anomalia de 16/11; Web Analytics; em aberto da 037.
+
+## 2026-12-30 — Manual interativo, POPs e controle de versão
+- `docs/manual/index.html` (abre direto no navegador): 54 telas com pontos clicáveis e checklist, 18 POPs no molde de 7 campos e controle de versão. Textos em `docs/manual/conteudo.mjs` e na Autoajuda; `node scripts/ajuda/gerar-manual.mjs` gera `dados.js`, `docs/POPS.md` e `docs/CONTROLE_DE_VERSAO.md`.
+- Prints: `scripts/ajuda/tour-manual.mjs`, chamado pelo script da vitrine com `MANUAL=1` (login QA, dados fictícios, sem gravar no banco).
+- Corrigidos acentos quebrados no guia de Contratos (Autoajuda e Lia) e numa mensagem da Equipe.
+- Achados em aberto: `/crm/clientes` sem botão de novo cliente (a tela antiga que criava não está nas rotas); em Equipe, "Vendas (PDV)" grava `vendas`, mas a rota do PDV exige `pdv` (visto no código, falta testar com um vendedor).
+- Pendentes: dono definir o responsável de cada POP e aprovar a versão 1.0.

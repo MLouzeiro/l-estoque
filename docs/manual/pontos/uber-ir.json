@@ -1,0 +1,34 @@
+{
+ "id": "uber-ir",
+ "grupo": "Financeiro",
+ "nome": "Uber & IR",
+ "rota": "/saude?ambiente=pessoal&aba=uberir",
+ "guia": "uber-ir",
+ "quem": "Motorista e autônomo",
+ "pontos": [
+  {
+   "x": 18.06,
+   "y": 31.05,
+   "w": 6.23,
+   "h": 4.42,
+   "titulo": "Lançar corrida",
+   "texto": "Bruto, gorjeta e taxa do aplicativo."
+  },
+  {
+   "x": 24.84,
+   "y": 31.05,
+   "w": 9.34,
+   "h": 4.42,
+   "titulo": "Importar extrato",
+   "texto": "OFX ou CSV; ganhos repetidos não entram duas vezes."
+  },
+  {
+   "x": 34.74,
+   "y": 31.05,
+   "w": 7.98,
+   "h": 4.42,
+   "titulo": "Configurar IR",
+   "texto": "Autônomo (carnê-leão) ou MEI."
+  }
+ ]
+}
