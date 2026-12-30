@@ -4,7 +4,7 @@ window.MANUAL = {
   "nome": "Manual e POPs do L-Sistema",
   "versao": "2.0",
   "data": "30/12/2026",
-  "base": "93d8dbd",
+  "base": "8efd882",
   "migration": "047",
   "elaborado": "Claude Code",
   "aprovado": "Pendente"
@@ -34,7 +34,9 @@ window.MANUAL = {
    "itens": [
     "Equipe: acesso por função e por tela (POP 16).",
     "Caixa direto no menu Atendimento.",
-    "PDV escondido para empresa que não contratou."
+    "PDV escondido para empresa que não contratou.",
+    "Abrir o caixa pelo menu (POP 01).",
+    "Prints refeitos com o menu novo."
    ],
    "aprovado": "Pendente"
   },
@@ -52,6 +54,17 @@ window.MANUAL = {
   }
  ],
  "entregas": [
+  {
+   "data": "30/12/2026",
+   "titulo": "Acesso por função e Caixa no menu",
+   "migrations": "",
+   "commits": "8efd882",
+   "itens": [
+    "Função por usuário: Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente",
+    "Caixa no grupo Atendimento",
+    "PDV escondido sem o módulo contratado"
+   ]
+  },
   {
    "data": "30/12/2026",
    "titulo": "Cobrança dos assinantes e vitrine",
@@ -175,7 +188,7 @@ window.MANUAL = {
    "entrada": "Começo do turno, antes da primeira venda.",
    "passos": [
     "Contar o dinheiro da gaveta.",
-    "Abrir o PDV (F2) e entrar em Caixa.",
+    "Tocar em \"Caixa\" no menu, no grupo Atendimento.",
     "Tocar em \"Abrir caixa\".",
     "Digitar o valor contado em Fundo de troco.",
     "Confirmar em \"Abrir caixa\"."
@@ -195,7 +208,7 @@ window.MANUAL = {
     "Anotar cada venda em papel: itens, valor e forma de pagamento. Quando voltar, abrir o caixa e lançar todas no mesmo dia."
    ],
    "pronto": "O botão do topo está verde e mostra \"Caixa aberto desde\" com o horário.",
-   "versao": "1.0",
+   "versao": "1.1",
    "data": "30/12/2026"
   },
   {
@@ -1031,6 +1044,14 @@ window.MANUAL = {
      "h": 4.03,
      "titulo": "Menu lateral",
      "texto": "Só aparecem os módulos do plano e da sua permissão."
+    },
+    {
+     "x": 0.83,
+     "y": 70.38,
+     "w": 14.38,
+     "h": 4.03,
+     "titulo": "Caixa",
+     "texto": "Abre direto a frente de caixa (grupo Atendimento)."
     }
    ],
    "passos": [
@@ -1318,7 +1339,7 @@ window.MANUAL = {
    "pontos": [
     {
      "x": 13.47,
-     "y": 24.44,
+     "y": 30.67,
      "w": 57.78,
      "h": 7.11,
      "titulo": "Buscar produto (F2)",
@@ -1326,7 +1347,7 @@ window.MANUAL = {
     },
     {
      "x": 6.67,
-     "y": 35.67,
+     "y": 41.89,
      "w": 56.04,
      "h": 4.22,
      "titulo": "Categorias",
@@ -1407,7 +1428,7 @@ window.MANUAL = {
    "pontos": [
     {
      "x": 6.94,
-     "y": 24.44,
+     "y": 30.67,
      "w": 64.31,
      "h": 40.44,
      "titulo": "Painel de opções",
@@ -1592,7 +1613,7 @@ window.MANUAL = {
    "pontos": [
     {
      "x": 7.85,
-     "y": 32.83,
+     "y": 39.06,
      "w": 7.64,
      "h": 4.44,
      "titulo": "Tamanho",
@@ -1600,7 +1621,7 @@ window.MANUAL = {
     },
     {
      "x": 7.85,
-     "y": 50.83,
+     "y": 57.06,
      "w": 11.22,
      "h": 4.89,
      "titulo": "Sabores",
@@ -1608,7 +1629,7 @@ window.MANUAL = {
     },
     {
      "x": 55.9,
-     "y": 55.72,
+     "y": 61.94,
      "w": 13.61,
      "h": 4.89,
      "titulo": "Adicionar ao pedido",
@@ -2221,7 +2242,7 @@ window.MANUAL = {
    "pontos": [
     {
      "x": 24.48,
-     "y": 35.3,
+     "y": 35.32,
      "w": 8.81,
      "h": 4.42,
      "titulo": "Movimentações",
@@ -3241,15 +3262,23 @@ window.MANUAL = {
      "w": 10.69,
      "h": 4.42,
      "titulo": "Adicionar membro",
-     "texto": "Nome, e-mail, senha inicial e cargo."
+     "texto": "Nome, e-mail, senha inicial e função."
     },
     {
-     "x": 42.1,
-     "y": 25.3,
-     "w": 12.23,
+     "x": 34.77,
+     "y": 30.36,
+     "w": 8.82,
+     "h": 4.03,
+     "titulo": "Função",
+     "texto": "Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente."
+    },
+    {
+     "x": 45.53,
+     "y": 23.76,
+     "w": 10.37,
      "h": 4.42,
-     "titulo": "Permissões",
-     "texto": "Marque só o que a pessoa usa."
+     "titulo": "Telas liberadas",
+     "texto": "Ajuste tela por tela. Só aparece o que a empresa contratou."
     }
    ],
    "passos": [

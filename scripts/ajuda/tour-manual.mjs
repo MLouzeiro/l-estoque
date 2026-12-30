@@ -9,6 +9,8 @@ import path from 'node:path'
 
 const OUT = path.resolve('docs/manual')
 const b = (p, n) => p.getByRole('button', { name: n }).first()
+// O caixa da lanchonete começa com o cardápio fechado.
+const cardapio = async (p) => { await b(p, /^Caixa$/).click(); await b(p, /Abrir cardápio para adicionar itens/).click({ timeout: 6000 }).catch(() => {}) }
 const aba = (p, n) => p.getByRole('tab', { name: n }).or(p.getByRole('button', { name: n })).first()
 const agora = Date.now()
 const dias = (d) => new Date(agora - d * 864e5).toISOString()
@@ -22,7 +24,7 @@ export const TELAS = [
   { id: 'quero-assinar', grupo: 'Entrada e conta', nome: 'Quero assinar', rota: '/quero-assinar', publica: true, guia: 'super-admin', quem: 'Novo cliente',
     pontos: [['t:Completo', 'Escolha do plano', 'Marque um dos cinco planos de venda; o preço aparece no cartão.'], ['input[type=email]', 'Seus dados', 'Quem se cadastra vira o Administrador da empresa nova.']] },
   { id: 'dashboard', grupo: 'Entrada e conta', nome: 'Dashboard', rota: '/', guia: 'dashboard', quem: 'Todos',
-    pontos: [['b:^Abrir PDV$', 'Abrir PDV (F2)', 'Vai direto para a frente de caixa.'], ['t:Como funciona sua loja', 'Como funciona sua loja', 'Mostra, passo a passo, quem faz o quê no seu tipo de negócio.'], ['b:Ativar modo|Alternar tema', 'Claro ou escuro', 'A escolha fica salva neste navegador.'], ['b:Atualizar', 'Atualizar', 'Recarrega os números sem sair da tela.'], ['t:Produtos & Estoque', 'Menu lateral', 'Só aparecem os módulos do plano e da sua permissão.']] },
+    pontos: [['b:^Abrir PDV$', 'Abrir PDV (F2)', 'Vai direto para a frente de caixa.'], ['t:Como funciona sua loja', 'Como funciona sua loja', 'Mostra, passo a passo, quem faz o quê no seu tipo de negócio.'], ['b:Ativar modo|Alternar tema', 'Claro ou escuro', 'A escolha fica salva neste navegador.'], ['b:Atualizar', 'Atualizar', 'Recarrega os números sem sair da tela.'], ['t:Produtos & Estoque', 'Menu lateral', 'Só aparecem os módulos do plano e da sua permissão.'], ['b:^Caixa$', 'Caixa', 'Abre direto a frente de caixa (grupo Atendimento).']] },
   { id: 'perfil', grupo: 'Entrada e conta', nome: 'Meu Perfil', rota: '/perfil', guia: 'perfil-assinatura', quem: 'Todos',
     pontos: [['t:Alterar Senha', 'Alterar senha', 'Defina a nova senha e salve.'], ['b:Salvar Alterações', 'Salvar alterações', 'Nada muda antes deste clique.']] },
   { id: 'assinatura', grupo: 'Entrada e conta', nome: 'Assinatura e plano', rota: '/assinatura', guia: 'perfil-assinatura', quem: 'Administrador', pontos: [['b:Começar Agora', 'Escolher plano', 'Troca o plano da empresa.']] },
@@ -32,10 +34,10 @@ export const TELAS = [
   { id: 'pdv-visao', grupo: 'Atendimento', nome: 'PDV: visão geral', rota: '/pdv', espera: 9000, guia: 'pdv', quem: 'Caixa e gestor',
     pontos: [['b:Sistema', 'Voltar ao sistema', 'O PDV abre em tela cheia; este botão volta ao menu.'], ['t:Indicadores do gestor', 'Indicadores do gestor', 'Só administradores veem: faturamento, ticket médio, tempo da cozinha.'], ['t:Últimas Vendas', 'Últimas vendas', 'Cada venda com o status real.'], ['b:^Caixa$', 'Caixa', 'Abre a frente de caixa.']] },
   { id: 'pdv-caixa', grupo: 'Atendimento', nome: 'Frente de caixa', rota: '/pdv', guia: 'pdv', quem: 'Caixa',
-    acao: async (p) => { await b(p, /^Caixa$/).click(); await p.waitForTimeout(1500); for (const n of ['X-Salada', 'Refrigerante 2 L']) await p.getByText(n, { exact: true }).first().click(); await p.waitForTimeout(700) },
+    acao: async (p) => { await cardapio(p); await p.waitForTimeout(1500); for (const n of ['X-Salada', 'Refrigerante 2 L']) await p.getByText(n, { exact: true }).first().click(); await p.waitForTimeout(700) },
     pontos: [['[aria-label="Buscar por nome, código ou código de barras"]', 'Buscar produto (F2)', 'Nome, código ou leitor de código de barras.'], ['[aria-label="Filtrar por categoria"]', 'Categorias', 'Mostra só os itens da categoria.'], ['b:^Abrir caixa|^Caixa aberto', 'Abrir ou fechar o caixa', 'Fundo de troco, sangria, reforço e fechamento.'], ['b:Balcão', 'Como o cliente vai receber', 'Venda direta, balcão, viagem, mesa, comanda ou delivery.'], ['t:Cupom do cliente', 'Cupom do cliente', 'Sem cupom, comprovante ou NFC-e.'], ['[aria-label="Ajustes do PDV"]', 'Ajustes', 'O administrador liga aqui os jeitos de atender.']] },
   { id: 'pdv-opcoes', grupo: 'Atendimento', nome: 'Produto com opções', rota: '/pdv', guia: 'lanchonete', quem: 'Caixa',
-    acao: async (p) => { await b(p, /^Caixa$/).click(); await b(p, 'Adicionar Combo X-Burguer').click(); const o = p.locator('#pdv-opcoes-inline'); await o.waitFor(); await o.getByRole('button', { name: 'M', exact: true }).click(); await o.getByRole('button', { name: 'Coca lata' }).click(); await p.waitForTimeout(500) },
+    acao: async (p) => { await cardapio(p); await b(p, 'Adicionar Combo X-Burguer').click(); const o = p.locator('#pdv-opcoes-inline'); await o.waitFor(); await o.getByRole('button', { name: 'M', exact: true }).click(); await o.getByRole('button', { name: 'Coca lata' }).click(); await p.waitForTimeout(500) },
     pontos: [['#pdv-opcoes-inline', 'Painel de opções', 'Escolha tamanho, bebida e adicionais na própria tela. Esc fecha.']] },
   { id: 'pdv-abrir', grupo: 'Atendimento', nome: 'Abrir o caixa', rota: '/pdv', guia: 'pdv', quem: 'Caixa', sessao: null,
     acao: async (p) => { await b(p, /^Caixa$/).click(); await b(p, /^Abrir caixa/).click(); await p.waitForTimeout(700) },
@@ -47,7 +49,7 @@ export const TELAS = [
     acao: async (p) => { await b(p, /^Caixa$/).click(); await b(p, /^Caixa aberto/).click(); await p.waitForTimeout(500); await b(p, /Fechar caixa/).click(); await p.locator('[aria-label^="Valor contado em"]').first().fill('412,00'); await p.waitForTimeout(500) },
     pontos: [['[aria-label^="Valor contado em"]', 'Valor contado', 'Digite o que você contou; a diferença aparece na hora.'], ['[role=dialog] textarea,[role=dialog] input:not([inputmode])', 'Observação', 'Explique qualquer diferença antes de fechar.']] },
   { id: 'pizzaria', grupo: 'Atendimento', nome: 'Montador de pizza', rota: '/pdv', guia: 'lanchonete', quem: 'Caixa', modo: 'pizzaria',
-    acao: async (p) => { await b(p, /^Caixa$/).click(); const m = p.locator('#montador-pizza'); await m.waitFor(); await m.getByRole('radio', { name: /Grande/ }).click(); await m.getByRole('radio', { name: '2 sabores' }).click(); await m.getByRole('button', { name: /Calabresa/ }).click(); await m.getByRole('button', { name: /Quatro queijos/ }).click(); await p.waitForTimeout(500) },
+    acao: async (p) => { await cardapio(p); const m = p.locator('#montador-pizza'); await m.waitFor(); await m.getByRole('radio', { name: /Grande/ }).click(); await m.getByRole('radio', { name: '2 sabores' }).click(); await m.getByRole('button', { name: /Calabresa/ }).click(); await m.getByRole('button', { name: /Quatro queijos/ }).click(); await p.waitForTimeout(500) },
     pontos: [['#montador-pizza [role=radio]', 'Tamanho', 'Define o preço base.'], ['b:Quatro queijos', 'Sabores', 'De 1 a 4 sabores; cada um mostra a fração.'], ['b:Adicionar ao pedido', 'Adicionar ao pedido', 'O preço é conferido de novo pelo servidor.']] },
   { id: 'pedidos', grupo: 'Atendimento', nome: 'Catálogo & Pedidos', rota: '/pedidos', guia: 'pedidos-relatorios', quem: 'Atendimento',
     pontos: [['b:^Hoje$', 'Período', 'Hoje, 7 dias, 30 dias ou tudo.'], ['b:^Pendentes', 'Status', 'Cada botão mostra a quantidade daquele status.'], ['b:Confirmar Pix recebido', 'Confirmar Pix recebido', 'Só depois de ver o valor no app do banco.'], ['b:Marcar pronto', 'Marcar pronto', 'Avança o pedido.'], ['b:^Cancelar$', 'Cancelar', 'Pede o motivo.']] },
@@ -117,8 +119,8 @@ export const TELAS = [
     pontos: [['b:Emitir NFS-e', 'Emitir NFS-e', 'Uma nota por mês de competência.'], ['b:Ver Dados Completos', 'Dados da empresa', 'Edite antes de emitir a nota.']] },
   // ---- Gestão ----
   { id: 'equipe', grupo: 'Gestão', nome: 'Equipe & Permissões', rota: '/equipe', guia: 'equipe', quem: 'Administrador',
-    acao: async (p) => { await b(p, /concedidas · gerenciar/).click(); await p.waitForTimeout(700) },
-    pontos: [['b:Adicionar Membro', 'Adicionar membro', 'Nome, e-mail, senha inicial e cargo.'], ['b:concedidas · gerenciar|fechar|Fechar', 'Permissões', 'Marque só o que a pessoa usa.']] },
+    acao: async (p) => { await b(p, /· ajustar/).click(); await p.waitForTimeout(700) },
+    pontos: [['b:Adicionar Membro', 'Adicionar membro', 'Nome, e-mail, senha inicial e função.'], ['select.select-mini', 'Função', 'Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente.'], ['b:· ajustar|fechar|Fechar', 'Telas liberadas', 'Ajuste tela por tela. Só aparece o que a empresa contratou.']] },
   { id: 'pagamentos', grupo: 'Gestão', nome: 'Pagamentos e Pix', rota: '/configuracoes/pagamentos', guia: 'pagamentos-pix', quem: 'Administrador',
     pontos: [['b:Salvar dados do Pix', 'Salvar dados do Pix', 'O sistema confere o formato da chave antes de gravar.'], ['t:Formas de pagamento aceitas', 'Formas aceitas', 'Valem no catálogo online e no QR da mesa.']] },
   { id: 'relatorios', grupo: 'Gestão', nome: 'Relatórios gerenciais', rota: '/relatorios', guia: 'pedidos-relatorios', quem: 'Gestor',

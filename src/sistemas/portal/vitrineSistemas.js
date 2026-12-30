@@ -10,6 +10,7 @@ export const SISTEMAS_VITRINE = [
     chamada: 'Monte a pizza com meio a meio e borda em 3 toques, e despache o delivery sem anotar nada no papel.',
     publico: 'Pizzarias com balcão, mesas e entrega',
     recursos: [
+      'Caixa no menu: balcão, para viagem, mesa e delivery, com abertura e fechamento do caixa',
       'Montador de pizza: tamanho, até 4 sabores (cobra pelo mais caro) e borda',
       'Delivery pelo telefone: digite o número e o endereço e o último pedido aparecem',
       'Taxa de entrega e "pagar na entrega" com troco',
@@ -18,6 +19,7 @@ export const SISTEMAS_VITRINE = [
       'Cardápio online com Pix e acompanhamento do pedido pelo cliente',
     ],
     telas: [
+      { src: img('pizzaria-caixa'), titulo: 'Frente de caixa', texto: 'Abra o cardápio quando precisar, escolha como o cliente recebe e cobre na mesma tela.' },
       { src: img('pizzaria-montador'), titulo: 'Montador de pizza', texto: 'Tamanho, sabores e borda com o preço calculado na hora.' },
       { src: img('pizzaria-delivery'), titulo: 'Delivery pelo caixa', texto: 'Cliente achado pelo telefone, endereço e taxa de entrega já preenchidos.' },
       { src: img('pizzaria-cozinha'), titulo: 'Cozinha ao vivo', texto: 'Novos, em preparo e prontos — cada pedido com tempo e origem.' },

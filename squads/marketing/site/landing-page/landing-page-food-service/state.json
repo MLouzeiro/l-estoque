@@ -1,0 +1,84 @@
+{
+  "squad": "landing-page-food-service",
+  "status": "completed",
+  "step": {
+    "current": 8,
+    "total": 8,
+    "label": "step-08-aprovacao-3"
+  },
+  "agents": [
+    {
+      "id": "pesquisadora",
+      "name": "Bruna Carvalho",
+      "icon": "magnifying-glass",
+      "status": "done",
+      "stepIndex": 1,
+      "stepLabel": "step-01-pesquisa",
+      "desk": {
+        "col": 1,
+        "row": 1
+      },
+      "deliverTo": "estrategista",
+      "message": "Pesquisa pronta: output/01-pesquisa.md"
+    },
+    {
+      "id": "estrategista",
+      "name": "Diego Fonseca",
+      "icon": "compass",
+      "status": "done",
+      "stepIndex": 2,
+      "stepLabel": "step-02-estrategia",
+      "desk": {
+        "col": 2,
+        "row": 1
+      },
+      "deliverTo": "redatora",
+      "message": "Estratégia pronta: output/02-estrategia.md"
+    },
+    {
+      "id": "redatora",
+      "name": "Camila Rocha",
+      "icon": "pencil",
+      "status": "done",
+      "stepIndex": 4,
+      "stepLabel": "step-04-textos",
+      "desk": {
+        "col": 3,
+        "row": 1
+      },
+      "deliverTo": "construtor",
+      "message": "Textos prontos: output/03-textos.md"
+    },
+    {
+      "id": "construtor",
+      "name": "Thiago Nogueira",
+      "icon": "hammer",
+      "status": "done",
+      "stepIndex": 6,
+      "stepLabel": "step-06-landing-html",
+      "desk": {
+        "col": 1,
+        "row": 2
+      },
+      "deliverTo": "revisora",
+      "message": "Landing pronta: output/landing/index.html"
+    },
+    {
+      "id": "revisora",
+      "name": "Juliana Prado",
+      "icon": "check-circle",
+      "status": "done",
+      "stepIndex": 7,
+      "stepLabel": "step-07-revisao",
+      "desk": {
+        "col": 2,
+        "row": 2
+      },
+      "deliverTo": null,
+      "message": "Revisão: output/04-revisao.md"
+    }
+  ],
+  "handoff": null,
+  "startedAt": "2026-12-23T00:00:00Z",
+  "updatedAt": "2026-12-24T18:30:00Z"
+}

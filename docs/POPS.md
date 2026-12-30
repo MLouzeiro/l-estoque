@@ -5,7 +5,7 @@ Versão 2.0 · 30/12/2026
 
 ## POP 01: Abrir o caixa
 
-**Versão:** 1.0 (30/12/2026) · **Área:** Atendimento · **Dono:** ____________________
+**Versão:** 1.1 (30/12/2026) · **Área:** Atendimento · **Dono:** ____________________
 
 - **Entrada:** Começo do turno, antes da primeira venda.
 - **Responsável:** Operador de caixa
@@ -13,7 +13,7 @@ Versão 2.0 · 30/12/2026
 **Passos**
 
 1. Contar o dinheiro da gaveta.
-2. Abrir o PDV (F2) e entrar em Caixa.
+2. Tocar em "Caixa" no menu, no grupo Atendimento.
 3. Tocar em "Abrir caixa".
 4. Digitar o valor contado em Fundo de troco.
 5. Confirmar em "Abrir caixa".

@@ -1,0 +1,47 @@
+steps:
+  - id: step-01
+    agent: pesquisadora
+    label: Pesquisa de mercado food service e inventário das funções reais do sistema
+    execution: inline
+    output: output/01-pesquisa.md
+  - id: step-02
+    agent: estrategista
+    label: Proposta de valor, mensagens e estrutura das seções
+    deliverFrom: pesquisadora
+    execution: inline
+    output: output/02-estrategia.md
+  - id: step-03
+    type: checkpoint
+    label: "Aprovação 1: estratégia e estrutura"
+    options: [approve, reject]
+    on_reject: step-02
+  - id: step-04
+    agent: redatora
+    label: Textos completos da landing
+    deliverFrom: estrategista
+    execution: inline
+    output: output/03-textos.md
+  - id: step-05
+    type: checkpoint
+    label: "Aprovação 2: textos"
+    options: [approve, reject]
+    on_reject: step-04
+  - id: step-06
+    agent: construtor
+    label: Página HTML responsiva com a marca e prints reais
+    deliverFrom: redatora
+    execution: inline
+    produces_format: true
+    output: output/landing/index.html
+  - id: step-07
+    agent: revisora
+    label: Revisão de promessas, acessibilidade, celular e links
+    deliverFrom: construtor
+    execution: inline
+    output: output/04-revisao.md
+    on_reject: step-06
+  - id: step-08
+    type: checkpoint
+    label: "Aprovação 3: página final"
+    options: [approve, reject]
+    on_reject: step-06

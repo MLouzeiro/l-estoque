@@ -45,6 +45,14 @@
    "h": 4.03,
    "titulo": "Menu lateral",
    "texto": "Só aparecem os módulos do plano e da sua permissão."
+  },
+  {
+   "x": 0.83,
+   "y": 70.38,
+   "w": 14.38,
+   "h": 4.03,
+   "titulo": "Caixa",
+   "texto": "Abre direto a frente de caixa (grupo Atendimento)."
   }
  ]
 }

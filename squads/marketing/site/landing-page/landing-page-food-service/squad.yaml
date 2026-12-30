@@ -1,0 +1,70 @@
+squad:
+  code: landing-page-food-service
+  setor: marketing
+  grupo: site
+  sessao: landing-page
+  name: Landing Food Service
+  description: Landing page de venda do L-Sistema para lanchonetes, restaurantes, confeitarias e bolo de pote, com duas chamadas (Quero assinar e WhatsApp)
+  icon: rocket
+  version: "1.0.0"
+
+  company: "_expxagents/_memory/company.md"
+  preferences: "_expxagents/_memory/preferences.md"
+  memory: "_memory/memories.md"
+
+  design_system: "squads/design-system/_memory/design-tokens.md"
+  brand_guidelines: "squads/design-system/_memory/brand-guidelines.md"
+  assets_path: "public/"
+
+  target_audience: "Donos de lanchonete, restaurante, confeitaria e bolo de pote no Brasil, pequenos negócios"
+  platform: web
+  format: landing-page
+
+  visual_templates:
+    enabled: true
+    format: "16:10"
+    count: 1
+
+  links:
+    quero_assinar: "https://l-sistema.vercel.app/quero-assinar"
+    whatsapp: "https://wa.me/5598988035646"
+
+  schedule:
+    enabled: false
+
+  skills:
+    - web_search
+    - web_fetch
+
+  data:
+    - src/data/autoajudaGuias.js
+    - public/ajuda/prints/
+
+  agents:
+    - id: pesquisadora
+      name: "Bruna Carvalho"
+      icon: magnifying-glass
+      avatar: "https://api.dicebear.com/9.x/adventurer/svg?seed=Bruna"
+      prompt: agents/pesquisadora.md
+    - id: estrategista
+      name: "Diego Fonseca"
+      icon: compass
+      avatar: "https://api.dicebear.com/9.x/adventurer/svg?seed=Diego"
+      prompt: agents/estrategista.md
+    - id: redatora
+      name: "Camila Rocha"
+      icon: pencil
+      avatar: "https://api.dicebear.com/9.x/adventurer/svg?seed=Camila"
+      prompt: agents/redatora.md
+    - id: construtor
+      name: "Thiago Nogueira"
+      icon: hammer
+      avatar: "https://api.dicebear.com/9.x/adventurer/svg?seed=Thiago"
+      prompt: agents/construtor.md
+    - id: revisora
+      name: "Juliana Prado"
+      icon: check-circle
+      avatar: "https://api.dicebear.com/9.x/adventurer/svg?seed=Juliana"
+      prompt: agents/revisora.md
+
+  pipeline: pipeline/pipeline.yaml

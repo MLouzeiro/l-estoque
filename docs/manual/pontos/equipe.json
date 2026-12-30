@@ -12,15 +12,23 @@
    "w": 10.69,
    "h": 4.42,
    "titulo": "Adicionar membro",
-   "texto": "Nome, e-mail, senha inicial e cargo."
+   "texto": "Nome, e-mail, senha inicial e função."
   },
   {
-   "x": 42.1,
-   "y": 25.3,
-   "w": 12.23,
+   "x": 34.77,
+   "y": 30.36,
+   "w": 8.82,
+   "h": 4.03,
+   "titulo": "Função",
+   "texto": "Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente."
+  },
+  {
+   "x": 45.53,
+   "y": 23.76,
+   "w": 10.37,
    "h": 4.42,
-   "titulo": "Permissões",
-   "texto": "Marque só o que a pessoa usa."
+   "titulo": "Telas liberadas",
+   "texto": "Ajuste tela por tela. Só aparece o que a empresa contratou."
   }
  ]
 }

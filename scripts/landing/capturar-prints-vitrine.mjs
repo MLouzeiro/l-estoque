@@ -217,6 +217,19 @@ try {
 
   // ---------- Pizzaria ----------
   modo = 'pizzaria'
+  await tentar('pizzaria-caixa.png', async () => {
+    await ir('/caixa')
+    await page.getByRole('button', { name: /Abrir cardápio para adicionar itens/ }).first().click({ timeout: 20000 })
+    const m = page.locator('#montador-pizza')
+    await m.waitFor({ timeout: 20000 })
+    await m.getByRole('radio', { name: /Grande/ }).click()
+    await m.getByRole('radio', { name: '2 sabores' }).click()
+    await m.getByRole('button', { name: /Calabresa/ }).click()
+    await m.getByRole('button', { name: /Quatro queijos/ }).click()
+    await m.getByRole('button', { name: /Adicionar ao pedido/ }).click()
+    await page.waitForTimeout(600)
+    await salvar('pizzaria-caixa.png')
+  })
   await tentar('pizzaria-montador.png', async () => {
     await ir('/pdv')
     await page.getByRole('button', { name: /^Caixa$/ }).first().click({ timeout: 20000 })

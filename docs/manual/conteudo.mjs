@@ -1,7 +1,7 @@
 // Conteúdo editável do manual: POPs, controle de versão e quais passos da Autoajuda cada tela mostra.
 // Depois de editar: node scripts/ajuda/gerar-manual.mjs
 
-export const DOCUMENTO = { nome: 'Manual e POPs do L-Sistema', versao: '2.0', data: '30/12/2026', base: '93d8dbd', migration: '047', elaborado: 'Claude Code', aprovado: 'Pendente' }
+export const DOCUMENTO = { nome: 'Manual e POPs do L-Sistema', versao: '2.0', data: '30/12/2026', base: '8efd882', migration: '047', elaborado: 'Claude Code', aprovado: 'Pendente' }
 
 // Regra de numeração dos documentos (não é a versão do sistema).
 export const REGRAS = [
@@ -11,12 +11,13 @@ export const REGRAS = [
 ]
 
 export const REVISOES = [
-  { versao: '2.0', data: '30/12/2026', autor: 'Claude Code', itens: ['Equipe: acesso por função e por tela (POP 16).', 'Caixa direto no menu Atendimento.', 'PDV escondido para empresa que não contratou.'], aprovado: 'Pendente' },
+  { versao: '2.0', data: '30/12/2026', autor: 'Claude Code', itens: ['Equipe: acesso por função e por tela (POP 16).', 'Caixa direto no menu Atendimento.', 'PDV escondido para empresa que não contratou.', 'Abrir o caixa pelo menu (POP 01).', 'Prints refeitos com o menu novo.'], aprovado: 'Pendente' },
   { versao: '1.0', data: '30/12/2026', autor: 'Claude Code', itens: ['Primeira edição: 54 telas percorridas no navegador, com prints de dados fictícios.', '18 POPs no molde de 7 campos.', 'Histórico do sistema de 09/11 a 30/12/2026.', 'Autoajuda: acentos corrigidos no guia de Contratos.'], aprovado: 'Pendente' },
 ]
 
 // Entregas do sistema, conforme git log e PROGRESSO.md. migrations: faixa aplicada na entrega.
 export const ENTREGAS = [
+  { data: '30/12/2026', titulo: 'Acesso por função e Caixa no menu', migrations: '', commits: '8efd882', itens: ['Função por usuário: Garçom, Cozinha, Caixa, Estoquista, Financeiro ou Gerente', 'Caixa no grupo Atendimento', 'PDV escondido sem o módulo contratado'] },
   { data: '30/12/2026', titulo: 'Cobrança dos assinantes e vitrine', migrations: '046–047', commits: 'eed0518, 1799aa5, d5eca4e', itens: ['Mensalidades, aviso no topo e bloqueio por atraso', 'Cadastro sozinho com 7 dias grátis', 'Página inicial mostra cada sistema por dentro'] },
   { data: '29/12/2026', titulo: 'Estoque profissional e caixa da lanchonete', migrations: '043–045', commits: '7da2e3c, bd6ef2f, 1e86f27, ec930e5', itens: ['Entrada, saída, perda e ajuste com histórico', 'Inventário, fornecedores e relatórios', 'Saída só com autorização', 'Opções na própria tela e cupom do cliente'] },
   { data: '28/12/2026', titulo: 'NFC-e, pizzaria e delivery', migrations: '041–042', commits: 'dc40c27, 02dcff3, 27bdc29, 6ef048d, 69efc3e', itens: ['Cupom fiscal para o Maranhão', 'Montador de pizza e delivery por telefone', 'Importar débitos do CPF ou CNPJ', 'Conta impressa e cartão "Como funciona sua loja"'] },
@@ -51,7 +52,7 @@ export const PASSOS_PROPRIOS = {
 const P = (cod, nome, area, tela, quem, entrada, passos, decisao, emergencia, pronto) => ({ cod, nome, area, tela, quem, entrada, passos, decisao, emergencia, pronto, versao: '1.0', data: '30/12/2026' })
 export const POPS = [
   P('01', 'Abrir o caixa', 'Atendimento', 'pdv-abrir', 'Operador de caixa', 'Começo do turno, antes da primeira venda.',
-    ['Contar o dinheiro da gaveta.', 'Abrir o PDV (F2) e entrar em Caixa.', 'Tocar em "Abrir caixa".', 'Digitar o valor contado em Fundo de troco.', 'Confirmar em "Abrir caixa".'],
+    ['Contar o dinheiro da gaveta.', 'Tocar em "Caixa" no menu, no grupo Atendimento.', 'Tocar em "Abrir caixa".', 'Digitar o valor contado em Fundo de troco.', 'Confirmar em "Abrir caixa".'],
     [['aparece "Já existe um caixa aberto"', 'fechar o caixa do turno anterior (POP 08) antes de abrir.'], ['a gaveta está vazia', 'abrir com 0 e registrar um Reforço quando o troco chegar.']],
     ['O PDV não abre e já há cliente esperando.', 'Anotar cada venda em papel: itens, valor e forma de pagamento. Quando voltar, abrir o caixa e lançar todas no mesmo dia.'],
     'O botão do topo está verde e mostra "Caixa aberto desde" com o horário.'),
@@ -144,3 +145,4 @@ export const POPS = [
 
 // POPs revisados depois da primeira edição
 Object.assign(POPS.find((p) => p.cod === '16'), { versao: '2.0' })
+Object.assign(POPS.find((p) => p.cod === '01'), { versao: '1.1' })
