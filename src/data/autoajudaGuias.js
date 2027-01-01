@@ -1333,7 +1333,7 @@ export const GUIAS_AUTOAJUDA = [
       },
       {
         titulo: 'Gerencie seu plano em Assinatura',
-        detalhe: 'Confira os recursos ativos, faturas e opções de upgrade.',
+        detalhe: 'Mostra os mesmos planos e preços do cadastro, com o seu plano marcado. Para trocar, toque em "Pedir este plano": o pedido vai pelo WhatsApp do atendimento.',
       },
       {
         titulo: 'Pague a mensalidade pelo aviso no topo',

@@ -1,4 +1,4 @@
-/* Gerado por scripts/exportar-lia.mjs em 2026-12-30T20:51:16.700Z.
+/* Gerado por scripts/exportar-lia.mjs em 2027-01-01T04:34:36.462Z.
    Nao edite manualmente: rode "npm run lia:exportar" novamente. */
 window.LIA_CONHECIMENTO = {
   "nome": "Léo",
@@ -1800,7 +1800,7 @@ window.LIA_CONHECIMENTO = {
         },
         {
           "titulo": "Gerencie seu plano em Assinatura",
-          "detalhe": "Confira os recursos ativos, faturas e opções de upgrade."
+          "detalhe": "Mostra os mesmos planos e preços do cadastro, com o seu plano marcado. Para trocar, toque em \"Pedir este plano\": o pedido vai pelo WhatsApp do atendimento."
         },
         {
           "titulo": "Pague a mensalidade pelo aviso no topo",

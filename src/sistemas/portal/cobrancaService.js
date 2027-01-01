@@ -90,7 +90,7 @@ export async function listarPlanosVenda() {
     const b = doBanco.get(p.slug);
     const valor = Number(b?.valor_mensal) > 0 ? Number(b.valor_mensal) : p.valor;
     const anual = Number(b?.valor_anual) > 0 ? Number(b.valor_anual) : Math.round(valor * 10 * 100) / 100;
-    return { ...p, valor, valorAnual: anual };
+    return { ...p, id: b?.id, valor, valorAnual: anual };
   });
 }
 

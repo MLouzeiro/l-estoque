@@ -27,7 +27,7 @@ export const TELAS = [
     pontos: [['b:^Abrir PDV$', 'Abrir PDV (F2)', 'Vai direto para a frente de caixa.'], ['t:Como funciona sua loja', 'Como funciona sua loja', 'Mostra, passo a passo, quem faz o quê no seu tipo de negócio.'], ['b:Ativar modo|Alternar tema', 'Claro ou escuro', 'A escolha fica salva neste navegador.'], ['b:Atualizar', 'Atualizar', 'Recarrega os números sem sair da tela.'], ['t:Produtos & Estoque', 'Menu lateral', 'Só aparecem os módulos do plano e da sua permissão.'], ['b:^Caixa$', 'Caixa', 'Abre direto a frente de caixa (grupo Atendimento).']] },
   { id: 'perfil', grupo: 'Entrada e conta', nome: 'Meu Perfil', rota: '/perfil', guia: 'perfil-assinatura', quem: 'Todos',
     pontos: [['t:Alterar Senha', 'Alterar senha', 'Defina a nova senha e salve.'], ['b:Salvar Alterações', 'Salvar alterações', 'Nada muda antes deste clique.']] },
-  { id: 'assinatura', grupo: 'Entrada e conta', nome: 'Assinatura e plano', rota: '/assinatura', guia: 'perfil-assinatura', quem: 'Administrador', pontos: [['b:Começar Agora', 'Escolher plano', 'Troca o plano da empresa.']] },
+  { id: 'assinatura', grupo: 'Entrada e conta', nome: 'Assinatura e plano', rota: '/assinatura', guia: 'perfil-assinatura', quem: 'Administrador', pontos: [['t:Completo', 'Planos', 'Os mesmos planos e preços do cadastro; o seu aparece marcado.'], ['t:Para trocar de plano', 'Trocar de plano', 'O pedido vai pelo WhatsApp do atendimento.']] },
   { id: 'ajuda', grupo: 'Entrada e conta', nome: 'Autoajuda', rota: '/ajuda', guia: 'assistente', quem: 'Todos',
     pontos: [['b:Ver tour de boas-vindas', 'Tour de boas-vindas', 'Repete a apresentação do primeiro acesso.'], ['b:Operação diária', 'Filtro por assunto', 'Reduz a lista aos guias daquela área.']] },
   // ---- Atendimento ----

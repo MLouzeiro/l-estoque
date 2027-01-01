@@ -1155,18 +1155,26 @@ window.MANUAL = {
    "quem": "Administrador",
    "pontos": [
     {
-     "x": 11.81,
-     "y": 87,
-     "w": 15.14,
-     "h": 4.89,
-     "titulo": "Escolher plano",
-     "texto": "Troca o plano da empresa."
+     "x": 84.15,
+     "y": 20.54,
+     "w": 12.58,
+     "h": 3,
+     "titulo": "Planos",
+     "texto": "Os mesmos planos e preços do cadastro; o seu aparece marcado."
+    },
+    {
+     "x": 18.06,
+     "y": 56.44,
+     "w": 80,
+     "h": 2.17,
+     "titulo": "Trocar de plano",
+     "texto": "O pedido vai pelo WhatsApp do atendimento."
     }
    ],
    "passos": [
     [
      "Gerencie seu plano em Assinatura",
-     "Confira os recursos ativos, faturas e opções de upgrade."
+     "Mostra os mesmos planos e preços do cadastro, com o seu plano marcado. Para trocar, toque em \"Pedir este plano\": o pedido vai pelo WhatsApp do atendimento."
     ],
     [
      "Pague a mensalidade pelo aviso no topo",

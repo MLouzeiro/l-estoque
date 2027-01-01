@@ -41,7 +41,7 @@ import Bloqueio from './pages/Bloqueio';
 import SemEmpresa from './pages/SemEmpresa';
 import GerenciarEquipe from './pages/GerenciarEquipe';
 import AssinarOS from './pages/AssinarOS';
-import Assinatura from './pages/Assinatura';
+import Assinatura from './sistemas/portal/telas/AssinaturaV2';
 
 // --- COMPONENTE DE LOADING ---
 const LoadingFallback = () => (
@@ -295,6 +295,8 @@ export default function App() {
               <Route path="/mesas" element={<ModuloRoute modulo="mesas"><MesasV2 /></ModuloRoute>} />
               <Route path="/pedidos" element={<ModuloRoute modulo="pedidos"><GerenciarPedidos /></ModuloRoute>} />
 
+              <Route path="/assinatura" element={<Assinatura />} />
+
               {/* Rotas de Admin (Master) */}
               <Route element={<AdminRoute />}>
                 <Route path="/admin" element={<AdminV2 />} />
@@ -304,7 +306,6 @@ export default function App() {
             {/* Rotas Com Header antigo (páginas ainda não refeitas) */}
             <Route element={<LayoutComHeader />}>
               <Route path="/perfil" element={<Perfil />} />
-              <Route path="/assinatura" element={<Assinatura />} />
 
               {/* === MÓDULO: CONTRATOS === */}
               <Route element={<ModuloRoute modulo="contratos" />}>
